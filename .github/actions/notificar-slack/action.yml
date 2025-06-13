@@ -14,6 +14,9 @@ runs:
       run: |
         set -e
         GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
+        AUTHOR="${{ github.actor }}"
+        COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
+        BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
         if [ "${{ job.status }}" = "success" ]; then
           STATUS_EMOJI=":white_check_mark:"
@@ -26,14 +29,10 @@ runs:
         payload='{
           "blocks": [
             { "type": "divider" },
-            { "type": "section", "text": { "type": "mrkdwn", "text": "'$STATUS_EMOJI' *'$STATUS_TEXT'*" } },
+            { "type": "section", "text": { "type": "mrkdwn", "text": "'$STATUS_EMOJI' *'$STATUS_TEXT'* | ${{ github.repository }}" } },
+            { "type": "divider" },
             { "type": "context", "elements": [
-                { "type": "mrkdwn", "text": "*Repo:* ${{ github.repository }}\n*Commit:* '$GITHUB_SHA_SHORT'\n*Build:* #${{ github.run_number }}" }
-              ]
-            },
-            { "type": "actions", "elements": [
-                { "type": "button", "text": { "type": "plain_text", "text": "Ir para o Commit", "emoji": true }, "value": "go_to_commit", "url": "https://github.com/${{ github.repository }}/commit/${{ github.sha }}" },
-                { "type": "button", "text": { "type": "plain_text", "text": "Ir para o Build", "emoji": true }, "value": "go_to_build", "url": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+                { "type": "mrkdwn", "text": "*Commit:* <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'>\n*Build:* <'$BUILD_URL'|#${{ github.run_number }}>\n*Autor:* '$AUTHOR'" }
               ]
             }
           ]
