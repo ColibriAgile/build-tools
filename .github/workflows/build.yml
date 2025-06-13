@@ -75,3 +75,10 @@ jobs:
         path: BuildTools/bin/Release/net9.0/win-x64/publish/BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip
         if-no-files-found: ignore
         retention-days: 2
+
+    - name: Notificar Slack
+      if: always()
+      uses: ./.github/actions/notificar-slack
+      with:
+        webhook: ${{ secrets.SLACK_WEBHOOK }}
+

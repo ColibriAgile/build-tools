@@ -5,9 +5,6 @@ inputs:
   webhook:
     required: true
     description: "Slack Webhook URL"
-  status:
-    required: true
-    description: "Job status (success/failure)"
 
 runs:
   using: "composite"
@@ -16,7 +13,7 @@ runs:
       shell: sh
       run: |
         set -e
-        if [ "${{ inputs.status }}" = "success" ]; then
+        if [ "${{ job.status }}" = "success" ]; then
           COLOR="#36a64f"
           TITLE="✅ Build Sucesso"
         else
