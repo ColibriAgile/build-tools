@@ -28,16 +28,16 @@ runs:
           TS=$(python -c 'import time; print(int(time.time()))')
         fi
 
-        payload="{\"attachments\":[{"
-        payload="$payload\n  \"color\": \"$COLOR\",""
-        payload="$payload\n  \"title\": \"$TITLE\",""
-        payload="$payload\n  \"fields\": ["
-        payload="$payload\n    {\"title\": \"Repositório\", \"value\": \"${{ github.repository }}\", \"short\": true},"
-        payload="$payload\n    {\"title\": \"Commit\", \"value\": \"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\", \"short\": true},"
-        payload="$payload\n    {\"title\": \"Build\", \"value\": \"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|Ver build>\", \"short\": false}"
-        payload="$payload\n  ],"
-        payload="$payload\n  \"footer\": \"GitHub Actions\",""
-        payload="$payload\n  \"ts\": $TS"
-        payload="$payload\n}]}""
+        payload='{"attachments":[{'\
+          '"color":"'$COLOR'",'\
+          '"title":"'$TITLE'",'\
+          '"fields":['\
+            '{"title":"Repositório","value":"${{ github.repository }}","short":true},'\
+            '{"title":"Commit","value":"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>","short":true},'\
+            '{"title":"Build","value":"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|Ver build>","short":false}'\
+          ],'\
+          '"footer":"GitHub Actions",'\
+          '"ts":'$TS''\
+        '}]}''
 
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
