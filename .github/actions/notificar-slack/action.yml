@@ -21,23 +21,12 @@ runs:
           TITLE="❌ Build Falhou"
         fi
 
-        # Gera timestamp de forma mais portátil
         if command -v date >/dev/null 2>&1; then
           TS=$(date +%s)
         else
           TS=$(python -c 'import time; print(int(time.time()))')
         fi
 
-        payload='{"attachments":[{'\
-          '"color":"'$COLOR'",'\
-          '"title":"'$TITLE'",'\
-          '"fields":['\
-            '{"title":"Repositório","value":"${{ github.repository }}","short":true},'\
-            '{"title":"Commit","value":"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>","short":true},'\
-            '{"title":"Build","value":"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|Ver build>","short":false}'\
-          ],'\
-          '"footer":"GitHub Actions",'\
-          '"ts":'$TS''\
-        '}]}''
+        payload='{"attachments":[{"color":"'$COLOR'","title":"'$TITLE'","fields":[{"title":"Repositório","value":"${{ github.repository }}","short":true},{"title":"Commit","value":"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>","short":true},{"title":"Build","value":"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|Ver build>","short":false}],"footer":"GitHub Actions","ts":'$TS'}]}'
 
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
