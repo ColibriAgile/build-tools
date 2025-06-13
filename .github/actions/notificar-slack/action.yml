@@ -13,22 +13,30 @@ runs:
       shell: sh
       run: |
         set -e
-        if [ "${{ job.status }}" = "success" ]; then
-          COLOR="#36a64f"
-          TITLE=":white_check_mark: Sucesso"
-        else
-          COLOR="#ff0000"
-          TITLE=":x: Falhou"
-        fi
-
-        if command -v date >/dev/null 2>&1; then
-          TS=$(date +%s)
-        else
-          TS=$(python -c 'import time; print(int(time.time()))')
-        fi
-
         GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
 
-        payload='{"attachments":[{"color":"'$COLOR'","title":"'$TITLE'","fields":[{"title":"Repo","value":"${{ github.repository }}","short":true},{"title":"Commit","value":"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|'$GITHUB_SHA_SHORT'>","short":true},{"title":"Build","value":"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.run_number }}>","short":true}],"footer":"GitHub Actions","ts":'$TS'}]}'
+        if [ "${{ job.status }}" = "success" ]; then
+          STATUS_EMOJI=":white_check_mark:"
+          STATUS_TEXT="Sucesso"
+        else
+          STATUS_EMOJI=":x:"
+          STATUS_TEXT="Falhou"
+        fi
+
+        payload='{
+          "blocks": [
+            { "type": "divider" },
+            { "type": "section", "text": { "type": "mrkdwn", "text": "'$STATUS_EMOJI' *'$STATUS_TEXT'*" } },
+            { "type": "context", "elements": [
+                { "type": "mrkdwn", "text": "*Repo:* ${{ github.repository }}\n*Commit:* '$GITHUB_SHA_SHORT'\n*Build:* #${{ github.run_number }}" }
+              ]
+            },
+            { "type": "actions", "elements": [
+                { "type": "button", "text": { "type": "plain_text", "text": "Ir para o Commit", "emoji": true }, "value": "go_to_commit", "url": "https://github.com/${{ github.repository }}/commit/${{ github.sha }}" },
+                { "type": "button", "text": { "type": "plain_text", "text": "Ir para o Build", "emoji": true }, "value": "go_to_build", "url": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+              ]
+            }
+          ]
+        }'
 
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
