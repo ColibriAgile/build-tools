@@ -15,10 +15,10 @@ runs:
         set -e
         if [ "${{ job.status }}" = "success" ]; then
           COLOR="#36a64f"
-          TITLE="✅ Build Sucesso"
+          TITLE=":white_check_mark: Sucesso"
         else
           COLOR="#ff0000"
-          TITLE="❌ Build Falhou"
+          TITLE=":x: Falhou"
         fi
 
         if command -v date >/dev/null 2>&1; then
@@ -27,6 +27,8 @@ runs:
           TS=$(python -c 'import time; print(int(time.time()))')
         fi
 
-        payload='{"attachments":[{"color":"'$COLOR'","title":"'$TITLE'","fields":[{"title":"Repositório","value":"${{ github.repository }}","short":true},{"title":"Commit","value":"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>","short":true},{"title":"Build","value":"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|Ver build>","short":false}],"footer":"GitHub Actions","ts":'$TS'}]}'
+        GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
+
+        payload='{"attachments":[{"color":"'$COLOR'","title":"'$TITLE'","fields":[{"title":"Repo","value":"${{ github.repository }}","short":true},{"title":"Commit","value":"<https://github.com/${{ github.repository }}/commit/${{ github.sha }}|'$GITHUB_SHA_SHORT'>","short":true},{"title":"Build","value":"<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.run_number }}>","short":true}],"footer":"GitHub Actions","ts":'$TS'}]}'
 
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
