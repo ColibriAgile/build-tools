@@ -5,6 +5,9 @@ inputs:
   webhook:
     required: true
     description: "Slack Webhook URL"
+  titulo_commit:
+    required: false
+    description: "Título do commit para exibir na notificação"
 
 runs:
   using: "composite"
@@ -41,8 +44,15 @@ runs:
         fi
 
         # Define o título e rodapé conforme o tipo de evento
-        if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-          RUN_TITLE=$(git log -1 --pretty=%s)
+        if [ -n "${{ inputs.titulo_commit }}" ]; then
+          RUN_TITLE="${{ inputs.titulo_commit }}"
+          FOOTER_TEXT="Por $AUTHOR"
+        elif [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
+          if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+            RUN_TITLE=$(git log -1 --pretty=%s)
+          else
+            RUN_TITLE="$WORKFLOW"
+          fi
           FOOTER_TEXT="Por $AUTHOR"
         elif [ "$EVENT_NAME" = "schedule" ]; then
           RUN_TITLE="$WORKFLOW"
