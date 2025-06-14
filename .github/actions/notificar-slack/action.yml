@@ -24,7 +24,7 @@ runs:
         ARTIFACTS_TEXT="<${ARTIFACTS_URL}|Artefatos>"
         GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-6)
         COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
-        COMMIT_TEXT="Commit <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'>"
+        COMMIT_TEXT="Commit <$COMMIT_URL|$GITHUB_SHA_SHORT>"
         AUTHOR="${{ github.actor }}"
 
         # Define o título e rodapé conforme o tipo de evento
@@ -79,7 +79,7 @@ runs:
               "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*'$WORKFLOW' '$BUILD_NUMBER'* | '$COMMIT_TEXT' | '$FOOTER_TEXT' | $ARTIFACTS_TEXT"
+                  "text": "*'$WORKFLOW' '$BUILD_NUMBER'* | '$COMMIT_TEXT' | '$FOOTER_TEXT' | '$ARTIFACTS_TEXT'"
                 }
               ]
             }
