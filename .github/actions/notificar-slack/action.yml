@@ -13,28 +13,63 @@ runs:
       shell: sh
       run: |
         set -e
+
         GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
-        AUTHOR="${{ github.actor }}"
         COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
         BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        ARTIFACTS_URL="${BUILD_URL}#artifacts"
+        AUTHOR="${{ github.actor }}"
+        WORKFLOW_LINK="<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.workflow }}>"
+        REPO_LINK="<https://github.com/${{ github.repository }}|${{ github.repository }}>"
 
-        if [ "${{ job.status }}" = "success" ]; then
-          STATUS_EMOJI=":white_check_mark:"
-          STATUS_TEXT="Sucesso"
-        else
-          STATUS_EMOJI=":x:"
-          STATUS_TEXT="Falhou"
-        fi
+        case "${{ job.status }}" in
+          success)
+            STATUS_EMOJI=":white_check_mark:"
+            ;;
+          failure)
+            STATUS_EMOJI=":x:"
+            ;;
+          cancelled)
+            STATUS_EMOJI=":warning:"
+            ;;
+          *)
+            STATUS_EMOJI=":grey_question:"
+            ;;
+        esac
 
         payload='{
           "blocks": [
             { "type": "divider" },
-            { "type": "section", "text": { "type": "mrkdwn", "text": "'$STATUS_EMOJI' *'$STATUS_TEXT'* | ${{ github.repository }}" } },
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "$STATUS_EMOJI *$REPO_LINK* ($WORKFLOW_LINK)"
+              }
+            },
             { "type": "divider" },
-            { "type": "context", "elements": [
-                { "type": "mrkdwn", "text": "*Commit:* <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'>\n*Build:* <'$BUILD_URL'|#${{ github.run_number }}>\n*Autor:* '$AUTHOR'" }
+            {
+              "type": "section",
+              "fields": [
+                {
+                  "type": "mrkdwn",
+                  "text": "*Commit:* <$COMMIT_URL|$GITHUB_SHA_SHORT>"
+                },
+                {
+                  "type": "mrkdwn",
+                  "text": "*Build:* <$BUILD_URL|#${{ github.run_number }}>"
+                },
+                {
+                  "type": "mrkdwn",
+                  "text": "*Autor:* $AUTHOR"
+                },
+                {
+                  "type": "mrkdwn",
+                  "text": "<$ARTIFACTS_URL|Artefatos>"
+                }
               ]
-            }
+            },
+            { "type": "divider" }
           ]
         }'
 
