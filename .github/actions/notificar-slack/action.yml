@@ -61,7 +61,7 @@ runs:
         elif [ "$EVENT_NAME" = "schedule" ]; then
           RUN_TITLE="$WORKFLOW"
           FOOTER_TEXT="Agendado"
-          
+
         else
           RUN_TITLE="$WORKFLOW"
           FOOTER_TEXT="Manualmente por $AUTHOR"
@@ -99,14 +99,14 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*'$REPO_LINK'*"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*"
               }
             },
             {
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$RUN_TITLE'*"
+                "text": "*'$RUN_TITLE'*"
               }
             },
             { "type": "divider" },
