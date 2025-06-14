@@ -44,7 +44,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "$STATUS_EMOJI *$REPO_LINK* ($WORKFLOW_LINK)"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'* ('$WORKFLOW_LINK')"
               }
             },
             { "type": "divider" },
@@ -53,19 +53,19 @@ runs:
               "fields": [
                 {
                   "type": "mrkdwn",
-                  "text": "*Commit:* <$COMMIT_URL|$GITHUB_SHA_SHORT>"
+                  "text": "*Commit:* <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'>"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "*Build:* <$BUILD_URL|#${{ github.run_number }}>"
+                  "text": "*Build:* <'$BUILD_URL'|#${{ github.run_number }}>"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "*Autor:* $AUTHOR"
+                  "text": "*Autor:* '$AUTHOR'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "<$ARTIFACTS_URL|Artefatos>"
+                  "text": "<'$ARTIFACTS_URL'|Artefatos>"
                 }
               ]
             },
