@@ -2,6 +2,11 @@ name: Notificar Slack
 
 on:
   workflow_run:
+    workflows:
+      - Build production
+      - Build master
+      - Limpar
+      - Testes
     types:
       - completed
 
