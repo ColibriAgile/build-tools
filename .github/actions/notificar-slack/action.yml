@@ -1,0 +1,76 @@
+name: Notificar Slack
+description: Envia notificação para o Slack via Webhook com cor e formatação
+
+inputs:
+  webhook:
+    required: true
+    description: "Slack Webhook URL"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Enviar notificação
+      shell: sh
+      run: |
+        set -e
+
+        GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
+        COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
+        BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        ARTIFACTS_URL="${BUILD_URL}#artifacts"
+        AUTHOR="${{ github.actor }}"
+        WORKFLOW_LINK="<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.workflow }}>"
+        REPO_LINK="<https://github.com/${{ github.repository }}|${{ github.repository }}>"
+
+        case "${{ job.status }}" in
+          success)
+            STATUS_EMOJI=":white_check_mark:"
+            ;;
+          failure)
+            STATUS_EMOJI=":x:"
+            ;;
+          cancelled)
+            STATUS_EMOJI=":warning:"
+            ;;
+          *)
+            STATUS_EMOJI=":grey_question:"
+            ;;
+        esac
+
+        payload='{
+          "blocks": [
+            { "type": "divider" },
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "$STATUS_EMOJI *$REPO_LINK* ($WORKFLOW_LINK)"
+              }
+            },
+            { "type": "divider" },
+            {
+              "type": "section",
+              "fields": [
+                {
+                  "type": "mrkdwn",
+                  "text": "*Commit:* <$COMMIT_URL|$GITHUB_SHA_SHORT>"
+                },
+                {
+                  "type": "mrkdwn",
+                  "text": "*Build:* <$BUILD_URL|#${{ github.run_number }}>"
+                },
+                {
+                  "type": "mrkdwn",
+                  "text": "*Autor:* $AUTHOR"
+                },
+                {
+                  "type": "mrkdwn",
+                  "text": "<$ARTIFACTS_URL|Artefatos>"
+                }
+              ]
+            },
+            { "type": "divider" }
+          ]
+        }'
+
+        curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
