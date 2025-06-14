@@ -49,6 +49,7 @@ runs:
         if [ -n "${{ inputs.titulo_commit }}" ]; then
           RUN_TITLE="$(echo "${{ inputs.titulo_commit }}" | head -n1 | sed 's/^ *//;s/ *$//')"
           FOOTER_TEXT="Publicado por $AUTHOR"
+
         elif [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
           if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
             RUN_TITLE=$(git log -1 --pretty=%s)
@@ -56,13 +57,18 @@ runs:
             RUN_TITLE="$WORKFLOW"
           fi
           FOOTER_TEXT="Publicado por $AUTHOR"
+
         elif [ "$EVENT_NAME" = "schedule" ]; then
           RUN_TITLE="$WORKFLOW"
           FOOTER_TEXT="Agendado"
+          
         else
           RUN_TITLE="$WORKFLOW"
           FOOTER_TEXT="Manualmente por $AUTHOR"
         fi
+
+        # Debug: Mostra o valor do título que será enviado para o Slack
+        echo "RUN_TITLE: $RUN_TITLE"
 
         # Define o emoji de status conforme o resultado do job/workflow
         case "$STATUS" in
