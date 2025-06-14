@@ -43,9 +43,11 @@ runs:
           STATUS="${{ job.status }}"
         fi
 
+        BUILD_LINK="<$BUILD_URL|$BUILD_NUMBER>"
+
         # Define o título e rodapé conforme o tipo de evento
         if [ -n "${{ inputs.titulo_commit }}" ]; then
-          RUN_TITLE="${{ inputs.titulo_commit }}"
+          RUN_TITLE="$(echo "${{ inputs.titulo_commit }}" | head -n1 | sed 's/^ *//;s/ *$//')"
           FOOTER_TEXT="Por $AUTHOR"
         elif [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
           if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
@@ -107,7 +109,7 @@ runs:
               "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*'$WORKFLOW' '$BUILD_NUMBER'* | '$COMMIT_TEXT' | '$FOOTER_TEXT' | '$ARTIFACTS_TEXT'"
+                  "text": "*'$WORKFLOW' '$BUILD_LINK'* | '$COMMIT_TEXT' | '$FOOTER_TEXT' | '$ARTIFACTS_TEXT'"
                 }
               ]
             }
