@@ -12,20 +12,25 @@ runs:
     - name: Enviar notificação
       shell: sh
       run: |
+        # Garante que o script pare em caso de erro
         set -e
 
+        # Monta links e textos úteis para a notificação
         REPO_LINK="<https://github.com/${{ github.repository }}|${{ github.repository }}>"
         WORKFLOW="${{ github.workflow }}"
         BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         BUILD_NUMBER="<${BUILD_URL}|#${{ github.run_number }}>"
         ARTIFACTS_URL="${BUILD_URL}#artifacts"
+        ARTIFACTS_TEXT="<${ARTIFACTS_URL}|Artefatos>"
+        GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-6)
         COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
-        GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
+        COMMIT_TEXT="Commit <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'>"
         AUTHOR="${{ github.actor }}"
 
+        # Define o título e rodapé conforme o tipo de evento
         if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
           RUN_TITLE=$(git log -1 --pretty=%s)
-          FOOTER_TEXT="Commit <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'> por $AUTHOR"
+          FOOTER_TEXT="Por $AUTHOR"
         elif [ "${{ github.event_name }}" = "schedule" ]; then
           RUN_TITLE="$WORKFLOW"
           FOOTER_TEXT="Agendamento"
@@ -34,6 +39,7 @@ runs:
           FOOTER_TEXT="Manualmente por $AUTHOR"
         fi
 
+        # Define o emoji de status conforme o resultado do job
         case "${{ job.status }}" in
           success)
             STATUS_EMOJI=":large_green_circle:"
@@ -49,6 +55,7 @@ runs:
             ;;
         esac
 
+        # Monta o payload JSON para o Slack
         payload='{
           "blocks": [
             { "type": "divider" },
@@ -72,11 +79,12 @@ runs:
               "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*'$WORKFLOW' '$BUILD_NUMBER'*: '$FOOTER_TEXT'"
+                  "text": "*'$WORKFLOW' '$BUILD_NUMBER'* | '$COMMIT_TEXT' | '$FOOTER_TEXT' | $ARTIFACTS_TEXT"
                 }
               ]
             }
           ]
         }'
 
+        # Envia o payload para o Slack
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
