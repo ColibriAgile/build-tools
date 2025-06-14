@@ -76,9 +76,3 @@ jobs:
         if-no-files-found: ignore
         retention-days: 2
 
-    - name: Notificar Slack
-      if: always()
-      uses: ./.github/actions/notificar-slack
-      with:
-        webhook: ${{ secrets.SLACK_WEBHOOK }}
-
