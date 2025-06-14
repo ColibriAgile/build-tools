@@ -14,26 +14,38 @@ runs:
       run: |
         set -e
 
-        GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
-        COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
-        BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-        ARTIFACTS_URL="${BUILD_URL}#artifacts"
-        AUTHOR="${{ github.actor }}"
-        WORKFLOW_LINK="<https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.workflow }}>"
         REPO_LINK="<https://github.com/${{ github.repository }}|${{ github.repository }}>"
+        WORKFLOW="${{ github.workflow }}"
+        BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        BUILD_NUMBER="<${BUILD_URL}|#${{ github.run_number }}>"
+        ARTIFACTS_URL="${BUILD_URL}#artifacts"
+        COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
+        GITHUB_SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-8)
+        AUTHOR="${{ github.actor }}"
+
+        if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
+          RUN_TITLE=$(git log -1 --pretty=%s)
+          FOOTER_TEXT="Commit <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'> por $AUTHOR"
+        elif [ "${{ github.event_name }}" = "schedule" ]; then
+          RUN_TITLE="$WORKFLOW"
+          FOOTER_TEXT="Agendamento"
+        else
+          RUN_TITLE="$WORKFLOW"
+          FOOTER_TEXT="Manualmente por $AUTHOR"
+        fi
 
         case "${{ job.status }}" in
           success)
-            STATUS_EMOJI=":white_check_mark:"
+            STATUS_EMOJI=":large_green_circle:"
             ;;
           failure)
-            STATUS_EMOJI=":x:"
+            STATUS_EMOJI=":red_circle:"
             ;;
           cancelled)
-            STATUS_EMOJI=":warning:"
+            STATUS_EMOJI=":o:"
             ;;
           *)
-            STATUS_EMOJI=":grey_question:"
+            STATUS_EMOJI=":white_circle:"
             ;;
         esac
 
@@ -44,32 +56,26 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'* ('$WORKFLOW_LINK')"
+                "text": "'$REPO_LINK'"
+              }
+            },
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "'$STATUS_EMOJI' *'$RUN_TITLE'*"
               }
             },
             { "type": "divider" },
             {
-              "type": "section",
-              "fields": [
+              "type": "context",
+              "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*Commit:* <'$COMMIT_URL'|'$GITHUB_SHA_SHORT'>"
-                },
-                {
-                  "type": "mrkdwn",
-                  "text": "*Build:* <'$BUILD_URL'|#${{ github.run_number }}>"
-                },
-                {
-                  "type": "mrkdwn",
-                  "text": "*Autor:* '$AUTHOR'"
-                },
-                {
-                  "type": "mrkdwn",
-                  "text": "<'$ARTIFACTS_URL'|Artefatos>"
+                  "text": "*'$WORKFLOW' '$BUILD_NUMBER'*: '$FOOTER_TEXT'"
                 }
               ]
-            },
-            { "type": "divider" }
+            }
           ]
         }'
 
