@@ -106,10 +106,9 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*'$RUN_TITLE'*"
+                "text": "*'$RUN_TITLE'*\n "
               }
             },
-            { "type": "divider" },
             {
               "type": "context",
               "elements": [
