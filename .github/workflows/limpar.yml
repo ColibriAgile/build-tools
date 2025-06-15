@@ -20,5 +20,5 @@ jobs:
   limpar-execucoes:
     uses: ColibriAgile/github-actions/.github/workflows/clean_runs.yml@main
     with:
-      keep_last: ${{ fromJSON(github.event.inputs.keep_last || '10')}}
+      keep_last: ${{ fromJSON(github.event.inputs.keep_last || '5')}}
     secrets: inherit
