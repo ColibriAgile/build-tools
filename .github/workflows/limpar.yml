@@ -6,7 +6,7 @@ on:
     inputs:
       keep_last:
         description: 'Quantidade de execuções para manter'
-        required: true
+        required: false
         default: '10'
         
   schedule:
