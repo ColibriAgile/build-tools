@@ -7,10 +7,10 @@ on:
       keep_last:
         description: 'Quantidade de execuções para manter'
         required: false
-        default: '10'
+        default: '0'
         
   schedule:
-    - cron: '0 0 */2 * *'
+    - cron: '0 6 */2 * *'
 
 permissions:
   actions: write
