@@ -6,11 +6,11 @@ on:
     inputs:
       keep_last:
         description: 'Quantidade de execuções para manter'
-        required: true
-        default: '15'
+        required: false
+        default: '0'
         
   schedule:
-    - cron: '0 0 */2 * *'
+    - cron: '0 6 */2 * *'
 
 permissions:
   actions: write
@@ -20,5 +20,5 @@ jobs:
   limpar-execucoes:
     uses: ColibriAgile/github-actions/.github/workflows/clean_runs.yml@main
     with:
-      keep_last: ${{ fromJSON(github.event.inputs.keep_last) }}
+      keep_last: ${{ fromJSON(github.event.inputs.keep_last || '5')}}
     secrets: inherit

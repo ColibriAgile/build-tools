@@ -6,7 +6,7 @@ inputs:
     required: true
     description: "Slack Webhook URL"
   titulo_commit:
-    required: false
+    required: true
     description: "Título do commit para exibir na notificação"
 
 runs:
@@ -30,6 +30,7 @@ runs:
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.event.workflow_run.head_sha }}"
           EVENT_NAME="${{ github.event.workflow_run.event }}"
           STATUS="${{ github.event.workflow_run.conclusion }}"
+          BRANCH_NAME="${{ github.event.workflow_run.head_branch }}"
         else
           # Contexto tradicional (push, pull_request, schedule, etc)
           WORKFLOW="${{ github.workflow }}"
@@ -41,22 +42,14 @@ runs:
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
           EVENT_NAME="${{ github.event_name }}"
           STATUS="${{ job.status }}"
+          BRANCH_NAME="${{ github.ref_name }}"
         fi
-
         BUILD_LINK="<$BUILD_URL|$BUILD_NUMBER>"
 
         # Define o título e rodapé conforme o tipo de evento
-        if [ -n "${{ inputs.titulo_commit }}" ]; then
+        if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
           RUN_TITLE="$(echo "${{ inputs.titulo_commit }}" | head -n1 | sed 's/^ *//;s/ *$//')"
-          FOOTER_TEXT="Publicado por $AUTHOR"
-
-        elif [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-          if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-            RUN_TITLE=$(git log -1 --pretty=%s)
-          else
-            RUN_TITLE="$WORKFLOW"
-          fi
-          FOOTER_TEXT="Publicado por $AUTHOR"
+          FOOTER_TEXT="Publicado por $AUTHOR"          
 
         elif [ "$EVENT_NAME" = "schedule" ]; then
           RUN_TITLE="$WORKFLOW"
@@ -68,6 +61,7 @@ runs:
         fi
 
         # Debug: Mostra o valor do título que será enviado para o Slack
+        echo "EVENT_NAME: $EVENT_NAME"
         echo "RUN_TITLE: $RUN_TITLE"
 
         # Define o emoji de status conforme o resultado do job/workflow
@@ -99,7 +93,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`"
               }
             },
             {

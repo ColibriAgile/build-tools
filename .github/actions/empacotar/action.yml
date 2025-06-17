@@ -18,6 +18,9 @@ inputs:
   extras:
     description: Parâmetros extras para o BuildTools (opcional)
     required: false
+  token:
+    description: PAT para acessar o repositorio
+    required: true
 
 outputs:
   caminho-cmpkg:
@@ -37,7 +40,7 @@ runs:
         repository: ColibriAgile/build-tools
         latest: true
         fileName: BuildTools.exe
-        token: ${{ github.token }}
+        token: ${{ inputs.token }}
 
     # Executa o BuildTools.exe para empacotar os arquivos conforme os parâmetros recebidos
     - name: Executar buildTools.exe (empacotar)

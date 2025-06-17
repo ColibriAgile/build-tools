@@ -10,6 +10,9 @@ inputs:
   aws_secret_access_key:
     description: AWS Secret Access Key
     required: true
+  token:
+    description: Token de autenticação do GitHub
+    required: true
 
 runs:
   using: composite
@@ -24,7 +27,7 @@ runs:
         tarBall: false
         zipBall: false
         out-file-path: ./pacote
-        token: ${{ github.token }}
+        token: ${{ inputs.token }}
 
     # Lista os arquivos baixados para conferência
     - name: Listar arquivos baixados
@@ -41,7 +44,7 @@ runs:
         repository: ColibriAgile/build-tools
         latest: true
         fileName: BuildTools.exe
-        token: ${{ github.token }}
+        token: ${{ inputs.token }}
 
     # Realiza o upload do arquivo .cmpkg para o bucket S3 usando o BuildTools.exe
     - name: Deploy para S3
