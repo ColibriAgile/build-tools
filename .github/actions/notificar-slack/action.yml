@@ -93,7 +93,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `$BRANCH_NAME`"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`"
               }
             },
             {
