@@ -30,6 +30,7 @@ runs:
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.event.workflow_run.head_sha }}"
           EVENT_NAME="${{ github.event.workflow_run.event }}"
           STATUS="${{ github.event.workflow_run.conclusion }}"
+          BRANCH_NAME="${{ github.event.workflow_run.head_branch }}"
         else
           # Contexto tradicional (push, pull_request, schedule, etc)
           WORKFLOW="${{ github.workflow }}"
@@ -41,8 +42,8 @@ runs:
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
           EVENT_NAME="${{ github.event_name }}"
           STATUS="${{ job.status }}"
+          BRANCH_NAME="${{ github.ref_name }}"
         fi
-
         BUILD_LINK="<$BUILD_URL|$BUILD_NUMBER>"
 
         # Define o título e rodapé conforme o tipo de evento
