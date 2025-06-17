@@ -68,6 +68,7 @@ runs:
         fi
 
         # Debug: Mostra o valor do título que será enviado para o Slack
+        echo "EVENT_NAME: $EVENT_NAME"
         echo "RUN_TITLE: $RUN_TITLE"
 
         # Define o emoji de status conforme o resultado do job/workflow
