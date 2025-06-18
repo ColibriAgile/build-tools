@@ -43,6 +43,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
             Nome = manifestoOriginal.Nome,
             Versao = manifestoOriginal.Versao,
             Arquivos = [.. arquivosManifesto],
+            SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
             Extras = manifestoOriginal.Extras
         };
     }

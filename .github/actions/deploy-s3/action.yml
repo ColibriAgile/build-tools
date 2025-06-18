@@ -1,8 +1,8 @@
 name: Deploy para S3
+
 description: >-
   Realiza o upload do arquivo .cmpkg gerado para o bucket S3, baixando o último release publicado do repositório e exportando o caminho do arquivo .cmpkg encontrado.
 
-# Entradas obrigatórias para autenticação e upload
 inputs:
   aws_access_key_id:
     description: AWS Access Key ID
@@ -13,13 +13,48 @@ inputs:
   token:
     description: Token de autenticação do GitHub
     required: true
+  tag-prefix:
+    description: Prefixo da tag do release. (opcional - se não informado, será recuperado o latest release)
+    required: false
 
 runs:
   using: composite
   steps:
-    # Baixa todos os arquivos do último release publicado (inclui .cmpkg e .dat)
+    # Busca a tag mais recente com prefixo usando a API do GitHub (não precisa clonar o repositório)
+    - name: Buscar tag mais recente com prefixo (sem clone)
+      id: tag
+      if: ${{ inputs.tag-prefix != '' }}
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = "Stop"
+        $prefix = "${{ inputs.tag-prefix }}"
+        # Busca os releases via API do GitHub
+        $releases = gh api repos/${{ github.repository }}/releases --paginate | ConvertFrom-Json
+        # Filtra as tags que começam com o prefixo e ordena pela data de publicação (mais recente primeiro)
+        $tag = $releases | Where-Object { $_.tag_name -like "$prefix*" } | Sort-Object published_at -Descending | Select-Object -First 1
+        if (-not $tag) { Write-Error "Nenhuma tag encontrada com prefixo $prefix"; exit 1 }
+        # Exporta a tag encontrada para ser usada nos próximos passos
+        echo "tag=$($tag.tag_name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+
+    # Se tag-prefix foi informado, baixa o release correspondente à tag encontrada
+    - name: Baixar o CMPKG do release filtrado
+      id: download_with_tag
+      if: ${{ inputs.tag-prefix != '' }}
+      uses: robinraju/release-downloader@v1
+      with:
+        tag: ${{ steps.tag.outputs.tag }}
+        fileName: "*"
+        tarBall: false
+        zipBall: false
+        out-file-path: ./pacote
+        token: ${{ inputs.token }}
+
+    # Se tag-prefix não foi informado, baixa o último release publicado
     - name: Baixar o CMPKG do ultimo release
-      id: download
+      id: download_latest
+      if: ${{ inputs.tag-prefix == '' }}
       uses: robinraju/release-downloader@v1
       with:
         latest: true
@@ -33,9 +68,9 @@ runs:
     - name: Listar arquivos baixados
       shell: pwsh
       run: |
-        echo ``
+        echo " "
         Get-ChildItem -Path ./pacote
-        echo ``
+        echo " "
 
     # Baixa o BuildTools.exe do último release do repositório ColibriAgile/build-tools
     - name: Baixar buildTools.exe do GitHub Releases
@@ -51,11 +86,11 @@ runs:
       id: deploy
       shell: pwsh
       run: |
-        echo ``
+        echo " "
         ./BuildTools.exe deploy ./pacote `
           --ambiente producao `
           --resumo console `
           --aws-access-key "${{ inputs.aws_access_key_id }}" `
           --aws-secret-key "${{ inputs.aws_secret_access_key }}" `
           --aws-region "us-east-1"
-        echo ``
+        echo " "

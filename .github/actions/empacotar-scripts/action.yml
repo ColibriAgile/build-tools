@@ -1,41 +1,46 @@
-name: Empacotar scripts
 # Empacotar scripts com o BuildTools
+name: Empacotar scripts
 description: >-
   Empacota scripts utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa o empacotamento de scripts, recebendo como parâmetros a pasta de origem, a pasta de destino e opções extras. Ideal para automatizar o empacotamento de scripts em pipelines CI/CD.
 
 inputs:
-  pasta-origem:
+  pasta-scripts:
     required: true
     type: string
-  pasta-destino:
+  pasta-saida:
     required: true
     type: string
   extras:
     required: false
     type: string
+  token:
+    description: PAT para acessar o repositorio
+    required: true
 
-jobs:
-  empacotar-scripts:
-    if: github.event_name == 'workflow_call'
-    runs-on: windows-latest
-    steps:
-      - name: Baixar buildTools.exe do GitHub Releases
-        uses: robinraju/release-downloader@v1
-        with:
-          repository: ColibriAgile/build-tools
-          latest: true
-          fileName: BuildTools.exe
-          token: ${{ secrets.GITHUB_TOKEN }}
+runs:
+  using: "composite"
+  steps:
+    # Baixa o BuildTools.exe mais recente do repositório ColibriAgile/build-tools
+    - name: Baixar buildTools.exe do GitHub Releases
+      uses: robinraju/release-downloader@v1
+      with:
+        repository: ColibriAgile/build-tools
+        latest: true
+        fileName: BuildTools.exe
+        token: ${{ inputs.token }}
 
-      - name: Executar buildTools.exe (empacotar-scripts)
-        shell: pwsh
-        run: |
-          try {
-            .\buildTools.exe empacotar_scripts 
-              --pasta "${{ inputs.pasta-origem }}" 
-              --saida "${{ inputs.pasta-destino }}" 
-              ${{ inputs.extras }}
-          } catch {
-            Write-Error "Erro ao executar buildTools.exe: $_"
-            exit 1
-          }
+    # Executa o BuildTools.exe para empacotar os scripts conforme os parâmetros recebidos
+    - name: Executar buildTools.exe (empacotar-scripts)
+      shell: pwsh
+      run: |
+        try {
+          .\buildTools.exe empacotar_scripts `
+            --pasta "${{ inputs.pasta-scripts }}" `
+            --saida "${{ inputs.pasta-saida }}" `
+            --resumo console `
+            --sem-cor `              
+            ${{ inputs.extras }}
+        } catch {
+          Write-Error "Erro ao executar buildTools.exe: $_"
+          exit 1
+        }
