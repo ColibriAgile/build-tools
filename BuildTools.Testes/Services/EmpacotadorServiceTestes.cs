@@ -72,34 +72,71 @@ public sealed class EmpacotadorServiceTestes
         _fileSystem.AddFile(@"C:\origem\arquivo1.txt", new MockFileData("conteudo"));
 
         var arquivos = new List<string> { "manifesto.dat", "arquivo1.txt" };
-        _manifestoService.LerManifesto(PASTA).Returns(manifestoOriginal);
-        _manifestoGeradorService.GerarManifestoExpandido(PASTA, manifestoOriginal).Returns(manifestoExpandido);
+        _manifestoService
+            .LerManifesto(PASTA)
+            .Returns(manifestoOriginal);
+
+        _manifestoGeradorService
+            .GerarManifestoExpandido(PASTA, manifestoOriginal)
+            .Returns(manifestoExpandido);
 
         // Act
         var resultado = _service.Empacotar(PASTA, PASTA_SAIDA, senha: "senha123", versao: "1.2.3", develop: true);
 
         // Assert
-        resultado.CaminhoPacote.ShouldBe(@"C:\saida\meupacote_1_2_3.cmpkg");
-        resultado.ArquivosIncluidos.ShouldContain("manifesto.dat");
-        resultado.ArquivosIncluidos.ShouldContain("arquivo1.txt");
-        _manifestoService.Received(1).LerManifesto(PASTA);
-        _manifestoGeradorService.Received(1).GerarManifestoExpandido(PASTA, manifestoOriginal);
-        _manifestoService.Received(1).SalvarManifesto(PASTA, manifestoExpandido);
+        resultado
+            .CaminhoPacote
+            .ShouldBe(@"C:\saida\MeuPacote_1_2_3.cmpkg");
 
-        _manifestoService.Received(1).SalvarManifesto(PASTA_SAIDA, manifestoExpandido);
-        _arquivoService.Received(1).ExcluirComPrefixo(PASTA_SAIDA, "meupacote_", ".cmpkg");
+        resultado
+            .ArquivosIncluidos
+            .ShouldContain("manifesto.dat");
 
-        _zipService.Received(1).CompactarZip
-        (
-            @"C:\origem",
-            Arg.Is<List<string>>(l => l.SequenceEqual(arquivos)),
-            @"C:\saida\meupacote_1_2_3.cmpkg",
-            "senha123"
-        );
+        resultado
+            .ArquivosIncluidos
+            .ShouldContain("arquivo1.txt");
 
-        manifestoOriginal.Extras.ShouldNotBeNull();
-        manifestoOriginal.Extras!["develop"].ShouldBe(true);
-        manifestoOriginal.Versao.ShouldBe("1.2.3");
+        _manifestoService
+            .Received(1)
+            .LerManifesto(PASTA);
+
+        _manifestoGeradorService
+            .Received(1)
+            .GerarManifestoExpandido(PASTA, manifestoOriginal);
+
+        _manifestoService
+            .Received(1)
+            .SalvarManifesto(PASTA, manifestoExpandido);
+
+        _manifestoService
+            .Received(1)
+            .SalvarManifesto(PASTA_SAIDA, manifestoExpandido);
+
+        _arquivoService
+            .Received(1)
+            .ExcluirComPrefixo(PASTA_SAIDA, "MeuPacote_", ".cmpkg");
+
+        _zipService
+            .Received(1)
+            .CompactarZip
+            (
+                @"C:\origem",
+                Arg.Is<List<string>>(l => l.SequenceEqual(arquivos)),
+                @"C:\saida\MeuPacote_1_2_3.cmpkg",
+                "senha123"
+            );
+
+        manifestoOriginal
+            .Extras
+            .ShouldNotBeNull();
+
+        manifestoOriginal
+            .Extras!["develop"]
+            .ShouldBe(true);
+
+        manifestoOriginal
+            .Versao
+            .ShouldBe("1.2.3");
     }
 
     [Fact]
@@ -128,16 +165,29 @@ public sealed class EmpacotadorServiceTestes
         };
 
         _fileSystem.AddFile(PASTA + @"\manifesto.dat", new MockFileData("conteudo"));
-        _manifestoService.LerManifesto(PASTA).Returns(manifestoOriginal);
-        _manifestoGeradorService.GerarManifestoExpandido(PASTA, manifestoOriginal).Returns(manifestoExpandido);
+        _manifestoService
+            .LerManifesto(PASTA)
+            .Returns(manifestoOriginal);
+
+        _manifestoGeradorService
+            .GerarManifestoExpandido(PASTA, manifestoOriginal)
+            .Returns(manifestoExpandido);
 
         // Act
         var resultado2 = _service.Empacotar(PASTA, PASTA_SAIDA);
 
         // Assert
-        resultado2.CaminhoPacote.ShouldBe(@"C:\saida\pacote_9_9_9.cmpkg");
-        resultado2.ArquivosIncluidos.ShouldContain("manifesto.dat");
-        manifestoOriginal.Versao.ShouldBe("9.9.9");
+        resultado2
+            .CaminhoPacote
+            .ShouldBe(@"C:\saida\Pacote_9_9_9.cmpkg");
+
+        resultado2
+            .ArquivosIncluidos
+            .ShouldContain("manifesto.dat");
+
+        manifestoOriginal
+            .Versao
+            .ShouldBe("9.9.9");
     }
 
     [Fact]
@@ -166,16 +216,30 @@ public sealed class EmpacotadorServiceTestes
         };
 
         _fileSystem.AddFile(PASTA + @"\manifesto.dat", new MockFileData("conteudo"));
-        _manifestoService.LerManifesto(PASTA).Returns(manifestoOriginal);
-        _manifestoGeradorService.GerarManifestoExpandido(PASTA, manifestoOriginal).Returns(manifestoExpandido);
+
+        _manifestoService
+            .LerManifesto(PASTA)
+            .Returns(manifestoOriginal);
+
+        _manifestoGeradorService
+            .GerarManifestoExpandido(PASTA, manifestoOriginal)
+            .Returns(manifestoExpandido);
 
         // Act
         var resultado3 = _service.Empacotar(PASTA, PASTA_SAIDA);
 
         // Assert
-        resultado3.CaminhoPacote.ShouldBe(@"C:\saida\pacote_9_9_0.cmpkg");
-        manifestoOriginal.Extras.ShouldNotBeNull();
-        manifestoOriginal.Extras!["develop"].ShouldBe(false);
+        resultado3
+            .CaminhoPacote
+            .ShouldBe(@"C:\saida\Pacote_9_9_0.cmpkg");
+
+        manifestoOriginal
+            .Extras
+            .ShouldNotBeNull();
+
+        manifestoOriginal
+            .Extras!["develop"]
+            .ShouldBe(false);
     }
 
     [Fact]
@@ -200,8 +264,13 @@ public sealed class EmpacotadorServiceTestes
             Arquivos = [new ManifestoArquivo { Nome = "manifesto.dat" }]
         };
 
-        _manifestoService.LerManifesto(PASTA).Returns(manifestoOriginal);
-        _manifestoGeradorService.GerarManifestoExpandido(PASTA, manifestoOriginal).Returns(manifestoExpandido);
+        _manifestoService
+            .LerManifesto(PASTA)
+            .Returns(manifestoOriginal);
+
+        _manifestoGeradorService
+            .GerarManifestoExpandido(PASTA, manifestoOriginal)
+            .Returns(manifestoExpandido);
 
         // Act
         _service.Empacotar(PASTA, PASTA_SAIDA);
@@ -248,7 +317,7 @@ public sealed class EmpacotadorServiceTestes
         var resultado = _service.Empacotar(PASTA_TESTE, PASTA_SAIDA);
 
         // Assert
-        const string NOME_ARQUIVO_ESPERADO = "ncr-testepacote_1_0_0.cmpkg";
+        const string NOME_ARQUIVO_ESPERADO = "NCR-TestePacote_1_0_0.cmpkg";
         const string CAMINHO_ESPERADO = $@"{PASTA_SAIDA}\{NOME_ARQUIVO_ESPERADO}";
 
         resultado.CaminhoPacote.ShouldBe(CAMINHO_ESPERADO);
@@ -286,7 +355,7 @@ public sealed class EmpacotadorServiceTestes
         var resultado = _service.Empacotar(PASTA_TESTE, PASTA_SAIDA);
 
         // Assert
-        const string NOME_ARQUIVO_ESPERADO = "testepacote_1_0_0.cmpkg";
+        const string NOME_ARQUIVO_ESPERADO = "TestePacote_1_0_0.cmpkg";
         const string CAMINHO_ESPERADO = $@"{PASTA_SAIDA}\{NOME_ARQUIVO_ESPERADO}";
 
         resultado.CaminhoPacote.ShouldBe(CAMINHO_ESPERADO);
