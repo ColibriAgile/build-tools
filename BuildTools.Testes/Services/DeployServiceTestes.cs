@@ -402,14 +402,19 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem
+            .File
+            .ReadAllTextAsync(Arg.Any<string>())
+            .Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
-        _s3Service.FazerUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ManifestoDeploy>())
+        _s3Service
+            .FazerUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ManifestoDeploy>())
             .Returns("https://s3.amazonaws.com/test-url");
 
-        _marketplaceService.NotificarPacoteAsync(Arg.Any<string>(), Arg.Any<ManifestoDeploy>())
+        _marketplaceService
+            .NotificarPacoteAsync(Arg.Any<string>(), Arg.Any<ManifestoDeploy>())
             .Returns(false);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -432,10 +437,18 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", develop);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
-        _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
+        
+        _fileSystem
+            .File
+            .ReadAllTextAsync(Arg.Any<string>())
+            .Returns(manifestoJson);
 
-        _s3Service.FazerUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ManifestoDeploy>())
+        _s3Service
+            .ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>())
+            .Returns(false);
+
+        _s3Service
+            .FazerUploadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ManifestoDeploy>())
             .Returns("https://s3.amazonaws.com/test-url");
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -599,7 +612,7 @@ public sealed class DeployServiceTestes
 
         // Assert
         resultado.ArquivosEnviados.ShouldHaveSingleItem();
-        resultado.ArquivosEnviados[0].NomeArquivoS3.ShouldBe("emp-testepacote_1_0_0.cmpkg");
+        resultado.ArquivosEnviados[0].NomeArquivoS3.ShouldBe("EMP-TestePacote_1_0_0.cmpkg");
     }
 
     [Fact]
@@ -623,7 +636,7 @@ public sealed class DeployServiceTestes
 
         // Assert
         resultado.ArquivosEnviados.ShouldHaveSingleItem();
-        resultado.ArquivosEnviados[0].NomeArquivoS3.ShouldBe("testepacote_1_0_0.cmpkg");
+        resultado.ArquivosEnviados[0].NomeArquivoS3.ShouldBe("TestePacote_1_0_0.cmpkg");
     }
 
     [Fact]

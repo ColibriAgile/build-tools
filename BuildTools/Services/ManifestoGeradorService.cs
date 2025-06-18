@@ -128,7 +128,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
         var nomeLimpo = SanitizeFileName(nome.Replace(" ", string.Empty));
 
         prefixo = !string.IsNullOrWhiteSpace(siglaEmpresa)
-            ? $"{siglaEmpresa.ToLowerInvariant()}-{nomeLimpo}_"
+            ? $"{siglaEmpresa}-{nomeLimpo}_"
             : nomeLimpo + '_';
 
         return $"{prefixo}{versaoLimpa}{EmpacotadorConstantes.EXTENSAO_PACOTE}";
