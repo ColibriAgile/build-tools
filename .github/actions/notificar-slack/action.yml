@@ -46,15 +46,15 @@ runs:
         # Define o título e rodapé conforme o tipo de evento
         if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
           RUN_TITLE="$(echo "${{ inputs.titulo_commit }}" | head -n1 | sed 's/^ *//;s/ *$//')"
-          FOOTER_TEXT="*Publicado por:"          
+          FOOTER_TEXT="Publicado por:"          
 
         elif [ "$EVENT_NAME" = "schedule" ]; then
           RUN_TITLE="$WORKFLOW"
-          FOOTER_TEXT="*Agendado*"
+          FOOTER_TEXT="Agendado"
 
         else
           RUN_TITLE="$WORKFLOW"
-          FOOTER_TEXT="*Executado por:*"
+          FOOTER_TEXT="Executado por:"
         fi
 
         # Debug: Mostra o valor do título que será enviado para o Slack
@@ -120,7 +120,7 @@ runs:
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "'$FOOTER_TEXT'"
+                  "text": "*'$FOOTER_TEXT'*"
                 },
                 {
                   "type": "image",

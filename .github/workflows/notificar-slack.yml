@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows:
       - Build production
-      - Build master
+      - Build
       - Limpar
       - Testes
     types:
