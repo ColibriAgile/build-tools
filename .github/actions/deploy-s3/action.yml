@@ -68,9 +68,9 @@ runs:
     - name: Listar arquivos baixados
       shell: pwsh
       run: |
-        echo "``"
+        echo " "
         Get-ChildItem -Path ./pacote
-        echo "``"
+        echo " "
 
     # Baixa o BuildTools.exe do último release do repositório ColibriAgile/build-tools
     - name: Baixar buildTools.exe do GitHub Releases
@@ -86,11 +86,11 @@ runs:
       id: deploy
       shell: pwsh
       run: |
-        echo "``"
+        echo " "
         ./BuildTools.exe deploy ./pacote `
           --ambiente producao `
           --resumo console `
           --aws-access-key "${{ inputs.aws_access_key_id }}" `
           --aws-secret-key "${{ inputs.aws_secret_access_key }}" `
           --aws-region "us-east-1"
-        echo "``"
+        echo " "
