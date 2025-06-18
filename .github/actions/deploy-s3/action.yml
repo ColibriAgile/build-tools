@@ -20,21 +20,21 @@ inputs:
 runs:
   using: composite
   steps:
-    # Se o parâmetro tag-prefix for informado, busca a tag mais recente que começa com o prefixo
-    - name: Buscar tag mais recente com prefixo
+    # Busca a tag mais recente com prefixo usando a API do GitHub (não precisa clonar o repositório)
+    - name: Buscar tag mais recente com prefixo (sem clone)
       id: tag
       if: ${{ inputs.tag-prefix != '' }}
       shell: pwsh
       run: |
         $ErrorActionPreference = "Stop"
         $prefix = "${{ inputs.tag-prefix }}"
-        # Lista as tags dos releases (últimos 100)
-        $tags = gh release list --limit 100 --json tagName,createdAt | ConvertFrom-Json
-        # Filtra as tags que começam com o prefixo e ordena pela data de criação (mais recente primeiro)
-        $tag = $tags | Where-Object { $_.tagName -like "$prefix*" } | Sort-Object createdAt -Descending | Select-Object -First 1
+        # Busca os releases via API do GitHub
+        $releases = gh api repos/${{ github.repository }}/releases --paginate | ConvertFrom-Json
+        # Filtra as tags que começam com o prefixo e ordena pela data de publicação (mais recente primeiro)
+        $tag = $releases | Where-Object { $_.tag_name -like "$prefix*" } | Sort-Object published_at -Descending | Select-Object -First 1
         if (-not $tag) { Write-Error "Nenhuma tag encontrada com prefixo $prefix"; exit 1 }
         # Exporta a tag encontrada para ser usada nos próximos passos
-        echo "tag=$($tag.tagName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        echo "tag=$($tag.tag_name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       env:
         GH_TOKEN: ${{ inputs.token }}
 
