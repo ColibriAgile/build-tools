@@ -113,7 +113,7 @@ runs:
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "'$COMMIT_TEXT'*"
+                  "text": "'$COMMIT_TEXT'"
                 },
                 {
                   "type": "image",
