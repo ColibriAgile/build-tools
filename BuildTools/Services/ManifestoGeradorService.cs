@@ -125,10 +125,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
     public static string CriarNomeArquivoCmpkg(string? siglaEmpresa, string versao, string nome, out string prefixo)
     {
         var versaoLimpa = SanitizeFileName(versao.Replace(".", "_"));
-
-        var nomeLimpo = SanitizeFileName(nome
-            .ToLowerInvariant()
-            .Replace(" ", string.Empty));
+        var nomeLimpo = SanitizeFileName(nome.Replace(" ", string.Empty));
 
         prefixo = !string.IsNullOrWhiteSpace(siglaEmpresa)
             ? $"{siglaEmpresa.ToLowerInvariant()}-{nomeLimpo}_"
