@@ -12,18 +12,18 @@ public sealed class EmpacotarCommandTestes
 {
     private readonly IEmpacotadorService _empacotadorService = Substitute.For<IEmpacotadorService>();
     private readonly TestConsole _console = new();
-    private readonly Option<bool> _silenciosoOption = new(aliases: ["--silencioso", "-s"]);
-    private readonly Option<bool> _semCorOption = new(aliases: ["--sem-cor", "-sc"]);
-    private readonly Option<string> _resumoOption = new(aliases: ["--resumo", "-r"]);
+    private readonly Option<bool> _silenciosoOption = new("--silencioso", "-s") { Recursive = true };
+    private readonly Option<bool> _semCorOption = new("--sem-cor", "-sc") { Recursive = true };
+    private readonly Option<string> _resumoOption = new("--resumo", "-r") { Recursive = true };
     private readonly RootCommand _rootCommand = new("Colibri BuildTools - Empacotador de soluções");
 
     public EmpacotarCommandTestes()
     {
         var cmd = new EmpacotarCommand(_silenciosoOption, _semCorOption, _resumoOption, _empacotadorService, _console);
-        _rootCommand.AddGlobalOption(_resumoOption);
-        _rootCommand.AddGlobalOption(_silenciosoOption);
-        _rootCommand.AddGlobalOption(_semCorOption);
-        _rootCommand.AddCommand(cmd);
+        _rootCommand.Add(cmd);
+        _rootCommand.Add(_resumoOption);
+        _rootCommand.Add(_silenciosoOption);
+        _rootCommand.Add(_semCorOption);
     }
 
     [Fact]
@@ -38,12 +38,12 @@ public sealed class EmpacotarCommandTestes
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         ([
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA
-        ]);
+        ]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -62,12 +62,12 @@ public sealed class EmpacotarCommandTestes
             .Returns(static _ => throw new Exception("Falha ao empacotar"));
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         ([
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA
-        ]);
+        ]).InvokeAsync();
 
         // Assert
         result.ShouldNotBe(0);
@@ -87,13 +87,13 @@ public sealed class EmpacotarCommandTestes
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         ([
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--resumo", "markdown"
-        ]);
+        ]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -113,13 +113,13 @@ public sealed class EmpacotarCommandTestes
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         ([
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--silencioso", "true"
-        ]);
+        ]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -139,13 +139,13 @@ public sealed class EmpacotarCommandTestes
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         ([
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--sem-cor", "true"
-        ]);
+        ]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -165,13 +165,13 @@ public sealed class EmpacotarCommandTestes
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt", "dados.csv"]));
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         ([
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--resumo", "console"
-        ]);
+        ]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);

@@ -32,8 +32,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
         // Garante que manifesto.dat sempre esteja presente e como primeiro
         arquivosManifesto.RemoveAll
         (
-            static x => x.Nome != null
-                && x.Nome.Equals(EmpacotadorConstantes.MANIFESTO, StringComparison.OrdinalIgnoreCase)
+            static x => x.Nome?.Equals(EmpacotadorConstantes.MANIFESTO, StringComparison.OrdinalIgnoreCase) == true
         );
 
         arquivosManifesto.Insert(0, new ManifestoArquivo { Nome = EmpacotadorConstantes.MANIFESTO });
@@ -79,8 +78,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
             var regex = new Regex(previsto.PatternNome!, RegexOptions.IgnoreCase);
 
             var encontrados = arquivosDiretorio
-                .Where(arq => !arquivosJaAssociados.Contains(arq!))
-                .Where(arq => regex.IsMatch(arq!))
+                .Where(arq => !arquivosJaAssociados.Contains(arq!) && regex.IsMatch(arq!))
                 .ToList();
 
             if (encontrados.Count == 0)
