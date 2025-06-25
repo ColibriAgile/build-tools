@@ -129,7 +129,7 @@ public sealed class DeployService
             {
                 var manifesto = await LerManifestoAsync(manifestoPath).ConfigureAwait(false);
                 var nomeArquivoCmpkg = CriarNomeArquivoCmpkg(manifesto);
-                var caminhoArquivoCmpkg = fileSystem.Path.Combine(pasta, nomeArquivoCmpkg);
+                var caminhoArquivoCmpkg = Path.Combine(pasta, nomeArquivoCmpkg);
                 console.MarkupLineInterpolated($"[blue][[INFO]] Procurando arquivo: {nomeArquivoCmpkg}[/]");
 
                 if (!fileSystem.File.Exists(caminhoArquivoCmpkg))
@@ -146,8 +146,8 @@ public sealed class DeployService
                         continue;
                     }
 
-                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {fileSystem.Path.GetFileName(arquivosCmpkg[0])} para {nomeArquivoCmpkg}[/]");
-                    fileSystem.File.Move(arquivosCmpkg[0], caminhoArquivoCmpkg, true);
+                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {arquivosCmpkg[0]} para {nomeArquivoCmpkg}[/]");
+                    fileSystem.File.Move(Path.Combine(pasta, arquivosCmpkg[0]), caminhoArquivoCmpkg, true);
                 }
 
                 var nomeArquivoS3 = fileSystem.Path.GetFileName(caminhoArquivoCmpkg);
@@ -155,7 +155,6 @@ public sealed class DeployService
                 var arquivo = new DeployArquivo
                 {
                     CaminhoArquivo = caminhoArquivoCmpkg,
-                    CaminhoManifesto = manifestoPath,
                     NomeArquivoS3 = nomeArquivoS3,
                     Manifesto = manifesto
                 };
@@ -285,10 +284,9 @@ public sealed class DeployService
 
         var isStage = string.Equals(Environment.GetEnvironmentVariable("STAGE"), "true", StringComparison.OrdinalIgnoreCase);
 
-        if (isStage || string.Equals(ambiente, "stage", StringComparison.OrdinalIgnoreCase))
-            return PREFIX_STAGE;
-
-        return ambiente.ToLowerInvariant() switch
+        return isStage || string.Equals(ambiente, "stage", StringComparison.OrdinalIgnoreCase)
+            ? PREFIX_STAGE
+            : ambiente.ToLowerInvariant() switch
         {
             "producao" => PREFIX_PRODUCAO,
             var _ => PREFIX_DESENVOLVIMENTO

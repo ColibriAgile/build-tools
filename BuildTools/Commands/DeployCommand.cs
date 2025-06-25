@@ -17,57 +17,39 @@ public sealed class DeployCommand : Command
 
     private readonly IAnsiConsole _console;
 
-    private readonly Argument<string> _pastaArgument = new
-    (
-        name: "pasta",
-        description: "Pasta contendo os arquivos manifesto.dat e .cmpkg"
-    );
-
-    private readonly Option<string> _marketplaceUrlOption = new
-    (
-        aliases: ["--mkt-url", "-m"],
-        description: "URL do marketplace (opcional, usa padrão do ambiente)"
-    )
+    private readonly Argument<string> _pastaArgument = new("pasta")
     {
-        IsRequired = false
+        Description = "Pasta contendo os arquivos manifesto.dat e .cmpkg"
     };
 
-    private readonly Option<bool> _simuladoOption = new
-    (
-        aliases: ["--simulado", "-si"],
-        description: "Executa em modo simulado sem fazer upload real"
-    );
-
-    private readonly Option<bool> _forcarOption = new
-    (
-        aliases: ["--forcar", "-f"],
-        description: "Força o upload mesmo se o arquivo já existir no S3"
-    );
-
-    private readonly Option<string> _awsAccessKeyOption = new
-    (
-        aliases: ["--aws-access-key"],
-        description: "AWS Access Key (opcional, usa variável AWS_ACCESS_KEY_ID se não informado)"
-    )
+    private readonly Option<string> _marketplaceUrlOption = new("--mkt-url", "-m")
     {
-        IsRequired = false
+        Description = "URL do marketplace (opcional, usa padrão do ambiente)"
     };
 
-    private readonly Option<string> _awsSecretKeyOption = new
-    (
-        aliases: ["--aws-secret-key"],
-        description: "AWS Secret Key (opcional, usa variável AWS_SECRET_ACCESS_KEY se não informado)"
-    )
+    private readonly Option<bool> _simuladoOption = new("--simulado", "-si")
     {
-        IsRequired = false
+        Description = "Executa em modo simulado sem fazer upload real"
     };
 
-    private readonly Option<string> _awsRegionOption = new
-    (
-        aliases: ["--aws-region"],
-        description: "AWS Region (opcional, usa variável AWS_REGION ou 'us-east-1' se não informado)"
-    )    {
-        IsRequired = false
+    private readonly Option<bool> _forcarOption = new("--forcar", "-f")
+    {
+        Description = "Força o upload mesmo se o arquivo já existir no S3"
+    };
+
+    private readonly Option<string> _awsAccessKeyOption = new("--aws-access-key")
+    {
+        Description = "AWS Access Key (opcional, usa variável AWS_ACCESS_KEY_ID se não informado)",
+    };
+
+    private readonly Option<string> _awsSecretKeyOption = new("--aws-secret-key")
+    {
+        Description = "AWS Secret Key (opcional, usa variável AWS_SECRET_ACCESS_KEY se não informado)"
+    };
+
+    private readonly Option<string> _awsRegionOption = new("--aws-region")
+    {
+        Description = "AWS Region (opcional, usa variável AWS_REGION ou 'us-east-1' se não informado)"
     };
 
     /// <summary>
@@ -104,30 +86,30 @@ public sealed class DeployCommand : Command
         _deployService = deployService;
         _console = console;
 
-        AddArgument(_pastaArgument);
-        AddOption(ambienteOption);
-        AddOption(_marketplaceUrlOption);
-        AddOption(_simuladoOption);
-        AddOption(_forcarOption);
-        AddOption(_awsAccessKeyOption);
-        AddOption(_awsSecretKeyOption);
-        AddOption(_awsRegionOption);
+        Add(_pastaArgument);
+        Add(ambienteOption);
+        Add(_marketplaceUrlOption);
+        Add(_simuladoOption);
+        Add(_forcarOption);
+        Add(_awsAccessKeyOption);
+        Add(_awsSecretKeyOption);
+        Add(_awsRegionOption);
 
-        this.SetHandler
+        SetAction
         (
-            context =>
+            parseResult =>
             {
-                var pasta = context.ParseResult.GetValueForArgument(_pastaArgument);
-                var ambiente = context.ParseResult.GetValueForOption(ambienteOption) ?? "desenvolvimento";
-                var marketplaceUrl = context.ParseResult.GetValueForOption(_marketplaceUrlOption);
-                var simulado = context.ParseResult.GetValueForOption(_simuladoOption);
-                var forcar = context.ParseResult.GetValueForOption(_forcarOption);
-                var awsAccessKey = context.ParseResult.GetValueForOption(_awsAccessKeyOption);
-                var awsSecretKey = context.ParseResult.GetValueForOption(_awsSecretKeyOption);
-                var awsRegion = context.ParseResult.GetValueForOption(_awsRegionOption);
-                var silencioso = context.ParseResult.GetValueForOption(silenciosoOption);
-                var semCor = context.ParseResult.GetValueForOption(semCorOption);
-                var resumo = context.ParseResult.GetValueForOption(resumoOption);
+                var pasta = parseResult.GetValue(_pastaArgument)!;
+                var ambiente = parseResult.GetValue(ambienteOption) ?? "desenvolvimento";
+                var marketplaceUrl = parseResult.GetValue(_marketplaceUrlOption);
+                var simulado = parseResult.GetValue(_simuladoOption);
+                var forcar = parseResult.GetValue(_forcarOption);
+                var awsAccessKey = parseResult.GetValue(_awsAccessKeyOption);
+                var awsSecretKey = parseResult.GetValue(_awsSecretKeyOption);
+                var awsRegion = parseResult.GetValue(_awsRegionOption);
+                var silencioso = parseResult.GetValue(silenciosoOption);
+                var semCor = parseResult.GetValue(semCorOption);
+                var resumo = parseResult.GetValue(resumoOption);
 
                 return HandleAsync(pasta, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo);
             }

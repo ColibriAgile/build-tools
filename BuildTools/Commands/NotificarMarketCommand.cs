@@ -14,19 +14,14 @@ public sealed class NotificarMarketCommand : Command
     private readonly IManifestoService _manifestoService;
     private readonly IAnsiConsole _console;
 
-    private readonly Argument<string> _pastaArgument = new
-    (
-        name: "pasta",
-        description: "Pasta contendo o arquivo manifesto.dat"
-    );
-
-    private readonly Option<string> _marketplaceUrlOption = new
-    (
-        aliases: ["--mkt-url", "-m"],
-        description: "URL do marketplace (opcional, usa padrão do ambiente)"
-    )
+    private readonly Argument<string> _pastaArgument = new("pasta")
     {
-        IsRequired = false
+        Description = "Pasta contendo o arquivo manifesto.dat"
+    };
+
+    private readonly Option<string> _marketplaceUrlOption = new("--mkt-url", "-m")
+    {
+        Description = "URL do marketplace (opcional, usa padrão do ambiente)"
     };
 
     /// <summary>
@@ -52,22 +47,21 @@ public sealed class NotificarMarketCommand : Command
         _manifestoService = manifestoService;
         _console = console;
 
-        AddArgument(_pastaArgument);
-        AddOption(ambienteOption);
-        AddOption(_marketplaceUrlOption);
-        AddOption(semCorOption);
-        AddOption(silenciosoOption);
+        Add(_pastaArgument);
+        Add(ambienteOption);
+        Add(_marketplaceUrlOption);
+        Add(semCorOption);
+        Add(silenciosoOption);
 
-        this.SetHandler
+        SetAction
         (
-            context =>
+            parserResult =>
             {
-                var pasta = context.ParseResult.GetValueForArgument(_pastaArgument);
-                var ambiente = context.ParseResult.GetValueForOption(ambienteOption)!;
-                var marketplaceUrl = context.ParseResult.GetValueForOption(_marketplaceUrlOption);
-                var silencioso = context.ParseResult.GetValueForOption(silenciosoOption);
-                var semCor = context.ParseResult.GetValueForOption(semCorOption);
-
+                var pasta = parserResult.GetValue(_pastaArgument)!;
+                var ambiente = parserResult.GetValue(ambienteOption)!;
+                var marketplaceUrl = parserResult.GetValue(_marketplaceUrlOption);
+                var silencioso = parserResult.GetValue(silenciosoOption);
+                var semCor = parserResult.GetValue(semCorOption);
                 return HandleAsync(pasta, ambiente, marketplaceUrl, silencioso, semCor);
             }
         );

@@ -13,19 +13,19 @@ public sealed class DeployCommandTestes
 {
     private readonly TestConsole _console = new();
     private readonly IDeployService _deployService = Substitute.For<IDeployService>();
-    private readonly Option<string> _resumoOption = new(aliases: ["--resumo", "-r"]);
     private readonly RootCommand _rootCommand = new("Colibri BuildTools - Deploy de soluções");
-    private readonly Option<bool> _semCorOption = new(aliases: ["--sem-cor", "-sc"]);
-    private readonly Option<bool> _silenciosoOption = new(aliases: ["--silencioso", "-s"]);
+    private readonly Option<string> _resumoOption = new("--resumo", "-r") { Recursive = true };
+    private readonly Option<bool> _semCorOption = new("--sem-cor", "-sc") { Recursive = true };
+    private readonly Option<bool> _silenciosoOption = new("--silencioso", "-s") { Recursive = true };
     private readonly Option<string> _ambienteOption = AmbienteValidator.CriarOpcaoAmbiente();
 
     public DeployCommandTestes()
     {
         var cmd = new DeployCommand(_silenciosoOption, _semCorOption, _resumoOption, _ambienteOption, _deployService, _console);
-        _rootCommand.AddGlobalOption(_resumoOption);
-        _rootCommand.AddGlobalOption(_silenciosoOption);
-        _rootCommand.AddGlobalOption(_semCorOption);
-        _rootCommand.AddCommand(cmd);
+        _rootCommand.Add(_resumoOption);
+        _rootCommand.Add(_silenciosoOption);
+        _rootCommand.Add(_semCorOption);
+        _rootCommand.Add(cmd);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public sealed class DeployCommandTestes
         const string AMBIENTE_INVALIDO = "ambiente_invalido";
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -44,7 +44,7 @@ public sealed class DeployCommandTestes
                 "--ambiente",
                 AMBIENTE_INVALIDO
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldNotBe(0);
@@ -87,13 +87,10 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
-            [
-                "deploy",
-                PASTA
-            ]
-        );
+            ["deploy", PASTA]
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -139,14 +136,14 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
                 PASTA,
                 "--ambiente", ambiente
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -190,14 +187,14 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -233,7 +230,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -243,7 +240,7 @@ public sealed class DeployCommandTestes
                 "--aws-secret-key", AWS_SECRET_KEY,
                 "--aws-region", AWS_REGION
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -287,14 +284,14 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -327,14 +324,14 @@ public sealed class DeployCommandTestes
             .Returns(Task.FromException<DeployResultado>(new Exception(MENSAGEM_ERRO)));
 
         // Act
-        var res = await _rootCommand.InvokeAsync
+        var res = await _rootCommand.Parse
         (
             [
                 "deploy",
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         res.ShouldBe(1);
@@ -366,7 +363,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -374,7 +371,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--forcar"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -419,7 +416,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -427,7 +424,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--mkt-url", MARKETPLACE_URL
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -471,7 +468,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -479,7 +476,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--resumo", "console"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -510,7 +507,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -518,7 +515,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--resumo", "markdown"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -549,7 +546,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -557,7 +554,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--sem-cor"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -588,7 +585,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -596,7 +593,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--silencioso"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -628,7 +625,7 @@ public sealed class DeployCommandTestes
             .Returns(resultado);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "deploy",
@@ -636,7 +633,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--simulado"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);

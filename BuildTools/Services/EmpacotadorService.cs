@@ -24,7 +24,7 @@ public sealed class EmpacotadorService
         if (!string.IsNullOrWhiteSpace(versao))
             manifestoOriginal.Versao = versao;
 
-        manifestoOriginal.Extras ??= new();
+        manifestoOriginal.Extras ??= [];
         manifestoOriginal.Extras["develop"] = develop;
 
         // Gera o manifesto expandido e salva

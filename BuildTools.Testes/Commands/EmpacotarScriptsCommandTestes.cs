@@ -13,19 +13,19 @@ public sealed class EmpacotarScriptsCommandTestes
     private readonly IFileSystem _fileSystem = Substitute.For<IFileSystem>();
     private readonly TestConsole _console = new();
     private readonly IEmpacotadorScriptsService _service;
-    private readonly Option<bool> _silenciosoOption = new(aliases: ["--silencioso", "-s"]);
-    private readonly Option<bool> _semCorOption = new(aliases: ["--sem-cor", "-sc"]);
-    private readonly Option<string> _resumoOption = new(aliases: ["--resumo", "-r"]);
+    private readonly Option<bool> _silenciosoOption = new("--silencioso", "-s") { Recursive = true };
+    private readonly Option<bool> _semCorOption = new("--sem-cor", "-sc") { Recursive = true };
+    private readonly Option<string> _resumoOption = new("--resumo", "-r") { Recursive = true };
     private readonly RootCommand _rootCommand = new("Colibri BuildTools - Empacotador de soluções");
 
     public EmpacotarScriptsCommandTestes()
     {
         _service = Substitute.For<IEmpacotadorScriptsService>();
         var cmd = new EmpacotarScriptsCommand(_silenciosoOption, _semCorOption, _resumoOption, _fileSystem, _console, _service);
-        _rootCommand.AddGlobalOption(_resumoOption);
-        _rootCommand.AddGlobalOption(_silenciosoOption);
-        _rootCommand.AddGlobalOption(_semCorOption);
-        _rootCommand.AddCommand(cmd);
+        _rootCommand.Add(_resumoOption);
+        _rootCommand.Add(_silenciosoOption);
+        _rootCommand.Add(_semCorOption);
+        _rootCommand.Add(cmd);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, false).Returns(static _ => throw new Exception("Falha interna"));
 
         // Act
-        var result = await _rootCommand.InvokeAsync(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA]);
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA]).InvokeAsync();
 
         // Assert
         result.ShouldNotBe(0);
@@ -63,7 +63,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.InvokeAsync(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "markdown"]);
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "markdown"]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -87,7 +87,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.InvokeAsync(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "console"]);
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "console"]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -113,7 +113,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "empacotar_scripts",
@@ -124,7 +124,7 @@ public sealed class EmpacotarScriptsCommandTestes
                 "--silencioso",
                 "true"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -149,7 +149,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.InvokeAsync
+        var result = await _rootCommand.Parse
         (
             [
                 "empacotar_scripts",
@@ -160,7 +160,7 @@ public sealed class EmpacotarScriptsCommandTestes
                 "--sem-cor",
                 "true"
             ]
-        );
+        ).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
