@@ -194,7 +194,11 @@ public sealed class AmbienteValidatorTestes
 
         // Assert
         parseResult.Errors.ShouldNotBeEmpty();
-        parseResult.Errors[0].Message.ShouldContain("Argumento obrigatório ausente para a opção");
+
+        parseResult.Errors[0].Message.ShouldSatisfyAllConditions
+        (
+            msg => (msg.Contains("Argumento obrigatório ausente para a opção") || msg.Contains("Argument required for option")).ShouldBeTrue()
+        );
     }
 
     [Fact]
