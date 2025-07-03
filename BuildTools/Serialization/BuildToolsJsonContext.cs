@@ -31,9 +31,9 @@ public partial class BuildToolsJsonContext : JsonSerializerContext
 /// </summary>
 public record InfoPacote
 {
-    public string nome { get; set; } = string.Empty;
-    public string versao { get; set; } = string.Empty;
-    public Dictionary<string, object> manifesto { get; set; } = new();
+    public string Nome { get; set; } = string.Empty;
+    public string Versao { get; set; } = string.Empty;
+    public Dictionary<string, object> Manifesto { get; set; } = [];
 }
 
 /// <summary>
@@ -41,7 +41,7 @@ public record InfoPacote
 /// </summary>
 public record PayloadMarketplace
 {
-    public string nome { get; set; } = string.Empty;
-    public string versao { get; set; } = string.Empty;
-    public Dictionary<string, object> manifesto { get; set; } = new();
+    public string Nome { get; set; } = string.Empty;
+    public string Versao { get; set; } = string.Empty;
+    public Dictionary<string, object> Manifesto { get; set; } = [];
 }
