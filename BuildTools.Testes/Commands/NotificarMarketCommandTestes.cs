@@ -27,13 +27,13 @@ public sealed class NotificarMarketCommandTestes
     private readonly TestConsole _console = new();
     private readonly NotificarMarketCommand _command;
 
-    private readonly Option<bool> _silenciosoOption = new(["--silencioso", "-sl"]) { IsRequired = false };
-    private readonly Option<bool> _semCorOption = new(["--sem-cor", "-sc"]) { IsRequired = false };
-    private readonly Option<string> _ambienteOption = new(["--ambiente", "-a"]) { IsRequired = false };
+    private readonly Option<bool> _silenciosoOption = new("--silencioso", "-sl") { Required = false };
+    private readonly Option<bool> _semCorOption = new("--sem-cor", "-sc") { Required = false };
+    private readonly Option<string> _ambienteOption = new("--ambiente", "-a") { Required = false };
 
     public NotificarMarketCommandTestes()
     {
-        _ambienteOption.SetDefaultValue(AMBIENTE_DESENVOLVIMENTO);
+        _ambienteOption.DefaultValueFactory = static _ => AMBIENTE_DESENVOLVIMENTO;
 
         _command = new NotificarMarketCommand
         (
@@ -61,7 +61,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.InvokeAsync($"notificar-market {PASTA_TESTE}");
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -85,7 +85,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.InvokeAsync($"notificar-market {PASTA_TESTE} --mkt-url {URL_MARKETPLACE_CUSTOM}");
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --mkt-url {URL_MARKETPLACE_CUSTOM}").InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -109,7 +109,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.InvokeAsync($"notificar-market {PASTA_TESTE} --ambiente {AMBIENTE_HOMOLOGACAO}");
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --ambiente {AMBIENTE_HOMOLOGACAO}").InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -131,7 +131,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.InvokeAsync($"notificar-market {PASTA_TESTE} --silencioso");
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --silencioso").InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -153,7 +153,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.InvokeAsync(["notificar-market", PASTA_TESTE, "--sem-cor"]);
+        var result = await rootCommand.Parse(["notificar-market", PASTA_TESTE, "--sem-cor"]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -175,7 +175,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.InvokeAsync($"notificar-market {PASTA_TESTE}");
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -196,7 +196,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act & Assert
-        var result = await rootCommand.InvokeAsync($"notificar-market {PASTA_TESTE}");
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
         result.ShouldNotBe(0);
         _console.Output.ShouldContain("ERROR");
         _console.Output.ShouldContain("Arquivo não encontrado");

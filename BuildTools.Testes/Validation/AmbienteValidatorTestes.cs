@@ -81,10 +81,9 @@ public sealed class AmbienteValidatorTestes
 
         // Assert
         opcao.ShouldNotBeNull();
-        opcao.Name.ShouldBe("ambiente");
-        opcao.Aliases.ShouldContain("--ambiente");
+        opcao.Name.ShouldBe("--ambiente");
         opcao.Aliases.ShouldContain("-a");
-        opcao.IsRequired.ShouldBeFalse();
+        opcao.Required.ShouldBeFalse();
     }
 
     [Fact]
@@ -98,10 +97,9 @@ public sealed class AmbienteValidatorTestes
 
         // Assert
         opcao.ShouldNotBeNull();
-        opcao.Name.ShouldBe("ambiente");
-        opcao.Aliases.ShouldContain("--ambiente");
+        opcao.Name.ShouldBe("--ambiente");
         opcao.Aliases.ShouldContain("-a");
-        opcao.IsRequired.ShouldBeFalse();
+        opcao.Required.ShouldBeFalse();
     }
 
     [Fact]
@@ -112,8 +110,8 @@ public sealed class AmbienteValidatorTestes
 
         // Assert
         opcao.ShouldNotBeNull();
-        opcao.Name.ShouldBe("ambiente");
-        opcao.IsRequired.ShouldBeFalse();
+        opcao.Name.ShouldBe("--ambiente");
+        opcao.Required.ShouldBeFalse();
     }
 
     [Theory]
@@ -124,15 +122,18 @@ public sealed class AmbienteValidatorTestes
     {
         // Arrange
         var opcao = AmbienteValidator.CriarOpcaoAmbiente();
-        var command = new Command("test");
-        command.AddOption(opcao);
+
+        var command = new Command("test")
+        {
+            opcao
+        };
 
         // Act
         var parseResult = command.Parse($"--ambiente {ambiente}");
 
         // Assert
         parseResult.Errors.ShouldBeEmpty();
-        parseResult.GetValueForOption(opcao).ShouldBe(ambiente);
+        parseResult.GetValue(opcao).ShouldBe(ambiente);
     }
 
     [Fact]
@@ -140,8 +141,11 @@ public sealed class AmbienteValidatorTestes
     {
         // Arrange
         var opcao = AmbienteValidator.CriarOpcaoAmbiente();
-        var command = new Command("test");
-        command.AddOption(opcao);
+
+        var command = new Command("test")
+        {
+            opcao
+        };
 
         // Act
         var parseResult = command.Parse($"--ambiente {AMBIENTE_INVALIDO}");
@@ -158,8 +162,11 @@ public sealed class AmbienteValidatorTestes
     {
         // Arrange
         var opcao = AmbienteValidator.CriarOpcaoAmbiente();
-        var command = new Command("test");
-        command.AddOption(opcao);
+
+        var command = new Command("test")
+        {
+            opcao
+        };
 
         // Act
         var parseResult = command.Parse($"--ambiente {ambienteInvalido}");
@@ -176,15 +183,17 @@ public sealed class AmbienteValidatorTestes
     {
         // Arrange
         var opcao = AmbienteValidator.CriarOpcaoAmbiente();
-        var command = new Command("test");
-        command.AddOption(opcao);
+
+        var command = new Command("test")
+        {
+            opcao
+        };
 
         // Act
         var parseResult = command.Parse($"--ambiente {ambienteVazio}");
 
         // Assert
         parseResult.Errors.ShouldNotBeEmpty();
-        parseResult.Errors[0].Message.ShouldContain("Required argument missing");
     }
 
     [Fact]

@@ -172,7 +172,7 @@ public sealed class MarketplaceServiceTestes : IDisposable
         // Arrange
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false);
 
-        _jwtService.When(x => x.GerarToken()).Do(x => throw new InvalidOperationException("Erro JWT"));
+        _jwtService.When(x => x.GerarToken()).Do(static _ => throw new InvalidOperationException("Erro JWT"));
 
         // Act
         var resultado = await _marketplaceService.NotificarPacoteAsync(URL_MARKETPLACE_BASE, manifesto);
@@ -347,6 +347,22 @@ public sealed class MarketplaceServiceTestes : IDisposable
         // Act & Assert
         Should.Throw<ArgumentException>(() => _marketplaceService.ObterUrlMarketplace(AMBIENTE_INVALIDO, null))
             .Message.ShouldContain($"Ambiente '{AMBIENTE_INVALIDO}' não é válido");
+    }
+
+    [Fact]
+    public void ObterUrlMarketplace_IsTest_RetornaUrlDeTestes()
+    {
+        // Arrange
+        const string AMBIENTE_TESTE = "desenvolvimento";
+        const string URL_TESTE = "http://localhost:8888";
+        Environment.SetEnvironmentVariable("TEST", "true");
+
+        // Act
+        var resultado = _marketplaceService.ObterUrlMarketplace(AMBIENTE_TESTE);
+        Environment.SetEnvironmentVariable("TEST", null); // Limpa a variável de ambiente após o teste
+
+        // Assert
+        resultado.ShouldBe(URL_TESTE);
     }
 
     private static ManifestoDeploy CriarManifesto(string nome, string versao, bool develop, string? siglaEmpresa = null)

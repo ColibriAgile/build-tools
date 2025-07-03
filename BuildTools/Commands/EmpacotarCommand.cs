@@ -1,13 +1,12 @@
 using System.CommandLine;
+using System.Diagnostics;
 using BuildTools.Models;
+using BuildTools.Resumos;
 using BuildTools.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 
 namespace BuildTools.Commands;
-
-using System.Diagnostics;
-using BuildTools.Resumos;
 
 /// <summary>
 /// Comando para empacotar arquivos de uma pasta conforme manifesto.
@@ -17,47 +16,32 @@ public sealed class EmpacotarCommand : Command
     private readonly IEmpacotadorService _empacotadorService;
     private readonly IAnsiConsole _console;
 
-    private readonly Option<string> _pastaOption = new
-    (
-        aliases: ["--pasta", "-p"],
-        description: "Pasta de origem dos arquivos"
-    )
+    private readonly Option<string> _pastaOption = new("--pasta", "-p")
     {
-        IsRequired = true
+        Description = "Pasta de origem dos arquivos",
+        Required = true
     };
 
-    private readonly Option<string> _saidaOption = new
-    (
-        aliases: ["--saida", "-s"],
-        description: "Pasta de saída"
-    )
+    private readonly Option<string> _saidaOption = new("--saida", "-sa")
     {
-        IsRequired = true
+        Description = "Pasta de saída",
+        Required = true
     };
 
-    private readonly Option<string> _senhaOption = new
-    (
-        aliases: ["--senha", "-se"],
-        description: "Senha do pacote zip (opcional)"
-    )
+    private readonly Option<string> _senhaOption = new("--senha", "-se")
     {
-        IsRequired = false
+        Description = "Senha do pacote zip (opcional)"
     };
 
-    private readonly Option<string> _versaoOption = new
-    (
-        aliases: ["--versao", "-v"],
-        description: "Versão do pacote (opcional, sobrescreve a do manifesto)"
-    )
+    private readonly Option<string> _versaoOption = new("--versao", "-v")
     {
-        IsRequired = false
+        Description = "Versão do pacote (opcional, sobrescreve a do manifesto)"
     };
 
-    private readonly Option<bool> _developOption = new
-    (
-        aliases: ["--develop", "-d"],
-        description: "Marca o pacote como versão de desenvolvimento (opcional)"
-    );
+    private readonly Option<bool> _developOption = new("--develop", "-d")
+    {
+        Description = "Marca o pacote como versão de desenvolvimento (opcional)"
+    };
 
     /// <summary>
     /// Inicializa uma nova instância da classe <see cref="EmpacotarCommand"/>.
@@ -85,26 +69,29 @@ public sealed class EmpacotarCommand : Command
         IAnsiConsole console
     ) : base("empacotar", "Empacota arquivos de uma pasta para um pacote .cmpkg conforme regras do arquivo manifesto.server.")
     {
-        AddOption(_pastaOption);
-        AddOption(_saidaOption);
-        AddOption(_senhaOption);
-        AddOption(_versaoOption);
-        AddOption(_developOption);
+        Add(_pastaOption);
+        Add(_saidaOption);
+        Add(_senhaOption);
+        Add(_versaoOption);
+        Add(_developOption);
 
         _empacotadorService = empacotadorService;
         _console = console;
 
-        this.SetHandler
+        SetAction
         (
-            Handle,
-            _pastaOption,
-            _saidaOption,
-            _senhaOption,
-            _versaoOption,
-            _developOption,
-            silenciosoOption,
-            semCorOption,
-            resumoOption
+            parseResult =>
+            {
+                var pasta = parseResult.GetValue(_pastaOption)!;
+                var saida = parseResult.GetValue(_saidaOption)!;
+                var senha = parseResult.GetValue(_senhaOption) ?? string.Empty;
+                var versao = parseResult.GetValue(_versaoOption);
+                var develop = parseResult.GetValue(_developOption);
+                var silencioso = parseResult.GetValue(silenciosoOption);
+                var semCor = parseResult.GetValue(semCorOption);
+                var resumo = parseResult.GetValue(resumoOption);
+                Handle(pasta, saida, senha, versao, develop, silencioso, semCor, resumo);
+            }
         );
     }
 
@@ -124,11 +111,11 @@ public sealed class EmpacotarCommand : Command
         string pasta,
         string saida,
         string senha,
-        string versao,
+        string? versao,
         bool develop,
         bool silencioso,
         bool semCor,
-        string resumo
+        string? resumo
     )
     {
         if (semCor)

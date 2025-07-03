@@ -27,25 +27,21 @@ public static class AmbienteValidator
     /// <returns>Opção configurada com validação.</returns>
     public static Option<string> CriarOpcaoAmbiente(string valorPadrao = "desenvolvimento")
     {
-        var opcao = new Option<string>
-        (
-            aliases: ["--ambiente", "-a"],
-            description: "Ambiente de deploy (\"desenvolvimento\", \"producao\" ou \"stage\")"
-        )
+        var opcao = new Option<string>("--ambiente", "-a")
         {
-            IsRequired = false
+            Description = "Ambiente de deploy (\"desenvolvimento\", \"producao\" ou \"stage\")",
+            DefaultValueFactory = _ => valorPadrao,
+            Recursive = true
         };
 
-        opcao.SetDefaultValue(valorPadrao);
-
-        opcao.AddValidator
+        opcao.Validators.Add
         (
             result =>
             {
-                var valor = result.GetValueForOption(opcao);
+                var valor = result.GetValue(opcao);
 
                 if (!_ambientesValidos.Contains(valor, StringComparer.OrdinalIgnoreCase))
-                    result.ErrorMessage = $"Ambiente '{valor}' inválido. Valores permitidos: {string.Join(", ", _ambientesValidos)}";
+                    result.AddError($"Ambiente '{valor}' inválido. Valores permitidos: {string.Join(", ", _ambientesValidos)}");
             }
         );
 

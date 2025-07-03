@@ -45,9 +45,10 @@ public sealed class StartupTestes
 
         // Assert
         rootCommand.ShouldNotBeNull();
-        rootCommand.Options.ShouldContain(static o => o.HasAlias("--silencioso"));
-        rootCommand.Options.ShouldContain(static o => o.HasAlias("--sem-cor"));
-        rootCommand.Options.ShouldContain(static o => o.HasAlias("--resumo"));
+        rootCommand.Options.Count.ShouldBe(5);
+        rootCommand.Options.ShouldContain(static o => o.Name == "--silencioso");
+        rootCommand.Options.ShouldContain(static o => o.Name == "--sem-cor");
+        rootCommand.Options.ShouldContain(static o => o.Name == "--resumo");
         rootCommand.Children.ShouldContain(static c => c is EmpacotarCommand);
         rootCommand.Children.ShouldContain(static c => c is EmpacotarScriptsCommand);
     }

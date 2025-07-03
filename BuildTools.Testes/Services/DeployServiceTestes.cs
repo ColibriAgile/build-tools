@@ -322,6 +322,35 @@ public sealed class DeployServiceTestes
     }
 
     [Fact]
+    public async Task ExecutarDeployAsync_ArquivoCmpkgNaoExiste_PegaOutroArquivoCmpkg()
+    {
+        // Arrange
+        var manifestoPath = Path.Combine(PASTA_TESTES, ARQUIVO_MANIFESTO);
+
+        _fileSystem.Directory.Exists(PASTA_TESTES).Returns(true);
+        _fileSystem.Directory.GetFiles(PASTA_TESTES, "*.dat").Returns([manifestoPath]);
+        _fileSystem.Directory.GetFiles(PASTA_TESTES, "*.cmpkg").Returns(["teste.cmpkg"]);
+        _fileSystem.File.Exists(Arg.Any<string>()).Returns(false);
+        _fileSystem.Path.GetFileName(manifestoPath).Returns(ARQUIVO_MANIFESTO);
+
+        var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
+        _fileSystem.File.ReadAllTextAsync(manifestoPath).Returns(manifestoJson);
+
+        Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
+        Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
+
+        // Act
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+
+        // Assert
+        resultado.ArquivosEnviados.ShouldNotBeEmpty();
+        _console.Output.ShouldContain("WARN");
+        _console.Output.ShouldContain("Arquivo .cmpkg não encontrado");
+        _console.Output.ShouldContain("Renomeando arquivo");
+        _fileSystem.File.Received().Move(Path.Combine(PASTA_TESTES, "teste.cmpkg"), Path.Combine(PASTA_TESTES, "TestePacote_1_0_0.cmpkg"), true);
+    }
+
+    [Fact]
     public async Task ExecutarDeployAsync_ArquivoJaExisteEForcarFalse_DeveIgnorarArquivo()
     {
         // Arrange
@@ -340,7 +369,7 @@ public sealed class DeployServiceTestes
         // Assert
         resultado.ArquivosIgnorados.ShouldHaveSingleItem();
         resultado.ArquivosEnviados.ShouldBeEmpty();
-        resultado.ArquivosIgnorados.First().MensagemErro.ShouldBe("Arquivo já existe no S3");
+        resultado.ArquivosIgnorados[0].MensagemErro.ShouldBe("Arquivo já existe no S3");
     }
 
     [Fact]
@@ -437,7 +466,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", develop);
-        
+
         _fileSystem
             .File
             .ReadAllTextAsync(Arg.Any<string>())

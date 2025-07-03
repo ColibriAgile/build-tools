@@ -57,11 +57,6 @@ public sealed class DeployArquivo
     public string NomeArquivoS3 { get; set; } = string.Empty;
 
     /// <summary>
-    /// Caminho do manifesto correspondente.
-    /// </summary>
-    public string CaminhoManifesto { get; set; } = string.Empty;
-
-    /// <summary>
     /// Dados do manifesto.
     /// </summary>
     public ManifestoDeploy? Manifesto { get; set; }

@@ -17,42 +17,35 @@ public sealed class EmpacotarScriptsCommand : Command
     private readonly IAnsiConsole _console;
     private readonly IEmpacotadorScriptsService _empacotadorScriptsService;
 
-    private readonly Option<string> _pastaOption = new
-    (
-        aliases: ["--pasta", "-p"],
-        description: "Pasta de origem dos scripts"
-    )
+    private readonly Option<string> _pastaOption = new("--pasta", "-p")
     {
-        IsRequired = true
+        Description = "Pasta de origem dos scripts",
+        Required = true
     };
 
-    private readonly Option<string> _saidaOption = new
-    (
-        aliases: ["--saida", "-s"],
-        description: "Pasta de saída"
-    )
+    private readonly Option<string> _saidaOption = new("--saida", "-s")
     {
-        IsRequired = true
+        Description = "Pasta de saída",
+        Required = true
     };
 
-    private readonly Option<bool> _padronizarNomesOption = new
-    (
-        aliases: ["--padronizar_nomes", "-pn"],
-        static () => true,
-        description: "Padroniza o nome dos arquivos zip gerados conforme regex. (padrão: true)"
-    );
+    private readonly Option<bool> _padronizarNomesOption = new("--padronizar_nomes", "-pn")
+    {
+        DefaultValueFactory = static _ => true,
+        Description = "Padroniza o nome dos arquivos zip gerados conforme regex. (padrão: true)"
+    };
 
     /// <summary>
     /// Inicializa uma nova instância da classe <see cref="EmpacotarScriptsCommand"/>.
     /// </summary>
-    /// <param name="resumoOption">
-    /// Se deve imprimir o resumo em markdown ao final do processo.
-    /// </param>
     /// <param name="silenciosoOption">
     /// Se deve executar o comando em modo silencioso, sem mensagens de log.
     /// </param>
     /// <param name="semCorOption">
     /// Se deve executar o comando sem cores.
+    /// </param>
+    /// <param name="resumoOption">
+    /// Se deve imprimir o resumo em markdown ao final do processo.
     /// </param>
     /// <param name="fileSystem">Serviço de manipulação do sistema de arquivos.</param>
     /// <param name="console">Console para saída formatada.</param>
@@ -70,23 +63,26 @@ public sealed class EmpacotarScriptsCommand : Command
         IEmpacotadorScriptsService empacotadorScriptsService
     ) : base("empacotar_scripts", "Empacota os scripts sql de uma pasta em um pacote zip para ser incluído em um pacote .cmpkg.")
     {
-        AddOption(_pastaOption);
-        AddOption(_saidaOption);
-        AddOption(_padronizarNomesOption);
+        Add(_pastaOption);
+        Add(_saidaOption);
+        Add(_padronizarNomesOption);
 
         _fileSystem = fileSystem;
         _console = console;
         _empacotadorScriptsService = empacotadorScriptsService;
 
-        this.SetHandler
+        SetAction
         (
-            Handle,
-            _pastaOption,
-            _saidaOption,
-            _padronizarNomesOption,
-            silenciosoOption,
-            semCorOption,
-            resumoOption
+            parseResult =>
+            {
+                var pasta = parseResult.GetValue(_pastaOption)!;
+                var saida = parseResult.GetValue(_saidaOption)!;
+                var padronizarNomes = parseResult.GetValue(_padronizarNomesOption);
+                var silencioso = parseResult.GetValue(silenciosoOption);
+                var semCor = parseResult.GetValue(semCorOption);
+                var resumo = parseResult.GetValue(resumoOption);
+                Handle(pasta, saida, padronizarNomes, silencioso, semCor, resumo);
+            }
         );
     }
 
@@ -97,7 +93,7 @@ public sealed class EmpacotarScriptsCommand : Command
         bool padronizarNomes,
         bool silencioso,
         bool semCor,
-        string resumo
+        string? resumo
     )
     {
         try

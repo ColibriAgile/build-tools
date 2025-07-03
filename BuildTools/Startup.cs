@@ -44,23 +44,23 @@ public static class Startup
         services.AddSingleton<DeployCommand>();
         services.AddSingleton<NotificarMarketCommand>();
 
-        var silenciosoOption = new Option<bool>
-        (
-            aliases: ["--silencioso", "-sl"],
-            description: "Executa o comando de forma silenciosa, exibindo apenas erros. (global)"
-        );
+        var silenciosoOption = new Option<bool>("--silencioso", "-sl")
+        {
+            Description = "Executa o comando de forma silenciosa, exibindo apenas erros. (global)",
+            Recursive = true
+        };
 
-        var semCorOption = new Option<bool>
-        (
-            aliases: ["--sem-cor", "-sc"],
-            description: "Desabilita cores ANSI na saída. (global)"
-        );
+        var semCorOption = new Option<bool>("--sem-cor", "-sc")
+        {
+            Description = "Desabilita cores ANSI na saída. (global)",
+            Recursive = true
+        };
 
-        var resumoOption = new Option<string>
-        (
-            aliases: ["--resumo", "-r"],
-            description: "Exibe um resumo no formato especificado ao final. Opções: nenhum (padrao), markdown, console. (global)"
-        );
+        var resumoOption = new Option<string>("--resumo", "-r")
+        {
+            Description = "Exibe um resumo no formato especificado ao final. Opções: nenhum (padrão), markdown, console. (global)",
+            Recursive = true
+        };
 
         var ambienteOption = AmbienteValidator.CriarOpcaoAmbiente();
 
@@ -89,9 +89,9 @@ public static class Startup
         var semCorOption = serviceProvider.GetRequiredKeyedService<Option<bool>>("semCor");
         var resumoOption = serviceProvider.GetRequiredKeyedService<Option<string>>("resumo");
 
-        rootCommand.AddGlobalOption(silenciosoOption);
-        rootCommand.AddGlobalOption(semCorOption);
-        rootCommand.AddGlobalOption(resumoOption);
+        rootCommand.Add(silenciosoOption);
+        rootCommand.Add(semCorOption);
+        rootCommand.Add(resumoOption);
 
         var empacotarCommand = serviceProvider.GetRequiredService<EmpacotarCommand>();
         var empacotarScriptsCommand = serviceProvider.GetRequiredService<EmpacotarScriptsCommand>();
