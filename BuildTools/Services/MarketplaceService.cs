@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using BuildTools.Models;
+using BuildTools.Serialization;
 using Spectre.Console;
 
 namespace BuildTools.Services;
@@ -28,14 +29,14 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
             var token = jwtService.GerarToken();
             var url = $"{urlMarketplace.TrimEnd('/')}/api/secure/pacote/sync/";
 
-            var payload = new
+            var payload = new PayloadMarketplace
             {
                 nome = manifesto.Nome,
                 versao = manifesto.Versao,
                 manifesto = manifesto.DadosCompletos
             };
 
-            var json = JsonSerializer.Serialize(payload);
+            var json = JsonSerializer.Serialize(payload, BuildToolsJsonContext.Default.PayloadMarketplace);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             httpClient.DefaultRequestHeaders.Clear();
