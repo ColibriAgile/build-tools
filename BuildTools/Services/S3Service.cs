@@ -5,6 +5,7 @@ using System.Text.Json;
 using Amazon.S3;
 using Amazon.S3.Model;
 using BuildTools.Models;
+using BuildTools.Serialization;
 
 namespace BuildTools.Services;
 
@@ -138,7 +139,7 @@ public sealed class S3Service : IS3Service, IDisposable
         var metadata = new Dictionary<string, string>();
 
         // Criar objeto InfoPacote similar ao Java
-        var infoPacote = new
+        var infoPacote = new InfoPacote
         {
             nome = manifesto.Nome,
             versao = manifesto.Versao,
@@ -146,7 +147,7 @@ public sealed class S3Service : IS3Service, IDisposable
         };
 
         // Serializar para JSON
-        var json = JsonSerializer.Serialize(infoPacote);
+        var json = JsonSerializer.Serialize(infoPacote, BuildToolsJsonContext.Default.InfoPacote);
 
         // Converter para Base64
         var jsonBytes = Encoding.UTF8.GetBytes(json);

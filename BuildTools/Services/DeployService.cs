@@ -1,6 +1,7 @@
 using System.IO.Abstractions;
 using System.Text.Json;
 using BuildTools.Models;
+using BuildTools.Serialization;
 using BuildTools.Validation;
 using Spectre.Console;
 
@@ -179,7 +180,7 @@ public sealed class DeployService
     {
         var json = await fileSystem.File.ReadAllTextAsync(caminhoManifesto).ConfigureAwait(false);
 
-        var dadosCompletos = JsonSerializer.Deserialize<Dictionary<string, object>>(json)
+        var dadosCompletos = JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.DictionaryStringObject)
             ?? throw new InvalidOperationException($"Não foi possível deserializar o manifesto: {caminhoManifesto}");
 
         var manifesto = new ManifestoDeploy

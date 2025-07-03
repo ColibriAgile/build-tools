@@ -1,5 +1,6 @@
 using BuildTools.Constants;
 using BuildTools.Models;
+using BuildTools.Serialization;
 using System.Text.Json;
 using System.IO.Abstractions;
 using System.Text.Json.Serialization;
@@ -18,7 +19,8 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
     private static readonly JsonSerializerOptions _jsonSerializerOptions = new()
     {
         WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        TypeInfoResolver = BuildToolsJsonContext.Default
     };
 
     /// <summary>
@@ -47,7 +49,7 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
 
             var json = fileSystem.File.ReadAllText(caminho);
 
-            return JsonSerializer.Deserialize<Manifesto>(json) ?? throw new InvalidOperationException($"Manifesto inválido: {caminho}");
+            return JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.Manifesto) ?? throw new InvalidOperationException($"Manifesto inválido: {caminho}");
         }
 
         throw new FileNotFoundException("Nenhum manifesto encontrado na pasta.", string.Join(", ", caminhos));
@@ -57,7 +59,7 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
     public void SalvarManifesto(string pasta, Manifesto manifesto)
     {
         var caminho = Path.Combine(pasta, EmpacotadorConstantes.MANIFESTO);
-        var json = JsonSerializer.Serialize(manifesto, _jsonSerializerOptions);
+        var json = JsonSerializer.Serialize(manifesto, BuildToolsJsonContext.Default.Manifesto);
         fileSystem.Directory.CreateDirectory(pasta);
         fileSystem.File.WriteAllText(caminho, json);
     }
@@ -72,7 +74,7 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
 
         var json = await fileSystem.File.ReadAllTextAsync(caminhoManifesto).ConfigureAwait(false);
 
-        var dadosCompletos = JsonSerializer.Deserialize<Dictionary<string, object>>(json)
+        var dadosCompletos = JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.DictionaryStringObject)
             ?? throw new InvalidOperationException($"Não foi possível deserializar o manifesto: {caminhoManifesto}");
 
         var manifesto = new ManifestoDeploy
