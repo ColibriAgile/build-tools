@@ -13,6 +13,7 @@ namespace BuildTools.Serialization;
 [JsonSerializable(typeof(ManifestoDeploy))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
 [JsonSerializable(typeof(List<ManifestoArquivo>))]
+[JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(object))]
