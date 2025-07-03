@@ -1,3 +1,4 @@
+#pragma warning disable IDE1006 // Naming Styles
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BuildTools.Models;
@@ -31,9 +32,9 @@ public partial class BuildToolsJsonContext : JsonSerializerContext
 /// </summary>
 public record InfoPacote
 {
-    public string Nome { get; set; } = string.Empty;
-    public string Versao { get; set; } = string.Empty;
-    public Dictionary<string, object> Manifesto { get; set; } = [];
+    public string nome { get; set; } = string.Empty;
+    public string versao { get; set; } = string.Empty;
+    public Dictionary<string, object> manifesto { get; set; } = [];
 }
 
 /// <summary>
@@ -41,7 +42,8 @@ public record InfoPacote
 /// </summary>
 public record PayloadMarketplace
 {
-    public string Nome { get; set; } = string.Empty;
-    public string Versao { get; set; } = string.Empty;
-    public Dictionary<string, object> Manifesto { get; set; } = [];
+    public string nome { get; set; } = string.Empty;
+    public string versao { get; set; } = string.Empty;
+  public Dictionary<string, object> manifesto { get; set; } = [];
 }
+#pragma warning restore IDE1006 // Naming Styles

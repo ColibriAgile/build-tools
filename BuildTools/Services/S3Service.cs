@@ -141,9 +141,9 @@ public sealed class S3Service : IS3Service, IDisposable
         // Criar objeto InfoPacote similar ao Java
         var infoPacote = new InfoPacote
         {
-            Nome = manifesto.Nome,
-            Versao = manifesto.Versao,
-            Manifesto = manifesto.DadosCompletos
+            nome = manifesto.Nome,
+            versao = manifesto.Versao,
+            manifesto = manifesto.DadosCompletos
         };
 
         // Serializar para JSON

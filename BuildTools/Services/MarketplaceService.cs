@@ -31,9 +31,9 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
 
             var payload = new PayloadMarketplace
             {
-                Nome = manifesto.Nome,
-                Versao = manifesto.Versao,
-                Manifesto = manifesto.DadosCompletos
+                nome = manifesto.Nome,
+                versao = manifesto.Versao,
+                manifesto = manifesto.DadosCompletos
             };
 
             var json = JsonSerializer.Serialize(payload, BuildToolsJsonContext.Default.PayloadMarketplace);
