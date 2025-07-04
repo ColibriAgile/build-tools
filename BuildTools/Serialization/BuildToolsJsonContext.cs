@@ -1,4 +1,3 @@
-#pragma warning disable IDE1006 // Naming Styles
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BuildTools.Models;
@@ -23,27 +22,31 @@ namespace BuildTools.Serialization;
 // Tipos anônimos para serialização
 [JsonSerializable(typeof(InfoPacote))]
 [JsonSerializable(typeof(PayloadMarketplace))]
-public partial class BuildToolsJsonContext : JsonSerializerContext
-{
-}
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower,
+    WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+)]
+
+public partial class BuildToolsJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// Representa informações do pacote para serialização.
 /// </summary>
-public record InfoPacote
+public sealed record InfoPacote
 {
-    public string nome { get; set; } = string.Empty;
-    public string versao { get; set; } = string.Empty;
-    public Dictionary<string, object> manifesto { get; set; } = [];
+    public string Nome { get; set; } = string.Empty;
+    public string Versao { get; set; } = string.Empty;
+    public Dictionary<string, object> Manifesto { get; set; } = [];
 }
 
 /// <summary>
 /// Representa payload para o marketplace.
 /// </summary>
-public record PayloadMarketplace
+public sealed record PayloadMarketplace
 {
-    public string nome { get; set; } = string.Empty;
-    public string versao { get; set; } = string.Empty;
-  public Dictionary<string, object> manifesto { get; set; } = [];
+    public string Nome { get; set; } = string.Empty;
+    public string Versao { get; set; } = string.Empty;
+  public Dictionary<string, object> Manifesto { get; set; } = [];
 }
-#pragma warning restore IDE1006 // Naming Styles
