@@ -23,9 +23,15 @@ public sealed class EmpacotarScriptsCommand : Command
         Required = true
     };
 
-    private readonly Option<string> _saidaOption = new("--saida", "-s")
+    private readonly Option<string> _pastaManifestoOption = new("--pasta-manifesto", "-pm")
     {
-        Description = "Pasta de saída",
+        Description = "Pasta onde o arquivo manifesto.dat temporário se encontra e onde os arquivos zip serão gerados",
+        Required = true
+    };
+
+    private readonly Option<string> _saidaOption = new("--saida", "-sa")
+    {
+        Description = "Pasta de saída do pacote .cmpkg",
         Required = true
     };
 
@@ -33,6 +39,11 @@ public sealed class EmpacotarScriptsCommand : Command
     {
         DefaultValueFactory = static _ => true,
         Description = "Padroniza o nome dos arquivos zip gerados conforme regex. (padrão: true)"
+    };
+
+    private readonly Option<string> _versaoOption = new("--versao", "-v")
+    {
+        Description = "Versão do pacote (opcional, sobrescreve a versão do manifesto.server)"
     };
 
     /// <summary>
@@ -61,11 +72,13 @@ public sealed class EmpacotarScriptsCommand : Command
         IFileSystem fileSystem,
         IAnsiConsole console,
         IEmpacotadorScriptsService empacotadorScriptsService
-    ) : base("empacotar_scripts", "Empacota os scripts sql de uma pasta em um pacote zip para ser incluído em um pacote .cmpkg.")
+    ) : base("empacotar_scripts", "Empacota os scripts sql de uma pasta em um pacote .cmpkg conforme regras do empacotar_scripts.")
     {
         Add(_pastaOption);
+        Add(_pastaManifestoOption);
         Add(_saidaOption);
         Add(_padronizarNomesOption);
+        Add(_versaoOption);
 
         _fileSystem = fileSystem;
         _console = console;
@@ -76,12 +89,14 @@ public sealed class EmpacotarScriptsCommand : Command
             parseResult =>
             {
                 var pasta = parseResult.GetValue(_pastaOption)!;
+                var pastaManifesto = parseResult.GetValue(_pastaManifestoOption)!;
                 var saida = parseResult.GetValue(_saidaOption)!;
                 var padronizarNomes = parseResult.GetValue(_padronizarNomesOption);
+                var versao = parseResult.GetValue(_versaoOption);
                 var silencioso = parseResult.GetValue(silenciosoOption);
                 var semCor = parseResult.GetValue(semCorOption);
                 var resumo = parseResult.GetValue(resumoOption);
-                Handle(pasta, saida, padronizarNomes, silencioso, semCor, resumo);
+                Handle(pasta, pastaManifesto, saida, padronizarNomes, versao, silencioso, semCor, resumo);
             }
         );
     }
@@ -89,8 +104,10 @@ public sealed class EmpacotarScriptsCommand : Command
     private void Handle
     (
         string pasta,
+        string pastaManifesto,
         string saida,
         bool padronizarNomes,
+        string? versao,
         bool silencioso,
         bool semCor,
         string? resumo
@@ -101,7 +118,7 @@ public sealed class EmpacotarScriptsCommand : Command
             if (semCor)
                 _console.Profile.Capabilities.Ansi = false;
 
-            var resultado = _empacotadorScriptsService.Empacotar(pasta, saida, padronizarNomes, silencioso);
+            var resultado = _empacotadorScriptsService.Empacotar(pasta, pastaManifesto, saida, padronizarNomes, silencioso, versao);
 
             ExibirResumo(resultado, resumo);
         }

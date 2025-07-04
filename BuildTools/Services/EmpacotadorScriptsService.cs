@@ -17,7 +17,15 @@ namespace BuildTools.Services;
 /// <param name="zipService">
 /// Abstração do serviço de compactação de arquivos zip.
 /// </param>
-public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IAnsiConsole console, IZipService zipService) : IEmpacotadorScriptsService
+/// <param name="manifestoService">Serviço para manipulação de manifestos.</param>
+/// <param name="manifestoGeradorService">Serviço para geração de manifestos expandidos.</param>
+public sealed partial class EmpacotadorScriptsService(
+    IFileSystem fileSystem,
+    IAnsiConsole console,
+    IZipService zipService,
+    IManifestoService manifestoService,
+    IManifestoGeradorService manifestoGeradorService
+) : IEmpacotadorScriptsService
 {
     /// <summary>
     /// Verifica se a pasta contém um arquivo config.json válido.
@@ -52,7 +60,7 @@ public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IA
     }
 
     /// <inheritdoc />
-    public EmpacotamentoScriptResultado Empacotar(string pasta, string saida, bool padronizarNomes, bool silencioso)
+    public EmpacotamentoScriptResultado Empacotar(string pasta, string pastaManifesto, string pastaSaida, bool padronizarNomes, bool silencioso, string? versao = null)
     {
         try
         {
@@ -63,10 +71,15 @@ public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IA
                 throw new DirectoryNotFoundException($"A pasta de origem não existe: {pasta}");
             }
 
-            fileSystem.Directory.CreateDirectory(saida);
+            // Cria as pastas se não existirem
+            fileSystem.Directory.CreateDirectory(pastaManifesto);
+            fileSystem.Directory.CreateDirectory(pastaSaida);
 
             if (!silencioso)
-                console.MarkupLineInterpolated($"[yellow][[INFO]] Pasta de saída criada: {saida}[/]");
+            {
+                console.MarkupLineInterpolated($"[yellow][[INFO]] Pasta do manifesto criada: {pastaManifesto}[/]");
+                console.MarkupLineInterpolated($"[yellow][[INFO]] Pasta de saída criada: {pastaSaida}[/]");
+            }
 
             var arquivosGerados = new List<string>();
             var arquivosRenomeados = new List<(string Antigo, string Novo)>();
@@ -76,17 +89,21 @@ public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IA
             if (!silencioso)
                 console.MarkupLine("[blue][[INFO]] Iniciando empacotamento...[/]");
 
-            ProcessarEmpacotamento(pasta, saida, silencioso, arquivosGerados);
+            // Primeira etapa: gerar os ZIPs na pasta do manifesto
+            ProcessarEmpacotamento(pasta, pastaManifesto, silencioso, arquivosGerados);
 
             if (padronizarNomes)
                 arquivosRenomeados = PadronizarNomesArquivos(arquivosGerados, silencioso);
 
+            // Segunda etapa: gerar o manifesto.server e pacote .cmpkg
+            var (caminhoPacote, caminhoManifestoDat) = GerarPacoteCmpkg(pastaManifesto, pastaSaida, arquivosGerados, arquivosRenomeados, silencioso, versao);
+
             sw.Stop();
 
             if (!silencioso)
-                console.MarkupLineInterpolated($"[green][[SUCCESS]] Todos os pacotes gerados com sucesso em {sw.Elapsed.TotalSeconds:N1}s.[/]");
+                console.MarkupLineInterpolated($"[green][[SUCCESS]] Empacotamento concluído em {sw.Elapsed.TotalSeconds:N1}s! Pacote gerado em: [/] [blue]{caminhoPacote}[/]");
 
-            return new EmpacotamentoScriptResultado(arquivosGerados, arquivosRenomeados);
+            return new EmpacotamentoScriptResultado(arquivosGerados, arquivosRenomeados, caminhoPacote, caminhoManifestoDat);
         }
         catch (Exception ex)
         {
@@ -242,6 +259,146 @@ public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IA
 
             yield return (arquivo, relativo);
         }
+    }
+
+    /// <summary>
+    /// Gera o manifesto.dat e o pacote .cmpkg com os arquivos ZIP gerados.
+    /// </summary>
+    /// <param name="pastaManifesto">Pasta onde estão os arquivos ZIP e onde será gerado o manifesto.dat.</param>
+    /// <param name="pastaSaida">Pasta onde será gerado o pacote .cmpkg final.</param>
+    /// <param name="arquivosGerados">Lista de arquivos ZIP gerados.</param>
+    /// <param name="arquivosRenomeados">Lista de arquivos renomeados.</param>
+    /// <param name="silencioso">Indica se deve suprimir mensagens de log.</param>
+    /// <param name="versao">Versão do pacote (opcional, sobrescreve a versão do manifesto.server).</param>
+    /// <param name="senha">Senha para o pacote ZIP (opcional).</param>
+    /// <returns>Tupla com o caminho do pacote .cmpkg e o caminho do manifesto.dat.</returns>
+    private (string CaminhoPacote, string CaminhoManifestoDat) GerarPacoteCmpkg
+    (
+        string pastaManifesto,
+        string pastaSaida,
+        List<string> arquivosGerados,
+        List<(string Antigo, string Novo)> arquivosRenomeados,
+        bool silencioso,
+        string? versao = null,
+        string? senha = null
+    )
+    {
+        if (!silencioso)
+            console.MarkupLine("[blue][[INFO]] Gerando manifesto.dat e pacote .cmpkg...[/]");
+
+        // Obter lista de arquivos ZIP finais (considerando renomeação)
+        var arquivosZipFinais = ObterArquivosZipFinais(arquivosGerados, arquivosRenomeados);
+
+        // Tentar ler manifesto.server existente, senão criar um básico
+        var manifesto = ObterManifestoServer(pastaManifesto, arquivosZipFinais, versao);
+
+        // Gerar manifesto expandido
+        var manifestoExpandido = manifestoGeradorService.GerarManifestoExpandido(pastaManifesto, manifesto);
+
+        // Salvar manifesto.server na pasta do manifesto
+        manifestoService.SalvarManifesto(pastaManifesto, manifestoExpandido);
+
+        // Gerar nome do pacote .cmpkg
+        var nomeCmpkg = ManifestoGeradorService.CriarNomeArquivoCmpkg
+        (
+            manifestoExpandido.SiglaEmpresa,
+            manifestoExpandido.Versao,
+            manifestoExpandido.Nome,
+            out var _
+        );
+
+        var caminhoPacote = Path.Combine(pastaSaida, nomeCmpkg);
+        var caminhoManifestoDat = Path.Combine(pastaManifesto, "manifesto.dat");
+
+        // Listar arquivos a serem incluídos no pacote (ZIPs + manifesto.dat)
+        var arquivosParaPacote = manifestoExpandido.Arquivos
+            .Where(static a => !string.IsNullOrWhiteSpace(a.Nome))
+            .Select(static a => a.Nome!)
+            .ToList();
+
+        // Gerar pacote .cmpkg
+        zipService.CompactarZip(pastaManifesto, arquivosParaPacote, caminhoPacote, senha);
+
+        if (!silencioso)
+            console.MarkupLineInterpolated($"[green][[SUCCESS]] Pacote .cmpkg gerado: {caminhoPacote}[/]");
+
+        return (caminhoPacote, caminhoManifestoDat);
+    }
+
+    /// <summary>
+    /// Obtém a lista final de arquivos ZIP considerando renomeações.
+    /// </summary>
+    /// <param name="arquivosGerados">Lista de arquivos ZIP gerados.</param>
+    /// <param name="arquivosRenomeados">Lista de arquivos renomeados.</param>
+    /// <returns>Lista de caminhos finais dos arquivos ZIP.</returns>
+    private static List<string> ObterArquivosZipFinais(List<string> arquivosGerados, List<(string Antigo, string Novo)> arquivosRenomeados)
+    {
+        var dicionarioRenomeacao = arquivosRenomeados.ToDictionary
+        (
+            static x => x.Antigo,
+            static x => x.Novo,
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        return [.. arquivosGerados.Select(arquivo => dicionarioRenomeacao.GetValueOrDefault(arquivo, arquivo))];
+    }
+
+    /// <summary>
+    /// Obtém o manifesto.server existente na pasta do manifesto.
+    /// O arquivo manifesto.server é obrigatório e deve existir.
+    /// NOTA: Para scripts, todos os campos do manifesto original são preservados
+    /// (nome, versão, sigla_empresa, etc.), mas a lista de arquivos é sempre
+    /// substituída pelos ZIPs de scripts gerados, ignorando _pattern_nome.
+    /// </summary>
+    /// <param name="pastaManifesto">Pasta onde deve estar o manifesto.server.</param>
+    /// <param name="arquivosZipFinais">Lista de arquivos ZIP finais para atualizar no manifesto.</param>
+    /// <param name="versao">Versão do pacote (opcional, sobrescreve a versão do manifesto.server).</param>
+    /// <returns>Manifesto carregado do arquivo manifesto.server.</returns>
+    /// <exception cref="FileNotFoundException">Lançada quando o arquivo manifesto.server não é encontrado.</exception>
+    private Manifesto ObterManifestoServer(string pastaManifesto, List<string> arquivosZipFinais, string? versao = null)
+    {
+        try
+        {
+            // Tentar ler o manifesto.server existente (obrigatório)
+            var manifesto = manifestoService.LerManifesto(pastaManifesto);
+
+            // Sobrescrever a versão se fornecida como parâmetro
+            if (!string.IsNullOrWhiteSpace(versao))
+                manifesto.Versao = versao;
+
+            // Atualizar a lista de arquivos com os ZIPs gerados
+            AtualizarArquivosManifesto(manifesto, arquivosZipFinais);
+
+            return manifesto;
+        }
+        catch (FileNotFoundException)
+        {
+            throw new FileNotFoundException($"O arquivo manifesto.server é obrigatório e não foi encontrado na pasta: {pastaManifesto}");
+        }
+    }
+
+    /// <summary>
+    /// Atualiza a lista de arquivos do manifesto com os arquivos ZIP gerados.
+    /// NOTA: Diferente do EmpacotarCommand, este método sempre substitui completamente
+    /// a lista de arquivos do manifesto pelos ZIPs gerados, ignorando qualquer padrão
+    /// _pattern_nome que possa existir no manifesto.server original.
+    /// </summary>
+    /// <param name="manifesto">Manifesto a ser atualizado.</param>
+    /// <param name="arquivosZipFinais">Lista de arquivos ZIP finais.</param>
+    private static void AtualizarArquivosManifesto(Manifesto manifesto, List<string> arquivosZipFinais)
+    {
+        const string DESTINO_SCRIPTS = "scripts";
+
+        var arquivosManifesto = arquivosZipFinais.ConvertAll
+        (
+            static zipPath => new ManifestoArquivo
+            {
+                Nome = Path.GetFileName(zipPath),
+                Destino = DESTINO_SCRIPTS
+            }
+        );
+
+        manifesto.Arquivos = arquivosManifesto;
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^(\d{2})(\S+)?$")]

@@ -33,13 +33,14 @@ public sealed class EmpacotarScriptsCommandTestes
     {
         // Arrange
         const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
         const string PASTA_SAIDA = @"C:\saida";
         _fileSystem.Directory.Exists(PASTA_ORIGEM).Returns(true);
         _fileSystem.Directory.CreateDirectory(PASTA_SAIDA).Returns(Substitute.For<IDirectoryInfo>());
-        _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, false).Returns(static _ => throw new Exception("Falha interna"));
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false).Returns(static _ => throw new Exception("Falha interna"));
 
         // Act
-        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA]).InvokeAsync();
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--pasta-manifesto", PASTA_MANIFESTO, "--saida", PASTA_SAIDA]).InvokeAsync();
 
         // Assert
         result.ShouldNotBe(0);
@@ -51,19 +52,22 @@ public sealed class EmpacotarScriptsCommandTestes
     {
         // Arrange
         const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
         const string PASTA_SAIDA = @"C:\saida";
 
         var resultado = new EmpacotamentoScriptResultado
         (
             ["arquivo1.sql", "arquivo2.sql"],
-            [("_scripts01.zip", "scripts.zip")]
+            [("_scripts01.zip", "scripts.zip")],
+            CaminhoPacote: @"C:\saida\pacote.cmpkg",
+            CaminhoManifestoDat: @"C:\pasta_manifesto\manifesto.dat"
         );
 
-        _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, false).Returns(resultado);
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false).Returns(resultado);
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "markdown"]).InvokeAsync();
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--pasta-manifesto", PASTA_MANIFESTO, "--saida", PASTA_SAIDA, "--resumo", "markdown"]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -75,19 +79,22 @@ public sealed class EmpacotarScriptsCommandTestes
     {
         // Arrange
         const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
         const string PASTA_SAIDA = @"C:\saida";
 
         var resultado = new EmpacotamentoScriptResultado
         (
             ["_01scriptsSqlServer.zip", "scriptsPgSql.zip"],
-            [("_01scriptsSqlServer.zip", "scriptsSqlServer.zip")]
+            [("_01scriptsSqlServer.zip", "scriptsSqlServer.zip")],
+            CaminhoPacote: @"C:\saida\pacote.cmpkg",
+            CaminhoManifestoDat: @"C:\pasta_manifesto\manifesto.dat"
         );
 
-        _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, false).Returns(resultado);
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false).Returns(resultado);
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "console"]).InvokeAsync();
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--pasta-manifesto", PASTA_MANIFESTO, "--saida", PASTA_SAIDA, "--resumo", "console"]).InvokeAsync();
 
         // Assert
         result.ShouldBe(0);
@@ -101,15 +108,18 @@ public sealed class EmpacotarScriptsCommandTestes
     {
         // Arrange
         const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
         const string PASTA_SAIDA = @"C:\saida";
 
         var resultado = new EmpacotamentoScriptResultado
         (
             ["_01scriptsSqlServer.zip", "scriptsPgSql.zip"],
-            [("_01scriptsSqlServer.zip", "scriptsSqlServer.zip")]
+            [("_01scriptsSqlServer.zip", "scriptsSqlServer.zip")],
+            CaminhoPacote: @"C:\saida\pacote.cmpkg",
+            CaminhoManifestoDat: @"C:\pasta_manifesto\manifesto.dat"
         );
 
-        _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, true).Returns(resultado);
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, true).Returns(resultado);
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
@@ -119,6 +129,8 @@ public sealed class EmpacotarScriptsCommandTestes
                 "empacotar_scripts",
                 "--pasta",
                 PASTA_ORIGEM,
+                "--pasta-manifesto",
+                PASTA_MANIFESTO,
                 "--saida",
                 PASTA_SAIDA,
                 "--silencioso",
@@ -137,15 +149,18 @@ public sealed class EmpacotarScriptsCommandTestes
     {
         // Arrange
         const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
         const string PASTA_SAIDA = @"C:\saida";
 
         var resultado = new EmpacotamentoScriptResultado
         (
             ["_01scriptsSqlServer.zip", "scriptsPgSql.zip"],
-            [("_01scriptsSqlServer.zip", "scriptsSqlServer.zip")]
+            [("_01scriptsSqlServer.zip", "scriptsSqlServer.zip")],
+            CaminhoPacote: @"C:\saida\pacote.cmpkg",
+            CaminhoManifestoDat: @"C:\pasta_manifesto\manifesto.dat"
         );
 
-        _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, false).Returns(resultado);
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false).Returns(resultado);
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
@@ -155,6 +170,8 @@ public sealed class EmpacotarScriptsCommandTestes
                 "empacotar_scripts",
                 "--pasta",
                 PASTA_ORIGEM,
+                "--pasta-manifesto",
+                PASTA_MANIFESTO,
                 "--saida",
                 PASTA_SAIDA,
                 "--sem-cor",
@@ -165,5 +182,42 @@ public sealed class EmpacotarScriptsCommandTestes
         // Assert
         result.ShouldBe(0);
         _console.Profile.Capabilities.Ansi.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_QuandoVersaoEspecificada_DevePassarVersaoParaServico()
+    {
+        // Arrange
+        const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
+        const string PASTA_SAIDA = @"C:\saida";
+        const string VERSAO = "1.2.3";
+        var resultado = new EmpacotamentoScriptResultado([], [], @"C:\saida\pacote.cmpkg", @"C:\manifesto\manifesto.dat");
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false, VERSAO).Returns(resultado);
+
+        // Act
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--pasta-manifesto", PASTA_MANIFESTO, "--saida", PASTA_SAIDA, "--versao", VERSAO]).InvokeAsync();
+
+        // Assert
+        result.ShouldBe(0);
+        _service.Received(1).Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false, VERSAO);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_QuandoVersaoNaoEspecificada_DevePassarNullParaServico()
+    {
+        // Arrange
+        const string PASTA_ORIGEM = @"C:\pasta";
+        const string PASTA_MANIFESTO = @"C:\pasta_manifesto";
+        const string PASTA_SAIDA = @"C:\saida";
+        var resultado = new EmpacotamentoScriptResultado([], [], @"C:\saida\pacote.cmpkg", @"C:\manifesto\manifesto.dat");
+        _service.Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false, null).Returns(resultado);
+
+        // Act
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--pasta-manifesto", PASTA_MANIFESTO, "--saida", PASTA_SAIDA]).InvokeAsync();
+
+        // Assert
+        result.ShouldBe(0);
+        _service.Received(1).Empacotar(PASTA_ORIGEM, PASTA_MANIFESTO, PASTA_SAIDA, true, false, null);
     }
 }
