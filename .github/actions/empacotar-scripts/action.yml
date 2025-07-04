@@ -7,7 +7,13 @@ inputs:
   pasta-scripts:
     required: true
     type: string
-  pasta-saida:
+  pasta-origem:
+    required: true
+    type: string
+  pasta-destino:
+    required: true
+    type: string
+  versao:
     required: true
     type: string
   extras:
@@ -36,7 +42,9 @@ runs:
         try {
           .\buildTools.exe empacotar_scripts `
             --pasta "${{ inputs.pasta-scripts }}" `
-            --saida "${{ inputs.pasta-saida }}" `
+            --pasta-manifesto "${{ inputs.pasta-origem }}" `
+            --saida "${{ inputs.pasta-destino }}" `
+            --versao "${{ inputs.versao }}" `
             --resumo console `
             --sem-cor `              
             ${{ inputs.extras }}
