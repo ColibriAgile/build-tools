@@ -41,7 +41,7 @@ BuildTools empacotar --pasta <origem> --saida <destino> [--senha <senha>] [--ver
 ### Empacotar scripts SQL em pacotes zip
 
 ```sh
-BuildTools empacotar_scripts --pasta <origem> --pasta-manifesto <manifesto> --saida <destino> [--padronizar_nomes <true|false>] [--versao <versao>] [--resumo <tipo>] [--silencioso] [--sem-cor]
+BuildTools empacotar_scripts --pasta <origem> --saida <destino> [--padronizar_nomes <true|false>] [--resumo <tipo>] [--silencioso] [--sem-cor]
 ```
 
 ### Deploy de pacotes para AWS S3 e marketplace
@@ -72,10 +72,8 @@ BuildTools notificar-market <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [-
 ### Comando `empacotar_scripts`
 
 - `--pasta`, `-p`: Pasta de origem dos scripts (**obrigatório**)
-- `--pasta-manifesto`, `-pm`: Pasta onde o arquivo manifesto.server se encontra e onde os arquivos zip serão gerados (**obrigatório**)
-- `--saida`, `-sa`: Pasta de saída do pacote .cmpkg (**obrigatório**)
+- `--saida`, `-s`: Pasta de saída dos pacotes zip (**obrigatório**)
 - `--padronizar_nomes`, `-pn`: Padroniza o nome dos arquivos zip gerados conforme regex (padrão: true)
-- `--versao`, `-v`: Versão do pacote (opcional, sobrescreve a versão do manifesto.server)
 - `--resumo`: Exibe um resumo ao final do empacotamento. Valores possíveis: `nenhum`, `console`, `markdown` (opcional)
 - `--silencioso`: Executa o comando em modo silencioso, sem mensagens de log (opcional)
 - `--sem-cor`: Executa o comando sem cores (opcional)
@@ -171,65 +169,6 @@ BuildTools notificar-market ./pasta-com-manifesto --mkt-url https://custom.marke
 
 # Notificação silenciosa para produção
 BuildTools notificar-market ./pasta-com-manifesto --ambiente producao --silencioso
-```
-
-## Detalhes do Comando Empacotar Scripts
-
-O comando `empacotar_scripts` é usado para empacotar scripts SQL em arquivos ZIP e gerar um pacote `.cmpkg` final. Este comando foi projetado para trabalhar com scripts organizados em pastas e requer um arquivo `manifesto.server` obrigatório.
-
-### Estrutura de Entrada Esperada
-
-O comando suporta duas estruturas de pasta:
-
-1. **Pasta única com scripts**: Pasta contendo arquivos `.sql`, `.migration` e `config.json`
-2. **Subpastas organizadas**: Múltiplas subpastas com nomes iniciando com dois dígitos (ex: `01abc`, `02xyz`), cada uma contendo scripts e `config.json`
-
-### Funcionamento do Empacotamento de Scripts
-
-1. **Validação**: Verifica se existe `manifesto.server` na pasta do manifesto (obrigatório)
-2. **Geração de ZIPs**: Cria arquivos ZIP para cada pasta/subpasta válida na pasta do manifesto
-3. **Padronização**: Opcionalmente renomeia os arquivos ZIP seguindo padrão específico
-4. **Manifesto Expandido**: Gera `manifesto.dat` preservando campos do `manifesto.server` original
-5. **Pacote Final**: Cria arquivo `.cmpkg` contendo todos os ZIPs e o manifesto expandido
-
-### Arquivo manifesto.server Obrigatório
-
-Diferente do comando `empacotar`, o `empacotar_scripts` **requer** um arquivo `manifesto.server` existente na pasta do manifesto. Este arquivo deve conter pelo menos:
-
-```json
-{
-  "nome": "Nome do Pacote",
-  "versao": "1.0.0",
-  "sigla_empresa": "EMPRESA"
-}
-```
-
-### Comportamento da Versão
-
-- **Se `--versao` fornecida**: Sobrescreve a versão do `manifesto.server`
-- **Se `--versao` não fornecida**: Usa a versão do `manifesto.server` original
-- A versão é aplicada tanto no manifesto expandido quanto no nome do arquivo `.cmpkg`
-
-### Diferenças do Comando Empacotar
-
-- **Manifesto obrigatório**: Requer `manifesto.server` existente (não cria automaticamente)
-- **Lista de arquivos sempre substituída**: Ignora `_pattern_nome`, sempre inclui todos os ZIPs gerados
-- **Preservação de metadados**: Mantém todos os campos do manifesto original (nome, sigla_empresa, etc.)
-
-### Exemplos de Uso do Empacotar Scripts
-
-```sh
-# Empacotamento básico
-BuildTools empacotar_scripts --pasta ./scripts --pasta-manifesto ./temp --saida ./output
-
-# Com versão específica
-BuildTools empacotar_scripts --pasta ./scripts --pasta-manifesto ./temp --saida ./output --versao "2.1.0"
-
-# Sem padronização de nomes
-BuildTools empacotar_scripts --pasta ./scripts --pasta-manifesto ./temp --saida ./output --padronizar_nomes false
-
-# Modo silencioso com resumo em markdown
-BuildTools empacotar_scripts --pasta ./scripts --pasta-manifesto ./temp --saida ./output --silencioso --resumo markdown
 ```
 
 ## Estrutura do Projeto
