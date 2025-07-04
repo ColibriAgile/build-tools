@@ -1,6 +1,6 @@
 name: Empacotar arquivos
 description: >-
-  Empacota arquivos utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa o empacotamento de arquivos, recebendo como parâmetros a pasta de origem, a pasta de destino, versão, develop e opções extras. Ideal para automatizar o empacotamento de arquivos em pipelines CI/CD.
+  Empacota arquivos utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa o empacotamento de arquivos, recebendo como parâmetros a pasta de origem, a pasta de destino, versão, develop, pasta de scripts e opções extras. Ideal para automatizar o empacotamento de arquivos em pipelines CI/CD.
 
 inputs:
   pasta-origem:
@@ -15,6 +15,9 @@ inputs:
   develop:
     description: Indica se é ambiente de desenvolvimento (true/false)
     required: true
+  pasta-scripts:
+    description: Pasta contendo arquivos de scripts no padrão *scripts*.zip (opcional)
+    required: false
   extras:
     description: Parâmetros extras para o BuildTools (opcional)
     required: false
@@ -47,16 +50,30 @@ runs:
       shell: pwsh
       run: |
         try {
-          .\BuildTools.exe empacotar `
-            --pasta "${{ inputs.pasta-origem }}" `
-            --saida "${{ inputs.pasta-destino }}" `
-            --versao "${{ inputs.versao }}" `
-            --develop "${{ inputs.develop }}" `
-            --resumo console `
-            --sem-cor `
-            ${{ inputs.extras }}
+          $args = @(
+            "empacotar",
+            "--pasta", "${{ inputs.pasta-origem }}",
+            "--saida", "${{ inputs.pasta-destino }}",
+            "--versao", "${{ inputs.versao }}",
+            "--develop", "${{ inputs.develop }}",
+            "--resumo", "console",
+            "--sem-cor"
+          )
+          
+          # Adiciona parâmetro scripts se fornecido
+          if ("${{ inputs.pasta-scripts }}" -ne "") {
+            $args += "--scripts"
+            $args += "${{ inputs.pasta-scripts }}"
+          }
+          
+          # Adiciona parâmetros extras se fornecidos
+          if ("${{ inputs.extras }}" -ne "") {
+            $args += "${{ inputs.extras }}".Split(" ", [StringSplitOptions]::RemoveEmptyEntries)
+          }
+          
+          & .\BuildTools.exe @args
         } catch {
-          Write-Error "Erro ao executar BuildTools.exe:$($_.Exception.Message)"
+          Write-Error "Erro ao executar BuildTools.exe: $($_.Exception.Message)"
           exit 1
         }
 
