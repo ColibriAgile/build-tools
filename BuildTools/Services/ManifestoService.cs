@@ -3,7 +3,6 @@ using BuildTools.Models;
 using BuildTools.Serialization;
 using System.Text.Json;
 using System.IO.Abstractions;
-using System.Text.Json.Serialization;
 
 namespace BuildTools.Services;
 
@@ -16,13 +15,6 @@ namespace BuildTools.Services;
 /// <inheritdoc cref="IManifestoService"/>
 public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
 {
-    private static readonly JsonSerializerOptions _jsonSerializerOptions = new()
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        TypeInfoResolver = BuildToolsJsonContext.Default
-    };
-
     /// <summary>
     /// Nome do arquivo de manifesto server.
     /// </summary>
