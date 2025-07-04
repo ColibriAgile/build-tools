@@ -15,6 +15,7 @@ public interface IEmpacotadorService
     /// <param name="senha">Senha do pacote zip (opcional).</param>
     /// <param name="versao">Versão do pacote (opcional).</param>
     /// <param name="develop">Indica se o pacote é de desenvolvimento.</param>
+    /// <param name="pastaScripts">Pasta contendo arquivos de scripts (opcional).</param>
     /// <returns>Resultado do empacotamento, incluindo caminho do pacote e arquivos incluídos.</returns>
-    EmpacotamentoResultado Empacotar(string pasta, string pastaSaida, string senha = "", string? versao = null, bool develop = false);
+    EmpacotamentoResultado Empacotar(string pasta, string pastaSaida, string senha = "", string? versao = null, bool develop = false, string? pastaScripts = null);
 }

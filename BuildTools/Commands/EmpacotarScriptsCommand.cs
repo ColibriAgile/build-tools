@@ -23,7 +23,7 @@ public sealed class EmpacotarScriptsCommand : Command
         Required = true
     };
 
-    private readonly Option<string> _saidaOption = new("--saida", "-s")
+    private readonly Option<string> _saidaOption = new("--saida", "-sa")
     {
         Description = "Pasta de saída",
         Required = true

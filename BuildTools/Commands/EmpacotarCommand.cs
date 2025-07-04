@@ -43,6 +43,11 @@ public sealed class EmpacotarCommand : Command
         Description = "Marca o pacote como versão de desenvolvimento (opcional)"
     };
 
+    private readonly Option<string> _scriptsOption = new("--scripts", "-sc")
+    {
+        Description = "Pasta contendo arquivos de scripts (opcional)"
+    };
+
     /// <summary>
     /// Inicializa uma nova instância da classe <see cref="EmpacotarCommand"/>.
     /// </summary>
@@ -74,6 +79,7 @@ public sealed class EmpacotarCommand : Command
         Add(_senhaOption);
         Add(_versaoOption);
         Add(_developOption);
+        Add(_scriptsOption);
 
         _empacotadorService = empacotadorService;
         _console = console;
@@ -87,10 +93,11 @@ public sealed class EmpacotarCommand : Command
                 var senha = parseResult.GetValue(_senhaOption) ?? string.Empty;
                 var versao = parseResult.GetValue(_versaoOption);
                 var develop = parseResult.GetValue(_developOption);
+                var scripts = parseResult.GetValue(_scriptsOption);
                 var silencioso = parseResult.GetValue(silenciosoOption);
                 var semCor = parseResult.GetValue(semCorOption);
                 var resumo = parseResult.GetValue(resumoOption);
-                Handle(pasta, saida, senha, versao, develop, silencioso, semCor, resumo);
+                Handle(pasta, saida, senha, versao, develop, scripts, silencioso, semCor, resumo);
             }
         );
     }
@@ -103,6 +110,7 @@ public sealed class EmpacotarCommand : Command
     /// <param name="senha">Senha do pacote zip (opcional).</param>
     /// <param name="versao">Versão do pacote (opcional).</param>
     /// <param name="develop">Indica se o pacote é de desenvolvimento.</param>
+    /// <param name="scripts">Pasta contendo arquivos de scripts (opcional).</param>
     /// <param name="silencioso">Indica se a saída deve ser silenciosa.</param>
     /// <param name="semCor">Indica se a saída deve ser sem cor.</param>
     /// <param name="resumo">Indica se deve exibir um resumo ao final.</param>
@@ -113,6 +121,7 @@ public sealed class EmpacotarCommand : Command
         string senha,
         string? versao,
         bool develop,
+        string? scripts,
         bool silencioso,
         bool semCor,
         string? resumo
@@ -128,7 +137,7 @@ public sealed class EmpacotarCommand : Command
             if (!silencioso)
                 _console.MarkupLine("[blue][[INFO]] Iniciando empacotamento...[/]");
 
-            var resultado = _empacotadorService.Empacotar(pasta, saida, senha, versao, develop);
+            var resultado = _empacotadorService.Empacotar(pasta, saida, senha, versao, develop, scripts);
             sw.Stop();
 
             if (!silencioso)

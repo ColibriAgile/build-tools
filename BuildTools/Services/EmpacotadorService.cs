@@ -1,9 +1,11 @@
+using BuildTools.Constants;
 using BuildTools.Models;
 using Spectre.Console;
 
 namespace BuildTools.Services;
 
 using System.IO.Abstractions;
+using BuildTools.Extensions;
 
 /// <inheritdoc cref="IEmpacotadorService"/>
 public sealed class EmpacotadorService
@@ -17,7 +19,15 @@ public sealed class EmpacotadorService
 ) : IEmpacotadorService
 {
     /// <inheritdoc />
-    public EmpacotamentoResultado Empacotar(string pasta, string pastaSaida, string senha = "", string? versao = null, bool develop = false)
+    public EmpacotamentoResultado Empacotar
+    (
+        string pasta,
+        string pastaSaida,
+        string senha = "",
+        string? versao = null,
+        bool develop = false,
+        string? pastaScripts = null
+    )
     {
         var manifestoOriginal = manifestoService.LerManifesto(pasta);
 
@@ -26,6 +36,10 @@ public sealed class EmpacotadorService
 
         manifestoOriginal.Extras ??= [];
         manifestoOriginal.Extras["develop"] = develop;
+
+        // Processa scripts se a pasta foi especificada
+        if (!string.IsNullOrWhiteSpace(pastaScripts))
+            ProcessarScripts(pastaScripts, manifestoOriginal, pasta);
 
         // Gera o manifesto expandido e salva
         var manifestoExpandido = manifestoGeradorService.GerarManifestoExpandido(pasta, manifestoOriginal);
@@ -65,5 +79,59 @@ public sealed class EmpacotadorService
             console.MarkupLineInterpolated($"[yellow][[WARN]] Os seguintes arquivos não foram incluídos no pacote: {string.Join(", ", arquivosNaoIncluidos)}[/]");
 
         return new EmpacotamentoResultado(caminhoSaida, Path.Combine(pastaSaida, "manifesto.dat"), arquivos);
+    }
+
+    /// <summary>
+    /// Processa arquivos de scripts da pasta especificada e os adiciona ao manifesto.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta contendo os arquivos de scripts.</param>
+    /// <param name="manifesto">Manifesto a ser atualizado.</param>
+    /// <param name="pastaDestino">Pasta de destino onde os scripts serão copiados.</param>
+    /// <exception cref="DirectoryNotFoundException">Quando a pasta de scripts não existe.</exception>
+    /// <exception cref="InvalidOperationException">Quando nenhum arquivo de script é encontrado.</exception>
+    private void ProcessarScripts(string pastaScripts, Manifesto manifesto, string pastaDestino)
+    {
+        if (!fileSystem.Directory.Exists(pastaScripts))
+            throw new DirectoryNotFoundException($"A pasta de scripts não foi encontrada: {pastaScripts}");
+
+        var arquivosScripts = fileSystem.Directory.GetFiles(pastaScripts, EmpacotadorConstantes.PATTERN_SCRIPTS)
+            .Select(Path.GetFileName)
+            .Where(static nome => !string.IsNullOrWhiteSpace(nome))
+            .Select(static nome => nome!)
+            .ToList();
+
+        if (arquivosScripts.Count == 0)
+            throw new InvalidOperationException($"Nenhum arquivo de script encontrado na pasta: {pastaScripts}");
+
+        // Verifica se as pastas são iguais para evitar cópia desnecessária
+        var pastasIguais = fileSystem.Path.PathIsTheSame(pastaScripts, pastaDestino);
+
+        if (pastasIguais)
+            console.MarkupLine("[blue][[INFO]] Pasta de scripts é igual à pasta de origem. Scripts já estão no local correto.[/]");
+
+        // Copia os arquivos de script para a pasta de destino (somente se necessário)
+        if (!pastasIguais)
+        {
+            foreach (var nomeArquivo in arquivosScripts)
+            {
+                var caminhoOrigem = Path.Combine(pastaScripts, nomeArquivo);
+                var caminhoDestino = Path.Combine(pastaDestino, nomeArquivo);
+
+                if (fileSystem.File.Exists(caminhoDestino))
+                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo de script será sobrescrito: {nomeArquivo}[/]");
+
+                fileSystem.File.Copy(caminhoOrigem, caminhoDestino, true);
+            }
+        }
+
+        // Adiciona os arquivos de script ao manifesto
+        foreach (var nomeArquivo in arquivosScripts)
+        {
+            manifesto.Arquivos.Add(new ManifestoArquivo
+            {
+                Nome = nomeArquivo,
+                Destino = EmpacotadorConstantes.DESTINO_SCRIPTS
+            });
+        }
     }
 }

@@ -12,6 +12,11 @@
       "commandName": "Project",
       "commandLineArgs": "deploy D:\\projetos\\agent\\_build\\pacote -si --ambiente producao  --aws-access-key xxxxx --aws-secret-key xxxxx",
       "workingDirectory": "D:\\projetos\\agent\\_build\\pacote"
+    },
+    "Profile 1": {
+      "commandName": "Project",
+      "commandLineArgs": "empacotar --pasta . --saida F:\\temp\\pacote --versao 2.3.4.5 --develop --resumo console --scripts D:\\pacotes\\DConnect_5_2_0_883\\",
+      "workingDirectory": "D:\\pacotes\\DConnect_5_2_0_883"
     }
   }
 }

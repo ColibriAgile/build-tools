@@ -35,7 +35,7 @@ O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 9 para empacotamen
 ### Empacotar arquivos conforme manifesto
 
 ```sh
-BuildTools empacotar --pasta <origem> --saida <destino> [--senha <senha>] [--versao <versao>] [--develop] [--resumo <tipo>] [--silencioso] [--sem-cor]
+BuildTools empacotar --pasta <origem> --saida <destino> [--senha <senha>] [--versao <versao>] [--develop] [--scripts <pasta_scripts>] [--resumo <tipo>] [--silencioso] [--sem-cor]
 ```
 
 ### Empacotar scripts SQL em pacotes zip
@@ -65,6 +65,7 @@ BuildTools notificar-market <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [-
 - `--senha`, `-se`: Senha do ZIP (opcional)
 - `--versao`, `-v`: Versão do pacote (opcional, sobrescreve a do manifesto)
 - `--develop`, `-d`: Marca o pacote como versão de desenvolvimento (gera a chave `develop` no manifesto)
+- `--scripts`, `-sc`: Pasta contendo arquivos de scripts no padrão `*scripts*.zip` (opcional)
 - `--resumo`: Exibe um resumo ao final do empacotamento. Valores possíveis: `nenhum`, `console`, `markdown` (opcional)
 - `--silencioso`: Executa o comando em modo silencioso, sem mensagens de log (opcional)
 - `--sem-cor`: Executa o comando sem cores (opcional)
@@ -169,6 +170,61 @@ BuildTools notificar-market ./pasta-com-manifesto --mkt-url https://custom.marke
 
 # Notificação silenciosa para produção
 BuildTools notificar-market ./pasta-com-manifesto --ambiente producao --silencioso
+```
+
+## Funcionalidade de Scripts
+
+O parâmetro `--scripts` do comando `empacotar` permite incluir arquivos de scripts automaticamente no pacote `.cmpkg`. Esta funcionalidade é útil para incluir scripts SQL, scripts de instalação ou outros tipos de scripts relacionados ao pacote.
+
+### Como funciona
+
+1. **Padrão de arquivos**: O comando busca por arquivos que correspondam ao padrão `*scripts*.zip` na pasta especificada
+2. **Validação**: Se a pasta de scripts for informada mas não existir, ou se não houver arquivos correspondentes ao padrão, o comando será abortado com erro
+3. **Cópia automática**: Os arquivos encontrados são copiados para a pasta de origem antes da compactação
+4. **Adição ao manifesto**: Cada arquivo de script é automaticamente adicionado ao manifesto com destino `"scripts"`
+5. **Sobrescrita**: Se já existir um arquivo com o mesmo nome na pasta de origem, ele será sobrescrito com um aviso
+
+### Exemplo de uso
+
+```sh
+# Empacotamento simples sem scripts
+BuildTools empacotar --pasta ./minha-aplicacao --saida ./output
+
+# Empacotamento incluindo scripts
+BuildTools empacotar --pasta ./minha-aplicacao --saida ./output --scripts ./pasta-scripts
+
+# Empacotamento completo com scripts e outras opções
+BuildTools empacotar --pasta ./minha-aplicacao --saida ./output --scripts ./pasta-scripts --versao 2.1.0 --develop --resumo console
+```
+
+### Estrutura esperada
+
+```text
+pasta-scripts/
+├── instalacao_scripts.zip
+├── migracao_scripts_v2.zip
+└── limpeza_scripts.zip
+```
+
+Após o processamento, o manifesto gerado conterá:
+
+```json
+{
+  "arquivos": [
+    {
+      "nome": "instalacao_scripts.zip",
+      "destino": "scripts"
+    },
+    {
+      "nome": "migracao_scripts_v2.zip", 
+      "destino": "scripts"
+    },
+    {
+      "nome": "limpeza_scripts.zip",
+      "destino": "scripts"
+    }
+  ]
+}
 ```
 
 ## Estrutura do Projeto

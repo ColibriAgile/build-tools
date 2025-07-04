@@ -34,7 +34,7 @@ public sealed class EmpacotarCommandTestes
         const string SAIDA = @"C:\saida";
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
-        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>())
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
 
         // Act
@@ -58,7 +58,7 @@ public sealed class EmpacotarCommandTestes
         const string PASTA = @"C:\pasta";
         const string SAIDA = @"C:\saida";
 
-        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>())
             .Returns(static _ => throw new Exception("Falha ao empacotar"));
 
         // Act
@@ -83,7 +83,7 @@ public sealed class EmpacotarCommandTestes
         const string SAIDA = @"C:\saida";
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
-        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
+        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>())
             .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
 
         // Act
@@ -182,5 +182,81 @@ public sealed class EmpacotarCommandTestes
         _console.Output.ShouldContain("manifesto.dat");
         _console.Output.ShouldContain("arquivo1.txt");
         _console.Output.ShouldContain("dados.csv");
+    }
+
+    [Fact]
+    public async Task InvokeAsync_QuandoParametroScriptsInformado_DevePassarParaServico()
+    {
+        // Arrange
+        const string PASTA = @"C:\pasta";
+        const string SAIDA = @"C:\saida";
+        const string SCRIPTS = @"C:\scripts";
+        const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
+
+        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), SCRIPTS)
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "scripts_1.zip"]));
+
+        // Act
+        var result = await _rootCommand.Parse
+        ([
+            "empacotar",
+            "--pasta", PASTA,
+            "--saida", SAIDA,
+            "--scripts", SCRIPTS
+        ]).InvokeAsync();
+
+        // Assert
+        result.ShouldBe(0);
+        _empacotadorService.Received(1).Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), SCRIPTS);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_QuandoParametroScriptsNaoInformado_DevePassarNullParaServico()
+    {
+        // Arrange
+        const string PASTA = @"C:\pasta";
+        const string SAIDA = @"C:\saida";
+        const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
+
+        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), null)
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
+
+        // Act
+        var result = await _rootCommand.Parse
+        ([
+            "empacotar",
+            "--pasta", PASTA,
+            "--saida", SAIDA
+        ]).InvokeAsync();
+
+        // Assert
+        result.ShouldBe(0);
+        _empacotadorService.Received(1).Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), null);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_QuandoErroNoProcessamentoScripts_DeveExibirMensagemDeErro()
+    {
+        // Arrange
+        const string PASTA = @"C:\pasta";
+        const string SAIDA = @"C:\saida";
+        const string SCRIPTS = @"C:\scripts";
+
+        _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), SCRIPTS)
+            .Returns(static _ => throw new DirectoryNotFoundException("A pasta de scripts não foi encontrada"));
+
+        // Act
+        var result = await _rootCommand.Parse
+        ([
+            "empacotar",
+            "--pasta", PASTA,
+            "--saida", SAIDA,
+            "--scripts", SCRIPTS
+        ]).InvokeAsync();
+
+        // Assert
+        result.ShouldNotBe(0);
+        _console.Output.ShouldContain("ERROR");
+        _console.Output.ShouldContain("A pasta de scripts não foi encontrada");
     }
 }
