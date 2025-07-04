@@ -78,13 +78,13 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
             var regex = new Regex(previsto.PatternNome!, RegexOptions.IgnoreCase);
 
             var encontrados = arquivosDiretorio
-                .Where(arq => !arquivosJaAssociados.Contains(arq!) && regex.IsMatch(arq!))
+                .Where(arq => regex.IsMatch(arq!))
                 .ToList();
 
             if (encontrados.Count == 0)
                 throw new InvalidOperationException($"Nenhum arquivo encontrado para o pattern previsto no manifesto: {previsto.PatternNome}");
 
-            foreach (var arq in encontrados)
+            foreach (var arq in encontrados.Where(arq => !arquivosJaAssociados.Contains(arq!)))
             {
                 arquivosManifesto.Add
                 (

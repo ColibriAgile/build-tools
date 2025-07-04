@@ -72,33 +72,6 @@ public sealed class ManifestoGeradorServiceTestes
     }
 
     [Fact]
-    public void GerarManifestoExpandido_ComDuplicidade_DeveLancarExcecaoSePatternNaoEncontra()
-    {
-        // Arrange
-        var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
-        const string PASTA = @"C:\pasta";
-        string[] arquivosDiretorio = ["manifesto.dat", "arq.txt"];
-        fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
-
-        var manifesto = new Manifesto
-        {
-            Nome = "PacoteTeste",
-            Versao = "1.0.0",
-            SiglaEmpresa = "Teste",
-            Arquivos =
-            [
-                new ManifestoArquivo { Nome = "arq.txt" },
-                new ManifestoArquivo { PatternNome = @"^arq\.txt$" }
-            ]
-        };
-
-        // Act & Assert
-        Should.Throw<InvalidOperationException>(() => service.GerarManifestoExpandido(PASTA, manifesto))
-            .Message.ShouldBe("Nenhum arquivo encontrado para o pattern previsto no manifesto: ^arq\\.txt$");
-    }
-
-    [Fact]
     public void GerarManifestoExpandido_SempreIncluiManifestoDatComoPrimeiro()
     {
         // Arrange
