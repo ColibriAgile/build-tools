@@ -452,11 +452,11 @@ public sealed class S3ServiceTestes : IDisposable
             var json = Encoding.UTF8.GetString(bytes);
             var obj = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
 
-            if (obj == null || !obj.ContainsKey("nome") || !obj.ContainsKey("versao") || !obj.ContainsKey("manifesto"))
+            if (obj?.ContainsKey("nome") != true || !obj.TryGetValue("versao", out object? value) || !obj.ContainsKey("manifesto"))
                 return false;
 
             var nomeElement = (JsonElement)obj["nome"];
-            var versaoElement = (JsonElement)obj["versao"];
+            var versaoElement = (JsonElement)value;
 
             return nomeElement.GetString() == manifesto.Nome && versaoElement.GetString() == manifesto.Versao;
         }
@@ -477,12 +477,12 @@ public sealed class S3ServiceTestes : IDisposable
             if (obj == null) return false;
 
             // Verifica estrutura básica
-            if (!obj.ContainsKey("nome") || !obj.ContainsKey("versao") || !obj.ContainsKey("manifesto"))
+            if (!obj.TryGetValue("nome", out object? value) || !obj.TryGetValue("versao", out object? value1) || !obj.TryGetValue("manifesto", out object? value2))
                 return false;
 
-            var nomeElement = (JsonElement)obj["nome"];
-            var versaoElement = (JsonElement)obj["versao"];
-            var manifestoElement = (JsonElement)obj["manifesto"];
+            var nomeElement = (JsonElement)value;
+            var versaoElement = (JsonElement)value1;
+            var manifestoElement = (JsonElement)value2;
 
             // Verifica valores básicos
             if (nomeElement.GetString() != manifesto.Nome || versaoElement.GetString() != manifesto.Versao)
@@ -491,7 +491,7 @@ public sealed class S3ServiceTestes : IDisposable
             // Verifica se o manifesto contém dados complexos
             var manifestoDict = JsonSerializer.Deserialize<Dictionary<string, object>>(manifestoElement.GetRawText());
 
-            return manifestoDict != null && manifestoDict.ContainsKey("autor") && manifestoDict.ContainsKey("tags");
+            return manifestoDict?.ContainsKey("autor") == true && manifestoDict.ContainsKey("tags");
         }
         catch
         {

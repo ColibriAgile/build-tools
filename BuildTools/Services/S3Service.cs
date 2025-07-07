@@ -44,7 +44,7 @@ public sealed class S3Service : IS3Service, IDisposable
     }
 
     [ExcludeFromCodeCoverage]
-    private static IAmazonS3 CreateS3(string accessKey, string secretKey, string region)
+    private static AmazonS3Client CreateS3(string accessKey, string secretKey, string region)
     {
         var config = new AmazonS3Config
         {
@@ -141,9 +141,9 @@ public sealed class S3Service : IS3Service, IDisposable
         // Criar objeto InfoPacote similar ao Java
         var infoPacote = new InfoPacote
         {
-            nome = manifesto.Nome,
-            versao = manifesto.Versao,
-            manifesto = manifesto.DadosCompletos
+            Nome = manifesto.Nome,
+            Versao = manifesto.Versao,
+            Manifesto = manifesto.DadosCompletos
         };
 
         // Serializar para JSON

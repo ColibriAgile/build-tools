@@ -90,7 +90,7 @@ public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IA
         }
         catch (Exception ex)
         {
-            console.WriteException(ex, ExceptionFormats.ShortenEverything);
+            console.MarkupLineInterpolated($"{ex.Message}\n{ex.StackTrace}");
 
             throw;
         }
