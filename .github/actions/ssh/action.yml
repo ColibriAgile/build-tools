@@ -1,0 +1,28 @@
+name: Configurar SSH para Windows
+description: Configures SSH environment for cloning repositories and submodules on Windows runners
+
+inputs:
+  ssh-private-key:
+    description: 'Chave privada SSH para autenticação'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Configurar SSH
+      shell: pwsh
+      run: |
+        # Criar diretório .ssh no perfil do usuário
+        $sshPath = "$env:USERPROFILE\.ssh"
+        New-Item -ItemType Directory -Path $sshPath -Force | Out-Null
+
+        # Escrever a chave privada SSH no arquivo id_ed25519
+        $privateKey = "${{ inputs.ssh-private-key }}"
+        Set-Content -Path "$sshPath\id_ed25519" -Value $privateKey
+
+        # Definir permissões restritas para a chave privada
+        icacls "$sshPath\id_ed25519" /inheritance:r
+        icacls "$sshPath\id_ed25519" /grant:r "$env:USERNAME:F"
+
+        # Adicionar o host do GitHub ao known_hosts
+        ssh-keyscan -t rsa github.com | Add-Content -Path "$sshPath\known_hosts"
