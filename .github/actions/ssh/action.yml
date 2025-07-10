@@ -1,5 +1,5 @@
 name: Configurar SSH para Windows
-description: Configures SSH environment for cloning repositories and submodules on Windows runners
+description: Configura ambiente SSH para clonagem de repositórios e submódulos em runners Windows
 
 inputs:
   ssh-private-key:
@@ -15,14 +15,104 @@ runs:
         # Criar diretório .ssh no perfil do usuário
         $sshPath = "$env:USERPROFILE\.ssh"
         New-Item -ItemType Directory -Path $sshPath -Force | Out-Null
+        Write-Host "Diretório SSH criado: $sshPath"
 
         # Escrever a chave privada SSH no arquivo id_ed25519
         $privateKey = "${{ inputs.ssh-private-key }}"
-        Set-Content -Path "$sshPath\id_ed25519" -Value $privateKey
+        
+        # Validar se a chave privada não está vazia
+        if ([string]::IsNullOrWhiteSpace($privateKey)) {
+            Write-Error "Chave privada SSH não fornecida ou está vazia"
+            exit 1
+        }
+        
+        # Garantir que a chave termine com quebra de linha
+        if (-not $privateKey.EndsWith("`n")) {
+            $privateKey += "`n"
+        }
+        
+        $keyPath = "$sshPath\id_ed25519"
+        Set-Content -Path $keyPath -Value $privateKey -NoNewline
 
-        # Definir permissões restritas para a chave privada
-        icacls "$sshPath\id_ed25519" /inheritance:r
-        icacls "$sshPath\id_ed25519" /grant:r "$env:USERNAME:F"
+        # Verificar se a chave foi criada
+        if (-not (Test-Path $keyPath)) {
+            Write-Error "Falha ao criar arquivo de chave SSH"
+            exit 1
+        }
 
-        # Adicionar o host do GitHub ao known_hosts
-        ssh-keyscan -t ed25519 github.com | Add-Content -Path "$sshPath\known_hosts"
+        # Definir permissões restritas para a chave privada (somente o usuário atual)
+        try {
+            icacls $keyPath /inheritance:r | Out-Null
+            icacls $keyPath /remove "Everyone" | Out-Null
+            icacls $keyPath /remove "BUILTIN\Users" | Out-Null
+            icacls $keyPath /remove "NT AUTHORITY\Authenticated Users" | Out-Null
+            icacls $keyPath /grant:r "$env:USERNAME:(R)" | Out-Null
+            Write-Host "Permissões da chave SSH configuradas"
+        }
+        catch {
+            Write-Warning "Falha ao configurar permissões da chave SSH: $_"
+        }
+
+        # Configurar known_hosts
+        $knownHostsPath = "$sshPath\known_hosts"
+        $hosts = "${{ inputs.ssh-known-hosts }}" -split ','
+        
+        foreach ($host in $hosts) {
+            $host = $host.Trim()
+            if ([string]::IsNullOrWhiteSpace($host)) { continue }
+            
+            Write-Host "Adicionando host conhecido: $host"
+            try {
+                # Adicionar chaves ed25519 e rsa para o host
+                ssh-keyscan -t ed25519 $host 2>$null | Add-Content -Path $knownHostsPath
+                ssh-keyscan -t rsa $host 2>$null | Add-Content -Path $knownHostsPath
+            }
+            catch {
+                Write-Warning "Falha ao adicionar host $host ao known_hosts: $_"
+            }
+        }
+
+        # Configurar SSH agent
+        try {
+            # Verificar se o serviço SSH Agent está disponível
+            $sshAgent = Get-Service ssh-agent -ErrorAction SilentlyContinue
+            if ($sshAgent) {
+                if ($sshAgent.Status -ne 'Running') {
+                    Write-Host "Iniciando SSH Agent..."
+                    Start-Service ssh-agent
+                    Start-Sleep -Seconds 2
+                }
+                Write-Host "SSH Agent está rodando"
+            } else {
+                Write-Warning "Serviço SSH Agent não encontrado"
+            }
+
+            # Tentar adicionar a chave ao SSH agent
+            $sshAddOutput = ssh-add $keyPath 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "Chave SSH adicionada ao SSH Agent"
+            } else {
+                Write-Warning "Falha ao adicionar chave ao SSH Agent: $sshAddOutput"
+            }
+        }
+        catch {
+            Write-Warning "Erro ao configurar SSH Agent: $_"
+        }
+
+        # Configurar Git para usar SSH
+        try {
+            git config --global core.sshCommand "ssh -i `"$keyPath`" -o UserKnownHostsFile=`"$knownHostsPath`""
+            Write-Host "Git configurado para usar SSH"
+        }
+        catch {
+            Write-Warning "Falha ao configurar Git para SSH: $_"
+        }
+
+        # Testar conectividade SSH
+        Write-Host "Testando conectividade SSH com GitHub..."
+        $testResult = ssh -i $keyPath -o BatchMode=yes -o ConnectTimeout=10 -T git@github.com 2>&1
+        if ($testResult -match "successfully authenticated") {
+            Write-Host "✅ SSH configurado e testado com sucesso"
+        } else {
+            Write-Warning "⚠️ SSH configurado, mas teste de conectividade falhou: $testResult"
+        }
