@@ -32,7 +32,8 @@ runs:
         }
         
         $keyPath = "$sshPath\id_ed25519"
-        Set-Content -Path $keyPath -Value $privateKey -NoNewline
+        # Gravar a chave privada em ASCII puro para evitar problemas de encoding
+        [System.IO.File]::WriteAllText($keyPath, $privateKey, [System.Text.Encoding]::ASCII)
 
         # Verificar se a chave foi criada
         if (-not (Test-Path $keyPath)) {
