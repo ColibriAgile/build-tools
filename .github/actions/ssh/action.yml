@@ -46,7 +46,7 @@ runs:
             icacls $keyPath /remove "Everyone" | Out-Null
             icacls $keyPath /remove "BUILTIN\Users" | Out-Null
             icacls $keyPath /remove "NT AUTHORITY\Authenticated Users" | Out-Null
-            icacls $keyPath /grant:r "$env:USERNAME:(R)" | Out-Null
+            icacls $keyPath /grant "$env:USERNAME:R" | Out-Null
             Write-Host "Permissões da chave SSH configuradas"
         }
         catch {
@@ -55,20 +55,20 @@ runs:
 
         # Configurar known_hosts
         $knownHostsPath = "$sshPath\known_hosts"
-        $hosts = "${{ inputs.ssh-known-hosts }}" -split ','
+        $hostsList = "${{ inputs.ssh-known-hosts }}" -split ','
         
-        foreach ($host in $hosts) {
-            $host = $host.Trim()
-            if ([string]::IsNullOrWhiteSpace($host)) { continue }
+        foreach ($hostName in $hostsList) {
+            $hostName = $hostName.Trim()
+            if ([string]::IsNullOrWhiteSpace($hostName)) { continue }
             
-            Write-Host "Adicionando host conhecido: $host"
+            Write-Host "Adicionando host conhecido: $hostName"
             try {
                 # Adicionar chaves ed25519 e rsa para o host
-                ssh-keyscan -t ed25519 $host 2>$null | Add-Content -Path $knownHostsPath
-                ssh-keyscan -t rsa $host 2>$null | Add-Content -Path $knownHostsPath
+                ssh-keyscan -t ed25519 $hostName 2>$null | Add-Content -Path $knownHostsPath
+                ssh-keyscan -t rsa $hostName 2>$null | Add-Content -Path $knownHostsPath
             }
             catch {
-                Write-Warning "Falha ao adicionar host $host ao known_hosts: $_"
+                Write-Warning "Falha ao adicionar host $hostName ao known_hosts: $_"
             }
         }
 
