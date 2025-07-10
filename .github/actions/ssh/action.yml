@@ -25,4 +25,4 @@ runs:
         icacls "$sshPath\id_ed25519" /grant:r "$env:USERNAME:F"
 
         # Adicionar o host do GitHub ao known_hosts
-        ssh-keyscan -t rsa github.com | Add-Content -Path "$sshPath\known_hosts"
+        ssh-keyscan -t ed25519 github.com | Add-Content -Path "$sshPath\known_hosts"
