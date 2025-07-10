@@ -22,13 +22,13 @@ runs:
         
         # Validar se a chave privada não está vazia
         if ([string]::IsNullOrWhiteSpace($privateKey)) {
-            Write-Error "Chave privada SSH não fornecida ou está vazia"
-            exit 1
+          Write-Error "Chave privada SSH não fornecida ou está vazia"
+          exit 1
         }
         
         # Garantir que a chave termine com quebra de linha
         if (-not $privateKey.EndsWith("`n")) {
-            $privateKey += "`n"
+          $privateKey += "`n"
         }
         
         $keyPath = "$sshPath\id_ed25519"
@@ -36,30 +36,30 @@ runs:
 
         # Verificar se a chave foi criada
         if (-not (Test-Path $keyPath)) {
-            Write-Error "Falha ao criar arquivo de chave SSH"
-            exit 1
+          Write-Error "Falha ao criar arquivo de chave SSH"
+          exit 1
         }
 
         # Definir permissões restritas para a chave privada (somente o usuário atual)
         try {
-            # Abordagem mais robusta para Windows
-            $acl = Get-Acl $keyPath
-            $acl.SetAccessRuleProtection($true, $false)  # Remove herança
-            $accessRule = New-Object System.Security.AccessControl.FileSystemAccessRule($env:USERNAME, "Read", "Allow")
-            $acl.SetAccessRule($accessRule)
-            Set-Acl $keyPath $acl
-            Write-Host "Permissões da chave SSH configuradas usando PowerShell ACL"
+          # Abordagem mais robusta para Windows
+          $acl = Get-Acl $keyPath
+          $acl.SetAccessRuleProtection($true, $false)  # Remove herança
+          $accessRule = New-Object System.Security.AccessControl.FileSystemAccessRule($env:USERNAME, "Read", "Allow")
+          $acl.SetAccessRule($accessRule)
+          Set-Acl $keyPath $acl
+          Write-Host "Permissões da chave SSH configuradas usando PowerShell ACL"
         }
         catch {
-            try {
-                # Fallback usando icacls com sintaxe corrigida
-                icacls $keyPath /inheritance:r | Out-Null
-                icacls $keyPath /grant "$($env:USERNAME):R" | Out-Null
-                Write-Host "Permissões da chave SSH configuradas usando icacls"
-            }
-            catch {
-                Write-Warning "Falha ao configurar permissões da chave SSH: $_"
-            }
+          try {
+            # Fallback usando icacls com sintaxe corrigida
+            icacls $keyPath /inheritance:r | Out-Null
+            icacls $keyPath /grant "$($env:USERNAME):R" | Out-Null
+            Write-Host "Permissões da chave SSH configuradas usando icacls"
+          }
+          catch {
+            Write-Host "Info: Falha ao configurar permissões da chave SSH (não é crítico): $($_.Exception.Message)"
+          }
         }
 
         # Configurar known_hosts
@@ -67,88 +67,98 @@ runs:
         
         Write-Host "Adicionando GitHub ao known_hosts..."
         try {
-            # Adicionar chaves ed25519 e rsa para o GitHub
-            $ed25519Keys = ssh-keyscan -t ed25519 github.com 2>$null
-            $rsaKeys = ssh-keyscan -t rsa github.com 2>$null
-            
-            if ($ed25519Keys) {
-                $ed25519Keys | Add-Content -Path $knownHostsPath
-                Write-Host "Chave ed25519 do GitHub adicionada"
-            }
-            if ($rsaKeys) {
-                $rsaKeys | Add-Content -Path $knownHostsPath
-                Write-Host "Chave RSA do GitHub adicionada"
-            }
+          # Adicionar chaves ed25519 e rsa para o GitHub
+          $ed25519Keys = ssh-keyscan -t ed25519 github.com 2>$null
+          $rsaKeys = ssh-keyscan -t rsa github.com 2>$null
+          
+          if ($ed25519Keys) {
+            $ed25519Keys | Add-Content -Path $knownHostsPath
+            Write-Host "Chave ed25519 do GitHub adicionada"
+          }
+          if ($rsaKeys) {
+            $rsaKeys | Add-Content -Path $knownHostsPath
+            Write-Host "Chave RSA do GitHub adicionada"
+          }
         }
         catch {
-            Write-Warning "Falha ao adicionar GitHub ao known_hosts: $_"
+          Write-Host "Info: Falha ao adicionar GitHub ao known_hosts (não é crítico): $($_.Exception.Message)"
         }
 
         # Configurar SSH agent
         try {
-            # Verificar se o SSH está disponível primeiro
-            $sshVersion = ssh -V 2>&1
-            Write-Host "SSH disponível: $sshVersion"
-            
-            # Tentar configurar SSH agent se disponível
-            $sshAgent = Get-Service ssh-agent -ErrorAction SilentlyContinue
-            if ($sshAgent) {
-                if ($sshAgent.Status -ne 'Running') {
-                    Write-Host "Tentando iniciar SSH Agent..."
-                    try {
-                        Start-Service ssh-agent -ErrorAction Stop
-                        Start-Sleep -Seconds 3
-                        Write-Host "SSH Agent iniciado com sucesso"
-                    }
-                    catch {
-                        Write-Warning "Não foi possível iniciar SSH Agent: $_"
-                    }
-                }
+          # Verificar se o SSH está disponível primeiro
+          $sshVersion = ssh -V 2>&1
+          Write-Host "SSH disponível: $sshVersion"
+          
+          # Tentar configurar SSH agent se disponível (não crítico)
+          $sshAgent = Get-Service ssh-agent -ErrorAction SilentlyContinue
+          if ($sshAgent) {
+            if ($sshAgent.Status -ne 'Running') {
+              Write-Host "Tentando iniciar SSH Agent..."
+              try {
+                Start-Service ssh-agent -ErrorAction Stop
+                Start-Sleep -Seconds 2
+                Write-Host "SSH Agent iniciado com sucesso"
                 
                 # Tentar adicionar a chave ao SSH agent
-                if ((Get-Service ssh-agent -ErrorAction SilentlyContinue).Status -eq 'Running') {
-                    $sshAddOutput = ssh-add $keyPath 2>&1
-                    if ($LASTEXITCODE -eq 0) {
-                        Write-Host "Chave SSH adicionada ao SSH Agent"
-                    } else {
-                        Write-Warning "Falha ao adicionar chave ao SSH Agent: $sshAddOutput"
-                    }
+                $sshAddOutput = ssh-add $keyPath 2>&1
+                if ($LASTEXITCODE -eq 0) {
+                  Write-Host "Chave SSH adicionada ao SSH Agent"
+                } else {
+                  Write-Host "Info: SSH Agent disponível mas chave não foi adicionada: $sshAddOutput"
                 }
+              }
+              catch {
+                Write-Host "Info: SSH Agent não pôde ser iniciado (não é crítico): $($_.Exception.Message)"
+              }
             } else {
-                Write-Host "SSH Agent não disponível, continuando sem ele"
+              Write-Host "SSH Agent já está rodando"
+              # Tentar adicionar a chave ao SSH agent
+              $sshAddOutput = ssh-add $keyPath 2>&1
+              if ($LASTEXITCODE -eq 0) {
+                Write-Host "Chave SSH adicionada ao SSH Agent"
+              } else {
+                Write-Host "Info: Chave não foi adicionada ao SSH Agent: $sshAddOutput"
+              }
             }
+          } else {
+            Write-Host "Info: SSH Agent não disponível (continuando sem ele)"
+          }
         }
         catch {
-            Write-Warning "Erro ao configurar SSH Agent: $_"
+          Write-Host "Info: Erro ao configurar SSH Agent (não é crítico): $($_.Exception.Message)"
         }
 
         # Configurar Git para usar SSH
         try {
-            git config --global core.sshCommand "ssh -i `"$keyPath`" -o UserKnownHostsFile=`"$knownHostsPath`""
-            Write-Host "Git configurado para usar SSH"
+          git config --global core.sshCommand "ssh -i `"$keyPath`" -o UserKnownHostsFile=`"$knownHostsPath`""
+          Write-Host "Git configurado para usar SSH"
         }
         catch {
-            Write-Warning "Falha ao configurar Git para SSH: $_"
+          Write-Host "Info: Falha ao configurar Git para SSH (não é crítico): $($_.Exception.Message)"
         }
 
         # Testar conectividade SSH
         Write-Host "Testando conectividade SSH com GitHub..."
         Write-Host "Arquivo known_hosts: $knownHostsPath"
         if (Test-Path $knownHostsPath) {
-            $knownHostsContent = Get-Content $knownHostsPath
-            Write-Host "Conteúdo do known_hosts: $($knownHostsContent.Count) linhas"
+          $knownHostsContent = Get-Content $knownHostsPath
+          Write-Host "Conteúdo do known_hosts: $($knownHostsContent.Count) linhas"
         }
         
         $testResult = ssh -i $keyPath -o UserKnownHostsFile="$knownHostsPath" -o BatchMode=yes -o ConnectTimeout=10 -T git@github.com 2>&1
         if ($testResult -match "successfully authenticated") {
-            Write-Host "✅ SSH configurado e testado com sucesso"
+          Write-Host "✅ SSH configurado e testado com sucesso"
+          exit 0
         } else {
-            Write-Host "⚠️ Resultado do teste SSH: $testResult"
-            # Tentar sem UserKnownHostsFile como fallback
-            $testResult2 = ssh -i $keyPath -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=10 -T git@github.com 2>&1
-            if ($testResult2 -match "successfully authenticated") {
-                Write-Host "✅ SSH funcionando (com StrictHostKeyChecking=no)"
-            } else {
-                Write-Warning "⚠️ SSH configurado, mas teste de conectividade falhou: $testResult2"
-            }
+          Write-Host "⚠️ Resultado do teste SSH: $testResult"
+          # Tentar sem UserKnownHostsFile como fallback
+          $testResult2 = ssh -i $keyPath -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=10 -T git@github.com 2>&1
+          if ($testResult2 -match "successfully authenticated") {
+            Write-Host "✅ SSH funcionando (com StrictHostKeyChecking=no)"
+            exit 0
+          } else {
+            Write-Error "❌ SSH configurado, mas teste de conectividade falhou: $testResult2"
+            exit 1
+          }
         }
