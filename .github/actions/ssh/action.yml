@@ -85,51 +85,6 @@ runs:
           Write-Host "Info: Falha ao adicionar GitHub ao known_hosts (não é crítico): $($_.Exception.Message)"
         }
 
-        # Configurar SSH agent
-        try {
-          # Verificar se o SSH está disponível primeiro
-          $sshVersion = ssh -V 2>&1
-          Write-Host "SSH disponível: $sshVersion"
-          
-          # Tentar configurar SSH agent se disponível (não crítico)
-          $sshAgent = Get-Service ssh-agent -ErrorAction SilentlyContinue
-          if ($sshAgent) {
-            if ($sshAgent.Status -ne 'Running') {
-              Write-Host "Tentando iniciar SSH Agent..."
-              try {
-                Start-Service ssh-agent -ErrorAction Stop
-                Start-Sleep -Seconds 2
-                Write-Host "SSH Agent iniciado com sucesso"
-                
-                # Tentar adicionar a chave ao SSH agent
-                $sshAddOutput = ssh-add $keyPath 2>&1
-                if ($LASTEXITCODE -eq 0) {
-                  Write-Host "Chave SSH adicionada ao SSH Agent"
-                } else {
-                  Write-Host "Info: SSH Agent disponível mas chave não foi adicionada: $sshAddOutput"
-                }
-              }
-              catch {
-                Write-Host "Info: SSH Agent não pôde ser iniciado (não é crítico): $($_.Exception.Message)"
-              }
-            } else {
-              Write-Host "SSH Agent já está rodando"
-              # Tentar adicionar a chave ao SSH agent
-              $sshAddOutput = ssh-add $keyPath 2>&1
-              if ($LASTEXITCODE -eq 0) {
-                Write-Host "Chave SSH adicionada ao SSH Agent"
-              } else {
-                Write-Host "Info: Chave não foi adicionada ao SSH Agent: $sshAddOutput"
-              }
-            }
-          } else {
-            Write-Host "Info: SSH Agent não disponível (continuando sem ele)"
-          }
-        }
-        catch {
-          Write-Host "Info: Erro ao configurar SSH Agent (não é crítico): $($_.Exception.Message)"
-        }
-
         # Configurar Git para usar SSH
         try {
           git config --global core.sshCommand "ssh -i `"$keyPath`" -o UserKnownHostsFile=`"$knownHostsPath`""
