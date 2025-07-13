@@ -27,14 +27,14 @@ jobs:
 
     # Instala a ferramenta GitVersion
     - name: Install GitVersion
-      uses: gittools/actions/gitversion/setup@v4.0.0
+      uses: gittools/actions/gitversion/setup@v4.0.1
       with:
         versionSpec: '5.x'
 
     # Executa o GitVersion para calcular a versão do build
     - name: Run GitVersion
       id: gitversion
-      uses: gittools/actions/gitversion/execute@v4.0.0
+      uses: gittools/actions/gitversion/execute@v4.0.1
 
     # Exibe a versão calculada pelo GitVersion no log
     - name: Show calculated version
