@@ -118,7 +118,8 @@ public sealed class S3Service : IS3Service, IDisposable
             BucketName = bucket,
             Key = chave,
             FilePath = caminhoArquivo,
-            ContentType = "application/zip"
+            ContentType = "application/zip",
+            CannedACL = S3CannedACL.PublicRead
         };
 
         foreach (var kvp in metadata)
