@@ -81,7 +81,7 @@ BuildTools notificar-market <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [-
 
 ### Comando `deploy`
 
-- `<pasta>`: Pasta contendo os arquivos .cmpkg para deploy (**obrigatório**)
+- `<pasta>`: Pasta contendo os arquivos .cmpkg e manifesto.dat para deploy (**obrigatório**)
 - `--ambiente`, `-a`: Ambiente de destino: `desenvolvimento`, `producao` ou `stage` (**obrigatório**)
 - `--mkt-url`, `-m`: URL do marketplace para notificação (**obrigatório**)
 - `--simulado`, `-si`: Executa em modo simulação (não faz upload/notificação real) (opcional)
@@ -120,7 +120,7 @@ As credenciais AWS podem ser fornecidas de duas formas:
 
 ### Funcionamento
 
-1. **Busca arquivos**: Localiza todos os arquivos `.cmpkg` na pasta especificada
+1. **Busca arquivos**: Localiza todos os arquivos `.cmpkg` na pasta especificada e o `manifesto.dat`
 2. **Lê manifestos**: Extrai informações de cada manifesto (nome, versão, etc.)
 3. **Upload S3**: Faz upload para a pasta correspondente ao ambiente
 4. **Notificação**: Envia dados para o marketplace via POST com autenticação JWT
