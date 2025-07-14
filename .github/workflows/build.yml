@@ -14,10 +14,13 @@ jobs:
     # Faz o checkout do código-fonte do repositório
     - name: Checkout code
       uses: actions/checkout@v4
+      with: 
+        fetch-depth: 0
+        fetch-tags: true      
 
-    # Busca todo o histórico do repositório para o GitVersion funcionar corretamente
-    - name: Fetch all history for GitVersion
-      run: git fetch --prune --unshallow
+    # Lista todas as tags do repositório
+    - name: List tags
+      run: git tag --list
 
     # Configura o ambiente .NET 9.0.x
     - name: Setup .NET
