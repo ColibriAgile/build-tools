@@ -141,7 +141,7 @@ public sealed class S3Service : IS3Service, IDisposable
         try
         {
             await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
-            _console.MarkupLineInterpolated($"[green] Upload realizado para: {chave}[/]");
+            _console.MarkupLineInterpolated($"[green]Upload realizado para: {chave}[/]");
         }
         catch (AmazonS3Exception ex) when
         (
@@ -156,7 +156,7 @@ public sealed class S3Service : IS3Service, IDisposable
             // Tentar upload sem ACL
             request.CannedACL = null;
             await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
-            _console.MarkupLineInterpolated($"[green] Upload realizado para: {chave}[/]");
+            _console.MarkupLineInterpolated($"[green]Upload realizado para: {bucket}/{chave}[/]");
         }
 
         // Tentar múltiplas abordagens para configurar acesso público
@@ -276,7 +276,7 @@ public sealed class S3Service : IS3Service, IDisposable
 
             if (response.IsSuccessStatusCode)
             {
-                _console.MarkupLineInterpolated($"[green] Arquivo publicamente acessível: {url}[/]");
+                _console.MarkupLineInterpolated($"[green]Arquivo publicamente acessível: {url}[/]");
 
                 return true;
             }
