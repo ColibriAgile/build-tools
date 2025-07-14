@@ -125,9 +125,51 @@ public sealed class S3Service : IS3Service, IDisposable
         foreach (var kvp in metadata)
             request.Metadata.Add(kvp.Key, kvp.Value);
 
-        await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
+        try
+        {
+            await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
+
+            // Tentar configurar ACL explicitamente como fallback
+            await TentarConfigurarAclPublicoAsync(bucket, chave);
+        }
+        catch (AmazonS3Exception ex) when (ex.ErrorCode == "AccessDenied" && ex.Message.Contains("ACL"))
+        {
+            // Se falhar por ACL, tentar upload sem ACL e depois configurar separadamente
+            request.CannedACL = null;
+            await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
+            await TentarConfigurarAclPublicoAsync(bucket, chave);
+        }
 
         return $"https://{bucket}.s3.amazonaws.com/{chave}";
+    }
+
+    /// <summary>
+    /// Tenta configurar ACL público para um objeto específico.
+    /// </summary>
+    /// <param name="bucket">Nome do bucket.</param>
+    /// <param name="chave">Chave do objeto.</param>
+    private async Task TentarConfigurarAclPublicoAsync(string bucket, string chave)
+    {
+        try
+        {
+            var aclRequest = new PutACLRequest
+            {
+                BucketName = bucket,
+                Key = chave,
+                CannedACL = S3CannedACL.PublicRead
+            };
+
+            await _s3Client.PutACLAsync(aclRequest).ConfigureAwait(false);
+        }
+        catch (AmazonS3Exception ex)
+        {
+            // Log do erro mas não falha o upload
+            Console.WriteLine
+            (
+                $"Aviso: Não foi possível configurar acesso público para {chave}. " +
+                $"Erro: {ex.Message}. O arquivo foi enviado mas pode não estar publicamente acessível."
+            );
+        }
     }
 
     /// <summary>
