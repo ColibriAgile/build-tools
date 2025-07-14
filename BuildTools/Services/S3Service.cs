@@ -113,6 +113,7 @@ public sealed class S3Service : IS3Service, IDisposable
 
         var metadata = CriarMetadata(manifesto);
 
+        // Primeiro tentar com ACL público
         var request = new PutObjectRequest
         {
             BucketName = bucket,
@@ -125,22 +126,113 @@ public sealed class S3Service : IS3Service, IDisposable
         foreach (var kvp in metadata)
             request.Metadata.Add(kvp.Key, kvp.Value);
 
+        bool aclFalhou = false;
+
         try
         {
             await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
-
-            // Tentar configurar ACL explicitamente como fallback
-            await TentarConfigurarAclPublicoAsync(bucket, chave);
+            Console.WriteLine($"✅ Upload realizado com ACL público para: {chave}");
         }
-        catch (AmazonS3Exception ex) when (ex.ErrorCode == "AccessDenied" && ex.Message.Contains("ACL"))
+        catch (AmazonS3Exception ex) when
+        (
+            ex.ErrorCode == "AccessDenied" ||
+            ex.ErrorCode == "InvalidRequest" ||
+            ex.Message.Contains("ACL") ||
+            ex.Message.Contains("PublicAccessBlock")
+        )
         {
-            // Se falhar por ACL, tentar upload sem ACL e depois configurar separadamente
+            Console.WriteLine($"⚠️ ACL público rejeitado durante upload: {ex.ErrorCode} - {ex.Message}");
+            aclFalhou = true;
+
+            // Tentar upload sem ACL
             request.CannedACL = null;
             await _s3Client.PutObjectAsync(request).ConfigureAwait(false);
-            await TentarConfigurarAclPublicoAsync(bucket, chave);
+            Console.WriteLine($"📤 Upload realizado sem ACL para: {chave}");
+        }
+
+        // Verificar configurações do bucket que podem estar bloqueando acesso público
+        await VerificarConfiguracoesBucketAsync(bucket);
+
+        // Tentar múltiplas abordagens para configurar acesso público
+        var sucessoAcesso = await TentarConfigurarAcessoPublicoAsync(bucket, chave, aclFalhou);
+
+        if (!sucessoAcesso)
+        {
+            Console.WriteLine($"❌ AVISO: Arquivo enviado mas sem acesso público: {chave}");
+            Console.WriteLine("💡 Verifique as configurações de 'Block Public Access' do bucket no AWS Console");
         }
 
         return $"https://{bucket}.s3.amazonaws.com/{chave}";
+    }
+
+    /// <summary>
+    /// Verifica as configurações do bucket que podem estar bloqueando acesso público.
+    /// </summary>
+    /// <param name="bucket">Nome do bucket.</param>
+    private async Task VerificarConfiguracoesBucketAsync(string bucket)
+    {
+        try
+        {
+            var request = new GetPublicAccessBlockRequest
+            {
+                BucketName = bucket
+            };
+
+            var response = await _s3Client!.GetPublicAccessBlockAsync(request).ConfigureAwait(false);
+            var config = response.PublicAccessBlockConfiguration;
+
+            if (config.BlockPublicAcls || config.IgnorePublicAcls ||
+                config.BlockPublicPolicy || config.RestrictPublicBuckets)
+            {
+                Console.WriteLine($"⚠️ Bucket '{bucket}' tem configurações que bloqueiam acesso público:");
+
+                if (config.BlockPublicAcls)
+                    Console.WriteLine("   - BlockPublicAcls: true");
+
+                if (config.IgnorePublicAcls)
+                    Console.WriteLine("   - IgnorePublicAcls: true");
+
+                if (config.BlockPublicPolicy)
+                    Console.WriteLine("   - BlockPublicPolicy: true");
+
+                if (config.RestrictPublicBuckets)
+                    Console.WriteLine("   - RestrictPublicBuckets: true");
+            }
+        }
+        catch (AmazonS3Exception ex)
+        {
+            Console.WriteLine($"ℹ️ Não foi possível verificar configurações do bucket: {ex.ErrorCode}");
+        }
+    }
+
+    /// <summary>
+    /// Tenta configurar acesso público usando múltiplas abordagens.
+    /// </summary>
+    /// <param name="bucket">Nome do bucket.</param>
+    /// <param name="chave">Chave do objeto.</param>
+    /// <param name="aclJaFalhou">Se a tentativa de ACL durante upload já falhou.</param>
+    /// <returns>True se conseguiu configurar acesso público.</returns>
+    private async Task<bool> TentarConfigurarAcessoPublicoAsync(string bucket, string chave, bool aclJaFalhou)
+    {
+        // Se ACL já falhou no upload, não tentar novamente
+        if (!aclJaFalhou)
+        {
+            var sucessoAcl = await TentarConfigurarAclPublicoAsync(bucket, chave);
+
+            if (sucessoAcl)
+                return true;
+        }
+
+        // Tentar com grants específicos
+        var sucessoGrants = await TentarConfigurarGrantsPublicosAsync(bucket, chave);
+
+        if (sucessoGrants)
+            return true;
+
+        // Verificar se o arquivo é acessível (talvez por política de bucket)
+        var acessivel = await VerificarAcessoPublicoAsync(bucket, chave);
+
+        return acessivel;
     }
 
     /// <summary>
@@ -148,7 +240,8 @@ public sealed class S3Service : IS3Service, IDisposable
     /// </summary>
     /// <param name="bucket">Nome do bucket.</param>
     /// <param name="chave">Chave do objeto.</param>
-    private async Task TentarConfigurarAclPublicoAsync(string bucket, string chave)
+    /// <returns>True se conseguiu configurar ACL público.</returns>
+    private async Task<bool> TentarConfigurarAclPublicoAsync(string bucket, string chave)
     {
         try
         {
@@ -159,16 +252,121 @@ public sealed class S3Service : IS3Service, IDisposable
                 CannedACL = S3CannedACL.PublicRead
             };
 
-            await _s3Client.PutACLAsync(aclRequest).ConfigureAwait(false);
+            await _s3Client!.PutACLAsync(aclRequest).ConfigureAwait(false);
+            Console.WriteLine($"✅ ACL público configurado com sucesso para: {chave}");
+
+            return true;
         }
         catch (AmazonS3Exception ex)
         {
-            // Log do erro mas não falha o upload
-            Console.WriteLine
-            (
-                $"Aviso: Não foi possível configurar acesso público para {chave}. " +
-                $"Erro: {ex.Message}. O arquivo foi enviado mas pode não estar publicamente acessível."
-            );
+            Console.WriteLine($"❌ Falha ao configurar ACL público: {ex.ErrorCode} - {ex.Message}");
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Tenta configurar grants públicos específicos para um objeto.
+    /// </summary>
+    /// <param name="bucket">Nome do bucket.</param>
+    /// <param name="chave">Chave do objeto.</param>
+    /// <returns>True se conseguiu configurar grants públicos.</returns>
+    private async Task<bool> TentarConfigurarGrantsPublicosAsync(string bucket, string chave)
+    {
+        try
+        {
+            // Primeiro obter ACL atual
+            var getAclRequest = new GetACLRequest
+            {
+                BucketName = bucket,
+                Key = chave
+            };
+
+            var currentAcl = await _s3Client!.GetACLAsync(getAclRequest).ConfigureAwait(false);
+
+            // Adicionar grant para grupo público
+            var publicGrant = new S3Grant
+            {
+                Grantee = new S3Grantee
+                {
+                    Type = GranteeType.Group,
+                    URI = "http://acs.amazonaws.com/groups/global/AllUsers"
+                },
+                Permission = S3Permission.READ
+            };
+
+            // Verificar se o grant já existe
+            var grantExists = currentAcl.Grants.Any(g =>
+                g.Grantee?.Type == GranteeType.Group &&
+                g.Grantee.URI == "http://acs.amazonaws.com/groups/global/AllUsers" &&
+                g.Permission == S3Permission.READ);
+
+            if (!grantExists)
+            {
+                currentAcl.Grants.Add(publicGrant);
+
+                var putAclRequest = new PutACLRequest
+                {
+                    BucketName = bucket,
+                    Key = chave,
+                    AccessControlList = currentAcl
+                };
+
+                await _s3Client.PutACLAsync(putAclRequest).ConfigureAwait(false);
+                Console.WriteLine($"✅ Grant público configurado com sucesso para: {chave}");
+
+                return true;
+            }
+            else
+            {
+                Console.WriteLine($"ℹ️ Grant público já existe para: {chave}");
+
+                return true;
+            }
+        }
+        catch (AmazonS3Exception ex)
+        {
+            Console.WriteLine($"❌ Falha ao configurar grants públicos: {ex.ErrorCode} - {ex.Message}");
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Verifica se o arquivo está acessível publicamente.
+    /// </summary>
+    /// <param name="bucket">Nome do bucket.</param>
+    /// <param name="chave">Chave do objeto.</param>
+    /// <returns>True se o arquivo está acessível publicamente.</returns>
+    private async Task<bool> VerificarAcessoPublicoAsync(string bucket, string chave)
+    {
+        try
+        {
+            var url = $"https://{bucket}.s3.amazonaws.com/{chave}";
+
+            using var httpClient = new HttpClient();
+            httpClient.Timeout = TimeSpan.FromSeconds(10);
+
+            var response = await httpClient.HeadAsync(url).ConfigureAwait(false);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"✅ Arquivo publicamente acessível: {url}");
+
+                return true;
+            }
+            else
+            {
+                Console.WriteLine($"❌ Arquivo não está publicamente acessível: {url} (Status: {response.StatusCode})");
+
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Erro ao verificar acesso público para {chave}: {ex.Message}");
+
+            return false;
         }
     }
 
