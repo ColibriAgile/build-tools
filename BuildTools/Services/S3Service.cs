@@ -171,6 +171,12 @@ public sealed class S3Service : IS3Service, IDisposable
     /// <param name="bucket">Nome do bucket.</param>
     private async Task VerificarConfiguracoesBucketAsync(string bucket)
     {
+        if (_s3Client == null)
+        {
+            Console.WriteLine("ℹ️ Cliente S3 não configurado, pulando verificação de configurações do bucket");
+            return;
+        }
+
         try
         {
             var request = new GetPublicAccessBlockRequest
@@ -178,7 +184,14 @@ public sealed class S3Service : IS3Service, IDisposable
                 BucketName = bucket
             };
 
-            var response = await _s3Client!.GetPublicAccessBlockAsync(request).ConfigureAwait(false);
+            var response = await _s3Client.GetPublicAccessBlockAsync(request).ConfigureAwait(false);
+            
+            if (response?.PublicAccessBlockConfiguration == null)
+            {
+                Console.WriteLine("ℹ️ Configurações de acesso público não disponíveis para o bucket");
+                return;
+            }
+            
             var config = response.PublicAccessBlockConfiguration;
 
             if (config.BlockPublicAcls == true || config.IgnorePublicAcls == true ||
