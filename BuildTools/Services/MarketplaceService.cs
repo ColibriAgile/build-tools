@@ -46,9 +46,7 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
 
             if (!response.IsSuccessStatusCode)
             {
-                console.MarkupLineInterpolated($"[red][[ERROR]] Erro ao notificar market: {(int)response.StatusCode} - {response.ReasonPhrase}[/]");
-                var responseContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                console.MarkupLineInterpolated($"[red]{responseContent}[/]");
+                console.MarkupLineInterpolated($"[red][[ERROR]]Erro ao notificar market: {(int)response.StatusCode} - {response.ReasonPhrase}[/]");
 
                 return false;
             }
