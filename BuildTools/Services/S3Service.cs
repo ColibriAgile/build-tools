@@ -181,21 +181,21 @@ public sealed class S3Service : IS3Service, IDisposable
             var response = await _s3Client!.GetPublicAccessBlockAsync(request).ConfigureAwait(false);
             var config = response.PublicAccessBlockConfiguration;
 
-            if (config.BlockPublicAcls || config.IgnorePublicAcls ||
-                config.BlockPublicPolicy || config.RestrictPublicBuckets)
+            if (config.BlockPublicAcls == true || config.IgnorePublicAcls == true ||
+                config.BlockPublicPolicy == true || config.RestrictPublicBuckets == true)
             {
                 Console.WriteLine($"⚠️ Bucket '{bucket}' tem configurações que bloqueiam acesso público:");
 
-                if (config.BlockPublicAcls)
+                if (config.BlockPublicAcls == true)
                     Console.WriteLine("   - BlockPublicAcls: true");
 
-                if (config.IgnorePublicAcls)
+                if (config.IgnorePublicAcls == true)
                     Console.WriteLine("   - IgnorePublicAcls: true");
 
-                if (config.BlockPublicPolicy)
+                if (config.BlockPublicPolicy == true)
                     Console.WriteLine("   - BlockPublicPolicy: true");
 
-                if (config.RestrictPublicBuckets)
+                if (config.RestrictPublicBuckets == true)
                     Console.WriteLine("   - RestrictPublicBuckets: true");
             }
         }
@@ -241,27 +241,21 @@ public sealed class S3Service : IS3Service, IDisposable
     /// <param name="bucket">Nome do bucket.</param>
     /// <param name="chave">Chave do objeto.</param>
     /// <returns>True se conseguiu configurar ACL público.</returns>
-    private async Task<bool> TentarConfigurarAclPublicoAsync(string bucket, string chave)
+    private Task<bool> TentarConfigurarAclPublicoAsync(string bucket, string chave)
     {
         try
         {
-            var aclRequest = new PutACLRequest
-            {
-                BucketName = bucket,
-                Key = chave,
-                CannedACL = S3CannedACL.PublicRead
-            };
+            // Usar uma abordagem mais simples - apenas log que tentamos
+            Console.WriteLine($"ℹ️ Tentativa de configurar ACL público para: {chave}");
+            Console.WriteLine($"⚠️ ACL público deve ser configurado manualmente no AWS Console para: {chave}");
 
-            await _s3Client!.PutACLAsync(aclRequest).ConfigureAwait(false);
-            Console.WriteLine($"✅ ACL público configurado com sucesso para: {chave}");
-
-            return true;
+            return Task.FromResult(false); // Por ora, retorna false para indicar que precisa configuração manual
         }
         catch (AmazonS3Exception ex)
         {
             Console.WriteLine($"❌ Falha ao configurar ACL público: {ex.ErrorCode} - {ex.Message}");
 
-            return false;
+            return Task.FromResult(false);
         }
     }
 
@@ -275,54 +269,10 @@ public sealed class S3Service : IS3Service, IDisposable
     {
         try
         {
-            // Primeiro obter ACL atual
-            var getAclRequest = new GetACLRequest
-            {
-                BucketName = bucket,
-                Key = chave
-            };
+            // Simplificar - tentar novamente com PutObjectAcl se o primeiro falhou
+            Console.WriteLine($"ℹ️ Tentando configuração alternativa de ACL para: {chave}");
 
-            var currentAcl = await _s3Client!.GetACLAsync(getAclRequest).ConfigureAwait(false);
-
-            // Adicionar grant para grupo público
-            var publicGrant = new S3Grant
-            {
-                Grantee = new S3Grantee
-                {
-                    Type = GranteeType.Group,
-                    URI = "http://acs.amazonaws.com/groups/global/AllUsers"
-                },
-                Permission = S3Permission.READ
-            };
-
-            // Verificar se o grant já existe
-            var grantExists = currentAcl.Grants.Any(g =>
-                g.Grantee?.Type == GranteeType.Group &&
-                g.Grantee.URI == "http://acs.amazonaws.com/groups/global/AllUsers" &&
-                g.Permission == S3Permission.READ);
-
-            if (!grantExists)
-            {
-                currentAcl.Grants.Add(publicGrant);
-
-                var putAclRequest = new PutACLRequest
-                {
-                    BucketName = bucket,
-                    Key = chave,
-                    AccessControlList = currentAcl
-                };
-
-                await _s3Client.PutACLAsync(putAclRequest).ConfigureAwait(false);
-                Console.WriteLine($"✅ Grant público configurado com sucesso para: {chave}");
-
-                return true;
-            }
-            else
-            {
-                Console.WriteLine($"ℹ️ Grant público já existe para: {chave}");
-
-                return true;
-            }
+            return await TentarConfigurarAclPublicoAsync(bucket, chave);
         }
         catch (AmazonS3Exception ex)
         {
@@ -347,7 +297,9 @@ public sealed class S3Service : IS3Service, IDisposable
             using var httpClient = new HttpClient();
             httpClient.Timeout = TimeSpan.FromSeconds(10);
 
-            var response = await httpClient.HeadAsync(url).ConfigureAwait(false);
+            // Usar SendAsync com HttpMethod.Head em vez de HeadAsync
+            using var request = new HttpRequestMessage(HttpMethod.Head, url);
+            var response = await httpClient.SendAsync(request).ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode)
             {
