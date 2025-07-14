@@ -7,6 +7,7 @@ using Amazon.S3.Model;
 using BuildTools.Models;
 using BuildTools.Services;
 using NSubstitute.ExceptionExtensions;
+using Spectre.Console;
 
 namespace BuildTools.Testes.Services;
 
@@ -27,6 +28,7 @@ public sealed class S3ServiceTestes : IDisposable
     private const string URL_S3_ESPERADA = "https://test-bucket.s3.amazonaws.com/packages/test-package.cmpkg";
     private const string VERSAO_PACOTE = "1.0.0";
     private readonly IAmazonS3 _mockS3Client = Substitute.For<IAmazonS3>();
+    private readonly IAnsiConsole _mockConsole = Substitute.For<IAnsiConsole>();
 
     private readonly S3Service _s3Service;
 
@@ -34,7 +36,7 @@ public sealed class S3ServiceTestes : IDisposable
     {
         // Cria um factory que retorna o mock
         var s3ClientFactory = new Func<string, string, string, IAmazonS3>((_, _, _) => _mockS3Client);
-        _s3Service = new S3Service(s3ClientFactory);
+        _s3Service = new S3Service(_mockConsole, s3ClientFactory);
     }
 
     [Fact]
@@ -73,7 +75,8 @@ public sealed class S3ServiceTestes : IDisposable
     public async Task ArquivoExisteAsync_ClienteNaoConfigurado_DeveLancarInvalidOperationException()
     {
         // Arrange
-        var s3ServiceSemCliente = new S3Service();
+        var mockConsole = Substitute.For<IAnsiConsole>();
+        var s3ServiceSemCliente = new S3Service(mockConsole);
 
         // Act & Assert
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => s3ServiceSemCliente.ArquivoExisteAsync(BUCKET_NAME, CHAVE_ARQUIVO));
@@ -193,7 +196,8 @@ public sealed class S3ServiceTestes : IDisposable
     public async Task FazerUploadAsync_ClienteNaoConfigurado_DeveLancarInvalidOperationException()
     {
         // Arrange
-        var s3ServiceSemCliente = new S3Service();
+        var mockConsole = Substitute.For<IAnsiConsole>();
+        var s3ServiceSemCliente = new S3Service(mockConsole);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false);
 
         // Act & Assert
