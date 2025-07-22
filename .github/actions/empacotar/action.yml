@@ -56,8 +56,7 @@ runs:
             "--saida", "${{ inputs.pasta-destino }}",
             "--versao", "${{ inputs.versao }}",
             "--develop", "${{ inputs.develop }}",
-            "--resumo", "console",
-            "--sem-cor"
+            "--resumo", "console"
           )
           
           # Adiciona parâmetro scripts se fornecido
