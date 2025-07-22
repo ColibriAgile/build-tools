@@ -313,7 +313,17 @@ public sealed class S3Service : IS3Service, IDisposable
         var jsonBytes = Encoding.UTF8.GetBytes(json);
         var base64Json = Convert.ToBase64String(jsonBytes);
 
-        metadata["info"] = base64Json;
+        // Limite de 2KB para metadados S3
+        const int LIMITE_INFO = 2048;
+        if (base64Json.Length <= LIMITE_INFO)
+        {
+            metadata["info"] = base64Json;
+        }
+        else
+        {
+            // Adiciona log de erro se exceder limite
+            Console.WriteLine($"[WARN] Metadado 'info' excede o limite de {LIMITE_INFO} bytes e será omitido.");
+        }
         metadata["nome"] = manifesto.Nome;
         metadata["versao"] = manifesto.Versao;
 
