@@ -23,12 +23,17 @@ file static class Program
             EnableDefaultExceptionHandler = true
         };
 
-        await config.Parse(args).InvokeAsync().ConfigureAwait(false);
+        var exitCode = await config
+            .Parse(args)
+            .InvokeAsync()
+            .ConfigureAwait(false);
 
         if (Debugger.IsAttached)
         {
             Console.WriteLine("Digite qualquer tecla para sair...");
             Console.Read();
         }
+
+        Environment.Exit(exitCode);
     }
 }

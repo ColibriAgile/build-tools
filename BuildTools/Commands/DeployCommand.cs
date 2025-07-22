@@ -130,7 +130,7 @@ public sealed class DeployCommand : Command
     /// <param name="silencioso">Indica se a saída deve ser silenciosa.</param>
     /// <param name="semCor">Indica se a saída deve ser sem cor.</param>
     /// <param name="resumo">Indica se deve exibir um resumo ao final.</param>
-    private async Task HandleAsync
+    public async Task<int> HandleAsync
     (
         string pasta,
         string ambiente,
@@ -178,27 +178,27 @@ public sealed class DeployCommand : Command
             if (resultado.ArquivosFalharam.Count == 0)
             {
                 if (!silencioso)
+                {
                     _console.MarkupLineInterpolated($"[green][[SUCCESS]] Deploy concluído em {tempoExecucao:N1}s![/]");
+                    _console.MarkupLineInterpolated($"[green] Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
+                    ExibirResumo(resultado, resumo);
+                }
+                return 0;
             }
             else
             {
                 if (!silencioso)
                 {
                     _console.MarkupLineInterpolated($"[red][[ERROR]] Deploy falhou para {resultado.ArquivosFalharam.Count} arquivo(s).[/]");
-                    _console.MarkupLine("[yellow][[WARN]] Alguns arquivos falharam no deploy. Verifique o resumo para detalhes.[/]");
+                    _console.MarkupLineInterpolated($"[green] Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
+                    ExibirResumo(resultado, resumo);
                 }
-                Environment.Exit(1);
+                return 1;
             }
-
-            if (!silencioso)
-                _console.MarkupLineInterpolated($"[green]Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
-
-            ExibirResumo(resultado, resumo);
         }
         catch (Exception ex)
         {
             _console.MarkupLineInterpolated($"[red][[ERROR]] {ex.Message}[/]");
-
             throw;
         }
     }
