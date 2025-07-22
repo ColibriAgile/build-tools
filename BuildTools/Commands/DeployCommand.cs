@@ -190,6 +190,7 @@ public sealed class DeployCommand : Command
                 if (!silencioso)
                 {
                     _console.MarkupLineInterpolated($"[red][[ERROR]] Deploy falhou para {resultado.ArquivosFalharam.Count} arquivo(s).[/]");
+                    _console.MarkupLine("[yellow][[WARN]] Alguns arquivos falharam no deploy. Verifique o resumo para detalhes.[/]");
                     _console.MarkupLineInterpolated($"[green] Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
                     ExibirResumo(resultado, resumo);
                 }
