@@ -172,24 +172,26 @@ public sealed class DeployCommand : Command
 
             sw.Stop();
 
-            if (!silencioso)
-            {
-                var totalArquivos = resultado.ArquivosEnviados.Count + resultado.ArquivosIgnorados.Count + resultado.ArquivosFalharam.Count;
-                var tempoExecucao = sw.Elapsed.TotalSeconds;
+            var totalArquivos = resultado.ArquivosEnviados.Count + resultado.ArquivosIgnorados.Count + resultado.ArquivosFalharam.Count;
+            var tempoExecucao = sw.Elapsed.TotalSeconds;
 
-                if (resultado.ArquivosFalharam.Count == 0)
-                {
+            if (resultado.ArquivosFalharam.Count == 0)
+            {
+                if (!silencioso)
                     _console.MarkupLineInterpolated($"[green][[SUCCESS]] Deploy concluído em {tempoExecucao:N1}s![/]");
-                }
-                else
+            }
+            else
+            {
+                if (!silencioso)
                 {
                     _console.MarkupLineInterpolated($"[red][[ERROR]] Deploy falhou para {resultado.ArquivosFalharam.Count} arquivo(s).[/]");
                     _console.MarkupLine("[yellow][[WARN]] Alguns arquivos falharam no deploy. Verifique o resumo para detalhes.[/]");
-                    Environment.Exit(1);
                 }
-
-                _console.MarkupLineInterpolated($"[green]Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
+                Environment.Exit(1);
             }
+
+            if (!silencioso)
+                _console.MarkupLineInterpolated($"[green]Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
 
             ExibirResumo(resultado, resumo);
         }
