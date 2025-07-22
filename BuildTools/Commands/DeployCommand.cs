@@ -179,7 +179,7 @@ public sealed class DeployCommand : Command
 
                 if (resultado.ArquivosFalharam.Count == 0)
                 {
-                    _console.MarkupLineInterpolated($"[green][[SUCCESS]] Deploy concluddo em {tempoExecucao:N1}s![/]");
+                    _console.MarkupLineInterpolated($"[green][[SUCCESS]] Deploy concluído em {tempoExecucao:N1}s![/]");
                 }
                 else
                 {
