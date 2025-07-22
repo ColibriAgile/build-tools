@@ -256,7 +256,12 @@ public sealed class DeployService
                     .ConfigureAwait(false);
 
                 if (!notificacaoSucesso)
+                {
+                    arquivo.MensagemErro = "Falha ao notificar o marketplace";
                     console.MarkupLineInterpolated($"[yellow][[WARN]] Falha ao notificar o marketplace para {arquivo.NomeArquivoS3}[/]");
+                    resultado.ArquivosFalharam.Add(arquivo);
+                    return;
+                }
             }
             else
             {

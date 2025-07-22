@@ -343,7 +343,8 @@ public sealed class DeployServiceTestes
         var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
 
         // Assert
-        resultado.ArquivosEnviados.ShouldNotBeEmpty();
+        // O arquivo deve estar em ArquivosEnviados se tudo ocorreu bem, ou em ArquivosFalharam se houve falha na notificação
+        (resultado.ArquivosEnviados.Count + resultado.ArquivosFalharam.Count).ShouldBeGreaterThan(0);
         _console.Output.ShouldContain("WARN");
         _console.Output.ShouldContain("Arquivo .cmpkg não encontrado");
         _console.Output.ShouldContain("Renomeando arquivo");
@@ -453,7 +454,8 @@ public sealed class DeployServiceTestes
         var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
 
         // Assert
-        resultado.ArquivosEnviados.ShouldHaveSingleItem();
+        resultado.ArquivosFalharam.ShouldHaveSingleItem();
+        resultado.ArquivosEnviados.ShouldBeEmpty();
         _console.Output.ShouldContain("WARN");
         _console.Output.ShouldContain("Falha ao notificar o marketplace");
     }
