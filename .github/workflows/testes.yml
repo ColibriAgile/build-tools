@@ -9,11 +9,6 @@ on:
     paths-ignore:
       - '.github/**'    # ignora qualquer alteração em .github e subpastas
   
-  pull_request:
-    branches: [ master ]
-    paths-ignore:
-      - '.github/**'    # ignora qualquer alteração em .github e subpastas
-
 jobs:
   test:
     runs-on: windows-latest
