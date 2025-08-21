@@ -152,9 +152,9 @@ O comando `notificar-market` permite notificar o marketplace sobre um pacote esp
 
 ### URLs Padrão por Ambiente
 
-- **desenvolvimento**: `https://qa-marketplace.ncrcolibri.com.br`
-- **stage**: `https://qa-marketplace.ncrcolibri.com.br`
-- **producao**: `https://marketplace.ncrcolibri.com.br`
+- **desenvolvimento**: `https://qa-marketplace.colibricloud.com`
+- **stage**: `https://qa-marketplace.colibricloud.com`
+- **producao**: `https://marketplace.colibricloud.com`
 
 ### Exemplos de Notificação
 

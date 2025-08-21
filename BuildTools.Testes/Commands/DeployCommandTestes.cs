@@ -55,6 +55,7 @@ public sealed class DeployCommandTestes
         (
             Arg.Any<string>(),
             Arg.Any<string>(),
+            Arg.Any<string>(),
             Arg.Any<string?>(),
             Arg.Any<bool>(),
             Arg.Any<bool>(),
@@ -77,6 +78,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 "desenvolvimento",
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -101,6 +103,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 "desenvolvimento",
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -126,6 +129,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 ambiente,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -154,6 +158,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 ambiente,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -177,6 +182,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -220,6 +226,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -251,6 +258,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -274,6 +282,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -314,6 +323,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -353,6 +363,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 true,
@@ -382,6 +393,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 true,
@@ -406,6 +418,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 MARKETPLACE_URL,
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -435,6 +448,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 MARKETPLACE_URL,
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -458,6 +472,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -497,6 +512,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -536,6 +552,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -575,6 +592,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<bool>(),
@@ -615,6 +633,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 true,
                 Arg.Any<bool>(),
@@ -645,6 +664,7 @@ public sealed class DeployCommandTestes
             (
                 PASTA,
                 AMBIENTE,
+                Arg.Any<string>(),
                 Arg.Any<string?>(),
                 true,
                 Arg.Any<bool>(),

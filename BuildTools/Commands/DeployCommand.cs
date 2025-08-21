@@ -17,6 +17,11 @@ public sealed class DeployCommand : Command
 
     private readonly IAnsiConsole _console;
 
+    private readonly Option<string> _bucketNameArgument = new("--bucket", "-bk")
+    {
+        Description = "Nome do bucket S3 para upload (opcional, usa padrão do ambiente)"
+    };
+
     private readonly Argument<string> _pastaArgument = new("pasta")
     {
         Description = "Pasta contendo os arquivos manifesto.dat e .cmpkg"
@@ -94,6 +99,7 @@ public sealed class DeployCommand : Command
         Add(_awsAccessKeyOption);
         Add(_awsSecretKeyOption);
         Add(_awsRegionOption);
+        Add(_bucketNameArgument);
 
         SetAction
         (
@@ -110,8 +116,9 @@ public sealed class DeployCommand : Command
                 var silencioso = parseResult.GetValue(silenciosoOption);
                 var semCor = parseResult.GetValue(semCorOption);
                 var resumo = parseResult.GetValue(resumoOption);
+                var bucketName = parseResult.GetValue(_bucketNameArgument) ?? "ncr-colibri"; //TODO: remover isso aqui assim que trocar o nome do bucket padrão
 
-                return HandleAsync(pasta, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo);
+                return HandleAsync(pasta, bucketName, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo);
             }
         );
     }
@@ -120,6 +127,7 @@ public sealed class DeployCommand : Command
     /// Manipula a execução do comando de deploy.
     /// </summary>
     /// <param name="pasta">Pasta contendo os arquivos para deploy.</param>
+    /// <param name="bucketName">Nome do bucket no s3.</param>
     /// <param name="ambiente">Ambiente de deploy.</param>
     /// <param name="marketplaceUrl">URL do marketplace.</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
@@ -133,6 +141,7 @@ public sealed class DeployCommand : Command
     public async Task<int> HandleAsync
     (
         string pasta,
+        string bucketName,
         string ambiente,
         string? marketplaceUrl,
         bool simulado,
@@ -162,6 +171,7 @@ public sealed class DeployCommand : Command
             (
                 pasta,
                 ambiente,
+                bucketName,
                 marketplaceUrl,
                 simulado,
                 forcar,

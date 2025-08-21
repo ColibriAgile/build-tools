@@ -14,20 +14,20 @@ file static class Program
     private static async Task Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        
+
         var rootCommand = new ServiceCollection()
             .ConfigureServices()
             .BuildServiceProvider()
             .ConfigureCommands();
 
-        CommandLineConfiguration config = new(rootCommand)
+        InvocationConfiguration config = new()
         {
             EnableDefaultExceptionHandler = true
         };
 
-        var exitCode = await config
+        var exitCode = await rootCommand
             .Parse(args)
-            .InvokeAsync()
+            .InvokeAsync(config)
             .ConfigureAwait(false);
 
         if (Debugger.IsAttached)

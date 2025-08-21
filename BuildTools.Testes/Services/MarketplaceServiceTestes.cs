@@ -313,9 +313,9 @@ public sealed class MarketplaceServiceTestes : IDisposable
     }
 
     [Theory]
-    [InlineData("desenvolvimento", null, "https://qa-marketplace.ncrcolibri.com.br")]
-    [InlineData("stage", null, "https://qa-marketplace.ncrcolibri.com.br")]
-    [InlineData("producao", null, "https://marketplace.ncrcolibri.com.br")]
+    [InlineData("desenvolvimento", null, "https://qa-marketplace.colibricloud.com")]
+    [InlineData("stage", null, "https://qa-marketplace.colibricloud.com")]
+    [InlineData("producao", null, "https://marketplace.colibricloud.com")]
     public void ObterUrlMarketplace_AmbienteSemUrlCustomizada_DeveRetornarUrlPadrao(string ambiente, string? urlCustomizada, string urlEsperada)
     {
         // Act

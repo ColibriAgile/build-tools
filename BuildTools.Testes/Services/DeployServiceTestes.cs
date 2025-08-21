@@ -23,8 +23,8 @@ public sealed class DeployServiceTestes
     private const string AWS_ACCESS_KEY = "test-access-key";
     private const string AWS_SECRET_KEY = "test-secret-key";
     private const string AWS_REGION = "us-east-1";
+    private const string BUCKET_NAME = "colibri-bucket";
     private const string URL_MARKETPLACE_CUSTOM = "https://custom-marketplace.com";
-    private const string BUCKET_NAME = "ncr-colibri";
 
     private readonly IFileSystem _fileSystem = Substitute.For<IFileSystem>();
     private readonly IS3Service _s3Service = Substitute.For<IS3Service>();
@@ -59,7 +59,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_REGION", AWS_REGION);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         resultado.ShouldNotBeNull();
@@ -80,7 +80,7 @@ public sealed class DeployServiceTestes
         // Act & Assert
         var exception = await Should.ThrowAsync<ArgumentException>
         (
-            () => _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_INVALIDO)
+            () => _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_INVALIDO, BUCKET_NAME)
         );
 
         exception.Message.ShouldContain($"Ambiente '{AMBIENTE_INVALIDO}' inválido");
@@ -103,7 +103,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act & Assert
-        await Should.NotThrowAsync(() => _deployService.ExecutarDeployAsync(PASTA_TESTES, ambiente, simulado: true));
+        await Should.NotThrowAsync(() => _deployService.ExecutarDeployAsync(PASTA_TESTES, ambiente, BUCKET_NAME, simulado: true));
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class DeployServiceTestes
         // Act & Assert
         var exception = await Should.ThrowAsync<InvalidOperationException>
         (
-            () => _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO)
+            () => _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME)
         );
 
         exception.Message.ShouldContain("AWS Access Key não informada");
@@ -140,6 +140,7 @@ public sealed class DeployServiceTestes
         (
             PASTA_TESTES,
             AMBIENTE_DESENVOLVIMENTO,
+            BUCKET_NAME,
             simulado: true,
             awsAccessKey: AWS_ACCESS_KEY,
             awsSecretKey: AWS_SECRET_KEY,
@@ -165,7 +166,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, simulado: true);
+        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, simulado: true);
 
         // Assert
         _s3Service.DidNotReceive().ConfigurarCredenciais(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
@@ -190,6 +191,7 @@ public sealed class DeployServiceTestes
         (
             PASTA_TESTES,
             AMBIENTE_DESENVOLVIMENTO,
+            BUCKET_NAME,
             URL_MARKETPLACE_CUSTOM,
             simulado: true
         );
@@ -220,6 +222,7 @@ public sealed class DeployServiceTestes
             (
                 PASTA_TESTES,
                 AMBIENTE_DESENVOLVIMENTO,
+                BUCKET_NAME,
                 simulado: true
             );
 
@@ -233,9 +236,9 @@ public sealed class DeployServiceTestes
     }
 
     [Theory]
-    [InlineData(AMBIENTE_STAGE, "https://qa-marketplace.ncrcolibri.com.br")]
-    [InlineData(AMBIENTE_PRODUCAO, "https://marketplace.ncrcolibri.com.br")]
-    [InlineData(AMBIENTE_DESENVOLVIMENTO, "https://qa-marketplace.ncrcolibri.com.br")]
+    [InlineData(AMBIENTE_STAGE, "https://qa-marketplace.colibricloud.com")]
+    [InlineData(AMBIENTE_PRODUCAO, "https://marketplace.colibricloud.com")]
+    [InlineData(AMBIENTE_DESENVOLVIMENTO, "https://qa-marketplace.colibricloud.com")]
     public async Task ExecutarDeployAsync_AmbientesEspecificos_DeveUsarUrlCorreta(string ambiente, string urlEsperada)
     {
         // Arrange
@@ -251,7 +254,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("TEST", null);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, ambiente, simulado: true);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, ambiente, BUCKET_NAME, simulado: true);
 
         // Assert
         resultado.UrlMarketplace.ShouldBe(urlEsperada);
@@ -269,7 +272,7 @@ public sealed class DeployServiceTestes
         // Act & Assert
         var exception = await Should.ThrowAsync<DirectoryNotFoundException>
         (
-            () => _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO)
+            () => _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME)
         );
 
         exception.Message.ShouldContain($"Pasta não encontrada: {PASTA_TESTES}");
@@ -286,7 +289,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         resultado.ArquivosEnviados.ShouldBeEmpty();
@@ -313,7 +316,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         resultado.ArquivosEnviados.ShouldBeEmpty();
@@ -340,7 +343,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         // O arquivo deve estar em ArquivosEnviados se tudo ocorreu bem, ou em ArquivosFalharam se houve falha na notificação
@@ -365,7 +368,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, forcar: false);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, forcar: false);
 
         // Assert
         resultado.ArquivosIgnorados.ShouldHaveSingleItem();
@@ -393,7 +396,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, forcar: true);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, forcar: true);
 
         // Assert
         resultado.ArquivosEnviados.ShouldHaveSingleItem();
@@ -418,7 +421,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         resultado.ArquivosFalharam.ShouldHaveSingleItem();
@@ -451,7 +454,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         resultado.ArquivosFalharam.ShouldHaveSingleItem();
@@ -486,7 +489,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         await _s3Service.Received(1).FazerUploadAsync
@@ -515,7 +518,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_PRODUCAO);
+        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_PRODUCAO, BUCKET_NAME);
 
         // Assert
         await _s3Service.Received(1).FazerUploadAsync
@@ -544,7 +547,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_STAGE);
+        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_STAGE, BUCKET_NAME);
 
         // Assert
         await _s3Service.Received(1).FazerUploadAsync
@@ -576,7 +579,7 @@ public sealed class DeployServiceTestes
         try
         {
             // Act
-            await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+            await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
             // Assert
             await _s3Service.Received(1).FazerUploadAsync
@@ -610,7 +613,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_PRODUCAO);
+        await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_PRODUCAO, BUCKET_NAME);
 
         // Assert
         await _s3Service.Received(1).FazerUploadAsync
@@ -639,7 +642,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, simulado: true);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, simulado: true);
 
         // Assert
         resultado.ArquivosEnviados.ShouldHaveSingleItem();
@@ -663,7 +666,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, simulado: true);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, simulado: true);
 
         // Assert
         resultado.ArquivosEnviados.ShouldHaveSingleItem();
@@ -685,7 +688,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME);
 
         // Assert
         resultado.ArquivosEnviados.ShouldBeEmpty();
@@ -705,7 +708,7 @@ public sealed class DeployServiceTestes
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
 
         // Act
-        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, simulado: true);
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, simulado: true);
 
         // Assert
         resultado.TempoExecucao.ShouldBeGreaterThan(TimeSpan.Zero);
