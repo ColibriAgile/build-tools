@@ -12,7 +12,7 @@ jobs:
     steps:
       # Faz o checkout do código-fonte do repositório
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         
       # Configura o ambiente .NET 9.0.x
       - name: Setup .NET

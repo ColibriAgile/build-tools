@@ -24,8 +24,7 @@ public sealed class DeployService
     IMarketplaceService marketplaceService,
     IAnsiConsole console
 ) : IDeployService
-{
-    private const string BUCKET_NAME = "ncr-colibri";
+{    
     private const string PREFIX_PRODUCAO = "packages";
     private const string PREFIX_DESENVOLVIMENTO = "packages-dev";
     private const string PREFIX_STAGE = "packages-stage";
@@ -46,6 +45,7 @@ public sealed class DeployService
     (
         string pasta,
         string ambiente,
+        string bucketName,
         string? urlMarketplace = null,
         bool simulado = false,
         bool forcar = false,
@@ -76,7 +76,7 @@ public sealed class DeployService
 
         foreach (var arquivo in arquivos)
         {
-            await ProcessarArquivoAsync(arquivo, ambiente, urlMarketplaceFinal, simulado, forcar, resultado)
+            await ProcessarArquivoAsync(arquivo, ambiente, bucketName, urlMarketplaceFinal, simulado, forcar, resultado)
                 .ConfigureAwait(false);
         }
 
@@ -224,10 +224,12 @@ public sealed class DeployService
     (
         DeployArquivo arquivo,
         string ambiente,
+        string bucketName,
         string urlMarketplace,
         bool simulado,
         bool forcar,
-        DeployResultado resultado)
+        DeployResultado resultado
+    )
     {
         try
         {
@@ -236,7 +238,7 @@ public sealed class DeployService
 
             if (!simulado && !forcar)
             {
-                var arquivoExiste = await s3Service.ArquivoExisteAsync(BUCKET_NAME, chaveS3).ConfigureAwait(false);
+                var arquivoExiste = await s3Service.ArquivoExisteAsync(bucketName, chaveS3).ConfigureAwait(false);
 
                 if (arquivoExiste)
                 {
@@ -249,7 +251,7 @@ public sealed class DeployService
 
             if (!simulado)
             {
-                arquivo.UrlS3 = await s3Service.FazerUploadAsync(BUCKET_NAME, chaveS3, arquivo.CaminhoArquivo, arquivo.Manifesto!)
+                arquivo.UrlS3 = await s3Service.FazerUploadAsync(bucketName, chaveS3, arquivo.CaminhoArquivo, arquivo.Manifesto!)
                     .ConfigureAwait(false);
 
                 var notificacaoSucesso = await marketplaceService.NotificarPacoteAsync(urlMarketplace, arquivo.Manifesto!)
@@ -265,7 +267,7 @@ public sealed class DeployService
             }
             else
             {
-                arquivo.UrlS3 = $"https://{BUCKET_NAME}.s3.amazonaws.com/{chaveS3}";
+                arquivo.UrlS3 = $"https://{bucketName}.s3.amazonaws.com/{chaveS3}";
             }
 
             resultado.ArquivosEnviados.Add(arquivo);

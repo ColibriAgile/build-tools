@@ -9,18 +9,13 @@ on:
     paths-ignore:
       - '.github/**'    # ignora qualquer alteração em .github e subpastas
   
-  pull_request:
-    branches: [ master ]
-    paths-ignore:
-      - '.github/**'    # ignora qualquer alteração em .github e subpastas
-
 jobs:
   test:
     runs-on: windows-latest
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v4

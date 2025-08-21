@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   limpar-execucoes:
-    uses: ColibriAgile/github-actions/.github/workflows/clean_runs.yml@main
+    uses: ColibriAgile/build-tools/.github/workflows/limpar-historico.yml@master
     with:
       keep_last: ${{ fromJSON(github.event.inputs.keep_last || '5')}}
     secrets: inherit

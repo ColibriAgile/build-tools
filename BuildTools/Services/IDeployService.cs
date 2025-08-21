@@ -12,6 +12,7 @@ public interface IDeployService
     /// </summary>
     /// <param name="pasta">Pasta contendo os arquivos .dat e .cmpkg.</param>
     /// <param name="ambiente">Ambiente de deploy (desenvolvimento, producao, stage).</param>
+    /// <param name="bucketName">Nome do bucket S3 para upload.</param>
     /// <param name="urlMarketplace">URL do marketplace (opcional).</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
     /// <param name="forcar">Força o upload mesmo se o arquivo já existir.</param>
@@ -23,6 +24,7 @@ public interface IDeployService
     (
         string pasta,
         string ambiente,
+        string bucketName,
         string? urlMarketplace = null,
         bool simulado = false,
         bool forcar = false,

@@ -76,9 +76,9 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
 
         return ambiente.ToLowerInvariant() switch
         {
-            "stage" => "https://qa-marketplace.ncrcolibri.com.br",
-            "producao" => "https://marketplace.ncrcolibri.com.br",
-            "desenvolvimento" => "https://qa-marketplace.ncrcolibri.com.br",
+            "stage" => "https://qa-marketplace.colibricloud.com",
+            "producao" => "https://marketplace.colibricloud.com",
+            "desenvolvimento" => "https://qa-marketplace.colibricloud.com",
             var _ => throw new ArgumentException($"Ambiente '{ambiente}' não é válido. Valores permitidos: 'desenvolvimento', 'producao', 'stage'.", nameof(ambiente))
         };
     }

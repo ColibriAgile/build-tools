@@ -26,7 +26,7 @@ public sealed class EmpacotadorServiceTestes
     private const string PASTA_SAIDA = @"C:\saida";
     private const string NOME_PACOTE = "TestePacote";
     private const string VERSAO_PACOTE = "1.0.0";
-    private const string SIGLA_EMPRESA = "NCR";
+    private const string SIGLA_EMPRESA = "COL";
 
     public EmpacotadorServiceTestes()
         => _service = new EmpacotadorService
@@ -317,7 +317,7 @@ public sealed class EmpacotadorServiceTestes
         var resultado = _service.Empacotar(PASTA_TESTE, PASTA_SAIDA);
 
         // Assert
-        const string NOME_ARQUIVO_ESPERADO = "NCR-TestePacote_1_0_0.cmpkg";
+        const string NOME_ARQUIVO_ESPERADO = "COL-TestePacote_1_0_0.cmpkg";
         const string CAMINHO_ESPERADO = $@"{PASTA_SAIDA}\{NOME_ARQUIVO_ESPERADO}";
 
         resultado.CaminhoPacote.ShouldBe(CAMINHO_ESPERADO);
