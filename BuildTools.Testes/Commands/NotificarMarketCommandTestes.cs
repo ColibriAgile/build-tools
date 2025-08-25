@@ -178,7 +178,7 @@ public sealed class NotificarMarketCommandTestes
         var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
 
         // Assert
-        result.ShouldBe(0);
+        result.ShouldBe(1);
         _console.Output.ShouldContain("ERROR");
         _console.Output.ShouldContain("Falha na notificação do marketplace");
     }

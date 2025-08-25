@@ -103,7 +103,7 @@ public sealed class DeployCommand : Command
 
         SetAction
         (
-            parseResult =>
+            async (parseResult, _) =>
             {
                 var pasta = parseResult.GetValue(_pastaArgument)!;
                 var ambiente = parseResult.GetValue(ambienteOption) ?? "desenvolvimento";
@@ -118,7 +118,9 @@ public sealed class DeployCommand : Command
                 var resumo = parseResult.GetValue(resumoOption);
                 var bucketName = parseResult.GetValue(_bucketNameArgument) ?? "ncr-colibri"; //TODO: remover isso aqui assim que trocar o nome do bucket padrão
 
-                return HandleAsync(pasta, bucketName, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo);
+                var retorno = await HandleAsync(pasta, bucketName, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo).ConfigureAwait(false);
+
+                return retorno;
             }
         );
     }
@@ -193,6 +195,7 @@ public sealed class DeployCommand : Command
                     _console.MarkupLineInterpolated($"[green] Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
                     ExibirResumo(resultado, resumo);
                 }
+
                 return 0;
             }
             else
@@ -204,12 +207,14 @@ public sealed class DeployCommand : Command
                     _console.MarkupLineInterpolated($"[green] Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
                     ExibirResumo(resultado, resumo);
                 }
+
                 return 1;
             }
         }
         catch (Exception ex)
         {
             _console.MarkupLineInterpolated($"[red][[ERROR]] {ex.Message}[/]");
+
             throw;
         }
     }
