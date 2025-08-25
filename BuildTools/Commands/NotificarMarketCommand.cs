@@ -55,14 +55,16 @@ public sealed class NotificarMarketCommand : Command
 
         SetAction
         (
-            parserResult =>
+            async (parserResult, _) =>
             {
                 var pasta = parserResult.GetValue(_pastaArgument)!;
                 var ambiente = parserResult.GetValue(ambienteOption)!;
                 var marketplaceUrl = parserResult.GetValue(_marketplaceUrlOption);
                 var silencioso = parserResult.GetValue(silenciosoOption);
                 var semCor = parserResult.GetValue(semCorOption);
-                return HandleAsync(pasta, ambiente, marketplaceUrl, silencioso, semCor);
+                var retorno = await HandleAsync(pasta, ambiente, marketplaceUrl, silencioso, semCor).ConfigureAwait(false);
+
+                return retorno;
             }
         );
     }
@@ -75,7 +77,7 @@ public sealed class NotificarMarketCommand : Command
     /// <param name="marketplaceUrl">URL do marketplace.</param>
     /// <param name="silencioso">Indica se a saída deve ser silenciosa.</param>
     /// <param name="semCor">Indica se a saída deve ser sem cor.</param>
-    private async Task HandleAsync
+    private async Task<int> HandleAsync
     (
         string pasta,
         string ambiente,
@@ -107,12 +109,14 @@ public sealed class NotificarMarketCommand : Command
                     : "[red][[ERROR]] Falha na notificação do marketplace![/]"
                 );
             }
+
+            return sucesso ? 0 : 1;
         }
         catch (Exception ex)
         {
             _console.MarkupLineInterpolated($"[red][[ERROR]] {ex.Message}[/]");
 
-            throw;
+            return 1;
         }
     }
 }

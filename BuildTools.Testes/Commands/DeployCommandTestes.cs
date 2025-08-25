@@ -203,7 +203,9 @@ public sealed class DeployCommandTestes
         ).InvokeAsync();
 
         // Assert
-        result.ShouldBe(0);
+        result.ShouldBe(1);
+        _console.Output.ShouldContain("ERROR");
+        _console.Output.ShouldContain("Deploy falhou");
         _console.Output.ShouldContain("WARN");
         _console.Output.ShouldContain("Alguns arquivos falharam");
         _console.Output.ShouldContain("Falhas: 1");
