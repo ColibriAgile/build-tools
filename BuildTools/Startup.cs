@@ -24,14 +24,16 @@ public static class Startup
         var console = AnsiConsole.Console;
         services.AddSingleton(console);
         services.AddSingleton<IFileSystem, FileSystem>();
-        services.AddSingleton<IEmpacotadorService, EmpacotadorService>();
-        services.AddSingleton<EmpacotarCommand>();
-        services.AddSingleton<EmpacotarScriptsCommand>();
-        services.AddSingleton<IEmpacotadorScriptsService, EmpacotadorScriptsService>();
+        
+        // Registrar serviços dependentes antes do EmpacotadorService para que a DI consiga resolver o construtor
         services.AddSingleton<IZipService, ZipService>();
         services.AddSingleton<IManifestoService, ManifestoService>();
         services.AddSingleton<IManifestoGeradorService, ManifestoGeradorService>();
         services.AddSingleton<IArquivoService, ArquivoService>();
+        services.AddSingleton<IEmpacotadorScriptsService, EmpacotadorScriptsService>();
+        services.AddSingleton<IEmpacotadorService, EmpacotadorService>();
+        services.AddSingleton<EmpacotarCommand>();
+        services.AddSingleton<EmpacotarScriptsCommand>();
 
         // Serviços de Deploy
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
