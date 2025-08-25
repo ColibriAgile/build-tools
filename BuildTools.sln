@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.2.0
@@ -24,6 +24,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "GitHub", "GitHub", "{4B7734
 		.github\workflows\empacotar-scripts.yml = .github\workflows\empacotar-scripts.yml
 		.github\workflows\empacotar.yml = .github\workflows\empacotar.yml
 		.github\workflows\testes.yml = .github\workflows\testes.yml
+		.github\workflows\limpar.yml = .github\workflows\limpar.yml
+		.github\workflows\limpar-historico.yml = .github\workflows\limpar-historico.yml
+		.github\workflows\notificar-crucible.yml = .github\workflows\notificar-crucible.yml
+		.github\workflows\notificar-slack.yml = .github\workflows\notificar-slack.yml
+		.github\workflows\crucible.yml = .github\workflows\crucible.yml
 	EndProjectSection
 EndProject
 Global
