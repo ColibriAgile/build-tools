@@ -1,11 +1,10 @@
 using BuildTools.Constants;
+using BuildTools.Extensions;
 using BuildTools.Models;
 using Spectre.Console;
+using System.IO.Abstractions;
 
 namespace BuildTools.Services;
-
-using System.IO.Abstractions;
-using BuildTools.Extensions;
 
 /// <inheritdoc cref="IEmpacotadorService"/>
 public sealed class EmpacotadorService
@@ -15,7 +14,8 @@ public sealed class EmpacotadorService
     IManifestoGeradorService manifestoGeradorService,
     IArquivoService arquivoService,
     IAnsiConsole console,
-    IFileSystem fileSystem
+    IFileSystem fileSystem,
+    IEmpacotadorScriptsService empacotadorScriptsService
 ) : IEmpacotadorService
 {
     /// <inheritdoc />
@@ -29,6 +29,10 @@ public sealed class EmpacotadorService
         string? pastaScripts = null
     )
     {
+        // Validação antecipada da pasta de scripts (antes de qualquer outra operação) para manter mensagem esperada pelos testes
+        if (!string.IsNullOrWhiteSpace(pastaScripts) && !fileSystem.Directory.Exists(pastaScripts))
+            throw new DirectoryNotFoundException($"A pasta de scripts não foi encontrada: {pastaScripts}");
+
         var manifestoOriginal = manifestoService.LerManifesto(pasta);
 
         if (!string.IsNullOrWhiteSpace(versao))
@@ -39,7 +43,14 @@ public sealed class EmpacotadorService
 
         // Processa scripts se a pasta foi especificada
         if (!string.IsNullOrWhiteSpace(pastaScripts))
+        {
+            // Se precisamos gerar zips (não existem ainda) fazemos isso primeiro.
+            if (DeveGerarZipsScripts(pastaScripts))
+                GerarZipsScripts(pastaScripts);
+
+            // Em ambos os casos (gerados agora ou já existentes) processamos os zips para adicionar ao manifesto.
             ProcessarScripts(pastaScripts, manifestoOriginal, pasta);
+        }
 
         // Gera o manifesto expandido e salva
         var manifestoExpandido = manifestoGeradorService.GerarManifestoExpandido(pasta, manifestoOriginal);
@@ -133,5 +144,39 @@ public sealed class EmpacotadorService
                 Destino = EmpacotadorConstantes.DESTINO_SCRIPTS
             });
         }
+    }
+
+    /// <summary>
+    /// Determina se é necessário gerar zips de scripts a partir de arquivos fonte (.sql / .migration / config.json) na pasta informada.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta de scripts fornecida pelo usuário.</param>
+    /// <returns>True se deve gerar zips; caso contrário, false.</returns>
+    private bool DeveGerarZipsScripts(string pastaScripts)
+    {
+        var zipsExistem = fileSystem.Directory.GetFiles(pastaScripts, EmpacotadorConstantes.PATTERN_SCRIPTS).Any();
+
+        if (zipsExistem)
+            return false;
+
+        var possuiSql = fileSystem.Directory.EnumerateFiles(pastaScripts, "*.sql", SearchOption.AllDirectories).Any();
+        var possuiMigration = fileSystem.Directory.EnumerateFiles(pastaScripts, "*.migration", SearchOption.AllDirectories).Any();
+        var possuiConfig = fileSystem.File.Exists(Path.Combine(pastaScripts, "config.json"));
+
+        return possuiSql || possuiMigration || possuiConfig;
+    }
+
+    /// <summary>
+    /// Gera os zips de scripts (silenciosamente e com padronização de nomes) e adiciona-os ao manifesto, copiando para a pasta de origem quando necessário.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta contendo os scripts fonte.</param>
+    /// <param name="pastaDestino">Pasta de origem do pacote (.cmpkg) onde os zips finais devem residir.</param>
+    /// <param name="manifesto">Manifesto sendo construído.</param>
+    /// Gera os zips de scripts (silenciosamente e com padronização de nomes) na própria pasta de scripts.
+    /// Responsável apenas por delegar ao serviço especializado; inclusão posterior em manifesto ocorre em ProcessarScripts.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta contendo os scripts fonte.</param>
+    private void GerarZipsScripts(string pastaScripts)
+    {
+        empacotadorScriptsService.Empacotar(pastaScripts, pastaScripts, padronizarNomes: true, silencioso: true);
     }
 }
