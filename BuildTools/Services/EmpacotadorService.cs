@@ -44,53 +44,12 @@ public sealed class EmpacotadorService
         // Processa scripts se a pasta foi especificada
         if (!string.IsNullOrWhiteSpace(pastaScripts))
         {
-            // Se não houver zips de scripts na pasta, mas houver arquivos de script, gera os zips antes
-            var zipsExistem = fileSystem.Directory.GetFiles(pastaScripts, EmpacotadorConstantes.PATTERN_SCRIPTS).Any();
-            var handledByGenerator = false;
+            // Se precisamos gerar zips (não existem ainda) fazemos isso primeiro.
+            if (DeveGerarZipsScripts(pastaScripts))
+                GerarZipsScripts(pastaScripts);
 
-            if (!zipsExistem)
-            {
-                // Procura por arquivos .sql ou .migration — se encontrar, gera os zips no próprio diretório de scripts
-                var possuiSql = fileSystem.Directory.EnumerateFiles(pastaScripts, "*.sql", SearchOption.AllDirectories).Any();
-                var possuiMigration = fileSystem.Directory.EnumerateFiles(pastaScripts, "*.migration", SearchOption.AllDirectories).Any();
-                var possuiConfig = fileSystem.File.Exists(Path.Combine(pastaScripts, "config.json"));
-
-                if (possuiSql || possuiMigration || possuiConfig)
-                {
-                    // Gera os zips de scripts no diretório informado (silencioso e padronizar nomes)
-                    var resultadoScripts = empacotadorScriptsService.Empacotar(pastaScripts, pastaScripts, padronizarNomes: true, silencioso: true);
-
-                    // Copia os zips gerados para a pasta de destino (se necessário) e adiciona ao manifesto
-                    var pastasIguais = fileSystem.Path.PathIsTheSame(pastaScripts, pasta);
-
-                    foreach (var zipPath in resultadoScripts.ArquivosGerados)
-                    {
-                        var nomeArquivo = Path.GetFileName(zipPath);
-
-                        if (!pastasIguais)
-                        {
-                            var destino = Path.Combine(pasta, nomeArquivo);
-
-                            if (fileSystem.File.Exists(destino))
-                                console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo de script será sobrescrito: {nomeArquivo}[/]");
-
-                            fileSystem.File.Copy(zipPath, destino, true);
-                        }
-
-                        manifestoOriginal.Arquivos.Add(new ManifestoArquivo
-                        {
-                            Nome = nomeArquivo,
-                            Destino = EmpacotadorConstantes.DESTINO_SCRIPTS
-                        });
-                    }
-
-                    handledByGenerator = true;
-                }
-            }
-
-            // Se não geramos zips agora (já existiam), delega ao ProcessarScripts para copiar/listar
-            if (!handledByGenerator)
-                ProcessarScripts(pastaScripts, manifestoOriginal, pasta);
+            // Em ambos os casos (gerados agora ou já existentes) processamos os zips para adicionar ao manifesto.
+            ProcessarScripts(pastaScripts, manifestoOriginal, pasta);
         }
 
         // Gera o manifesto expandido e salva
@@ -185,5 +144,39 @@ public sealed class EmpacotadorService
                 Destino = EmpacotadorConstantes.DESTINO_SCRIPTS
             });
         }
+    }
+
+    /// <summary>
+    /// Determina se é necessário gerar zips de scripts a partir de arquivos fonte (.sql / .migration / config.json) na pasta informada.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta de scripts fornecida pelo usuário.</param>
+    /// <returns>True se deve gerar zips; caso contrário, false.</returns>
+    private bool DeveGerarZipsScripts(string pastaScripts)
+    {
+        var zipsExistem = fileSystem.Directory.GetFiles(pastaScripts, EmpacotadorConstantes.PATTERN_SCRIPTS).Any();
+
+        if (zipsExistem)
+            return false;
+
+        var possuiSql = fileSystem.Directory.EnumerateFiles(pastaScripts, "*.sql", SearchOption.AllDirectories).Any();
+        var possuiMigration = fileSystem.Directory.EnumerateFiles(pastaScripts, "*.migration", SearchOption.AllDirectories).Any();
+        var possuiConfig = fileSystem.File.Exists(Path.Combine(pastaScripts, "config.json"));
+
+        return possuiSql || possuiMigration || possuiConfig;
+    }
+
+    /// <summary>
+    /// Gera os zips de scripts (silenciosamente e com padronização de nomes) e adiciona-os ao manifesto, copiando para a pasta de origem quando necessário.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta contendo os scripts fonte.</param>
+    /// <param name="pastaDestino">Pasta de origem do pacote (.cmpkg) onde os zips finais devem residir.</param>
+    /// <param name="manifesto">Manifesto sendo construído.</param>
+    /// Gera os zips de scripts (silenciosamente e com padronização de nomes) na própria pasta de scripts.
+    /// Responsável apenas por delegar ao serviço especializado; inclusão posterior em manifesto ocorre em ProcessarScripts.
+    /// </summary>
+    /// <param name="pastaScripts">Pasta contendo os scripts fonte.</param>
+    private void GerarZipsScripts(string pastaScripts)
+    {
+        empacotadorScriptsService.Empacotar(pastaScripts, pastaScripts, padronizarNomes: true, silencioso: true);
     }
 }
