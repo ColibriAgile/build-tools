@@ -1,13 +1,12 @@
-using System.IO.Abstractions;
 using BuildTools.Commands;
 using BuildTools.Services;
 using BuildTools.Validation;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
+using System.CommandLine;
+using System.IO.Abstractions;
 
 namespace BuildTools;
-
-using System.CommandLine;
 
 /// <summary>
 /// Configuração de serviços para o projeto.
@@ -24,7 +23,7 @@ public static class Startup
         var console = AnsiConsole.Console;
         services.AddSingleton(console);
         services.AddSingleton<IFileSystem, FileSystem>();
-        
+
         // Registrar serviços dependentes antes do EmpacotadorService para que a DI consiga resolver o construtor
         services.AddSingleton<IZipService, ZipService>();
         services.AddSingleton<IManifestoService, ManifestoService>();
