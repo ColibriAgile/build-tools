@@ -18,7 +18,7 @@ O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 9 para empacotamen
 ## Funcionalidades
 
 - Empacotamento de arquivos conforme manifesto (suporte a padrões regex)
-- Empacotamento de scripts SQL em pacotes zip para inclusão em .cmpkg
+- Empacotamento de scripts SQL em pacotes zip para inclusão em .cmpkg (dedicado) ou geração automática integrada ao comando `empacotar`
 - Deploy de pacotes .cmpkg para AWS S3 e notificação de marketplace
 - Notificação direta do marketplace para pacotes específicos
 - Geração e atualização automática do manifesto
@@ -65,7 +65,11 @@ BuildTools notificar-market <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [-
 - `--senha`, `-se`: Senha do ZIP (opcional)
 - `--versao`, `-v`: Versão do pacote (opcional, sobrescreve a do manifesto)
 - `--develop`, `-d`: Marca o pacote como versão de desenvolvimento (gera a chave `develop` no manifesto)
-- `--scripts`, `-sc`: Pasta contendo arquivos de scripts no padrão `*scripts*.zip` (opcional)
+- `--scripts`, `-sc`: Pasta de scripts (opcional). Aceita DUAS formas:
+  1. Já contendo arquivos `*scripts*.zip` (serão apenas copiados e adicionados ao manifesto)
+  2. Contendo uma estrutura de scripts fonte (`config.json` + arquivos `.sql` / `.migration` em subpastas numeradas). Nesse caso os zips são GERADOS automaticamente (equivalente a executar `empacotar_scripts` com padronização de nomes habilitada) e então adicionados ao manifesto.
+  
+  Se existir ao menos um `*scripts*.zip`, nenhum empacotamento automático é feito (o comportamento anterior é preservado). Se não existir zip, mas houver scripts fonte, os pacotes são criados silenciosamente e padronizados.
 - `--resumo`: Exibe um resumo ao final do empacotamento. Valores possíveis: `nenhum`, `console`, `markdown` (opcional)
 - `--silencioso`: Executa o comando em modo silencioso, sem mensagens de log (opcional)
 - `--sem-cor`: Executa o comando sem cores (opcional)
@@ -174,58 +178,68 @@ BuildTools notificar-market ./pasta-com-manifesto --ambiente producao --silencio
 
 ## Funcionalidade de Scripts
 
-O parâmetro `--scripts` do comando `empacotar` permite incluir arquivos de scripts automaticamente no pacote `.cmpkg`. Esta funcionalidade é útil para incluir scripts SQL, scripts de instalação ou outros tipos de scripts relacionados ao pacote.
+O parâmetro `--scripts` do comando `empacotar` agora suporta DOIS cenários:
 
-### Como funciona
+1. **Modo pass-through** (antigo): a pasta já contém arquivos `*scripts*.zip` prontos. Eles são copiados (se necessário) e adicionados ao manifesto com destino `scripts`.
+2. **Modo geração automática** (novo): a pasta contém estrutura de scripts fonte (ex.: subpastas `01*`, `02*`, etc., arquivos `.sql` / `.migration` + `config.json`). O BuildTools empacota estes scripts internamente usando a mesma lógica do comando `empacotar_scripts`, gera os zips (com padronização de nomes habilitada) e então adiciona os arquivos gerados ao manifesto.
 
-1. **Padrão de arquivos**: O comando busca por arquivos que correspondam ao padrão `*scripts*.zip` na pasta especificada
-2. **Validação**: Se a pasta de scripts for informada mas não existir, ou se não houver arquivos correspondentes ao padrão, o comando será abortado com erro
-3. **Cópia automática**: Os arquivos encontrados são copiados para a pasta de origem antes da compactação
-4. **Adição ao manifesto**: Cada arquivo de script é automaticamente adicionado ao manifesto com destino `"scripts"`
-5. **Sobrescrita**: Se já existir um arquivo com o mesmo nome na pasta de origem, ele será sobrescrito com um aviso
+### Regras de geração automática
 
-### Exemplo de uso
+| Condição | Ação |
+|----------|------|
+| Existem `*scripts*.zip` na pasta | Usa-os diretamente (não gera novos) |
+| Não existem zips, mas há `config.json` + `.sql` / `.migration` | Gera zips silenciosamente e padroniza nomes |
+| Apenas `config.json` sem scripts | Nenhum zip é gerado, aviso interno (não falha) |
+| Pasta informada não existe | Erro: "A pasta de scripts não foi encontrada" |
+| Após geração, zip com mesmo nome já existe no destino | Sobrescreve com aviso |
+
+### Exemplos
 
 ```sh
-# Empacotamento simples sem scripts
-BuildTools empacotar --pasta ./minha-aplicacao --saida ./output
+# 1. Empacotamento simples sem scripts
+BuildTools empacotar --pasta ./app --saida ./out
 
-# Empacotamento incluindo scripts
-BuildTools empacotar --pasta ./minha-aplicacao --saida ./output --scripts ./pasta-scripts
+# 2. Scripts já empacotados previamente
+BuildTools empacotar --pasta ./app --saida ./out --scripts ./scripts-prontos
 
-# Empacotamento completo com scripts e outras opções
-BuildTools empacotar --pasta ./minha-aplicacao --saida ./output --scripts ./pasta-scripts --versao 2.1.0 --develop --resumo console
+# 3. Scripts fonte (SQL) serão empacotados automaticamente
+BuildTools empacotar --pasta ./app --saida ./out --scripts ./scripts-fonte
+
+# 4. Versão + develop + resumo com geração automática de scripts
+BuildTools empacotar --pasta ./app --saida ./out --scripts ./scripts-fonte --versao 2.1.0 --develop --resumo console
 ```
 
-### Estrutura esperada
+### Estrutura para geração automática (exemplo)
 
 ```text
-pasta-scripts/
-├── instalacao_scripts.zip
-├── migracao_scripts_v2.zip
-└── limpeza_scripts.zip
+scripts-fonte/
+├── config.json
+├── 01Base/
+│   ├── criar_tabelas.sql
+│   └── ajustes.migration
+└── 02Extras/
+  └── carga_inicial.sql
 ```
 
-Após o processamento, o manifesto gerado conterá:
+Resultado típico (após empacotar):
 
-```json
-{
-  "arquivos": [
-    {
-      "nome": "instalacao_scripts.zip",
-      "destino": "scripts"
-    },
-    {
-      "nome": "migracao_scripts_v2.zip", 
-      "destino": "scripts"
-    },
-    {
-      "nome": "limpeza_scripts.zip",
-      "destino": "scripts"
-    }
-  ]
-}
+```text
+scripts-fonte/
+├── config.json
+├── _scripts01Base.zip
+├── _scripts02Extras.zip
+└── (eventualmente renomeados para) scripts01Base.zip, scripts02Extras.zip
 ```
+
+Esses arquivos zip serão adicionados ao manifesto com destino `scripts`.
+
+### Quando ainda usar `empacotar_scripts` separado?
+
+Use o comando dedicado se você quer:
+
+- Visualizar o resumo específico de scripts (markdown/console) antes de gerar o pacote principal
+- Controlar `--padronizar_nomes` (no fluxo automático ele sempre padroniza)
+- Gerar scripts para reutilizar em múltiplos empacotamentos subsequentes sem regenerar
 
 ## Estrutura do Projeto
 

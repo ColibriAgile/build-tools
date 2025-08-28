@@ -17,6 +17,7 @@ public sealed class EmpacotadorServiceTestes
     private readonly IManifestoService _manifestoService = Substitute.For<IManifestoService>();
     private readonly IManifestoGeradorService _manifestoGeradorService = Substitute.For<IManifestoGeradorService>();
     private readonly IArquivoService _arquivoService = Substitute.For<IArquivoService>();
+    private readonly IEmpacotadorScriptsService _empacotadorScriptsService = Substitute.For<IEmpacotadorScriptsService>();
     private readonly TestConsole _console = new();
     private readonly MockFileSystem _fileSystem = new();
     private readonly EmpacotadorService _service;
@@ -36,7 +37,8 @@ public sealed class EmpacotadorServiceTestes
             _manifestoGeradorService,
             _arquivoService,
             _console,
-            _fileSystem
+            _fileSystem,
+            _empacotadorScriptsService
         );
 
     [Fact]
