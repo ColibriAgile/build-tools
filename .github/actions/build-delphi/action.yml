@@ -1,5 +1,6 @@
 name: Build Delphi XE2
 description: Executa o build de um projeto delphi
+
 inputs:
   arquivo-dpr:
     description: Caminho completo para o arquivo .dpr do projeto
@@ -10,9 +11,15 @@ inputs:
   pasta-exe:
     description: Pasta onde o executável será gerado
     required: true
+
 runs:
   using: composite
   steps:
+  - name: Configurar ambiente Delphi
+    run: |
+      & "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
+    shell: cmd
+
   - name: Compilar projeto
     run: |
       $arquivoDprRelativo = "${{ inputs.arquivo-dpr }}"
@@ -23,15 +30,16 @@ runs:
       $arquivoDpr = [System.IO.Path]::GetFullPath($arquivoDprRelativo)
       $pastaExe = [System.IO.Path]::GetFullPath($pastaExeRelativa)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
-
       $pastaDcu = Join-Path $pastaBase dcu
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
+      
       # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu
-      $delphiPath = "$env:DELPHI_PATH$pastaDcu"
+      $delphiPath = "$env:DELPHI_PATH;$pastaDcu"
       
       # Adiciona os paths do delphiPath ao PATH do processo atual
       $env:PATH = "$delphiPath;$env:PATH"
+
       #Imprime o PATH do processo, um path por linha
       Write-Host "PATH do processo:"
       $env:PATH.Split(';') | ForEach-Object { Write-Host "  $_" }
