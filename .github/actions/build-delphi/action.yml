@@ -5,7 +5,7 @@ inputs:
     description: Caminho completo para o arquivo .dpr do projeto
     required: true
   pasta-exe:
-    description: Pasta onde o executável será gerado (ex: $(Build.SourcesDirectory)\exe)
+    description: Pasta onde o executável será gerado
     required: true
 runs:
   using: composite
