@@ -4,6 +4,9 @@ inputs:
   arquivo-dpr:
     description: Caminho completo para o arquivo .dpr do projeto
     required: true
+  pasta-base:
+    description: Pasta raiz do repositório
+    required: true
   pasta-exe:
     description: Pasta onde o executável será gerado
     required: true
@@ -14,19 +17,21 @@ runs:
     run: |
       $arquivoDprRelativo = "${{ inputs.arquivo-dpr }}"
       $pastaExeRelativa = "${{ inputs.pasta-exe }}"
-      
+      $pastaBaseRelativa = "${{ inputs.pasta-base }}"
+
       # Converter caminhos relativos para absolutos
       $arquivoDpr = [System.IO.Path]::GetFullPath($arquivoDprRelativo)
       $pastaExe = [System.IO.Path]::GetFullPath($pastaExeRelativa)
-      
-      $pastaDcu = Join-Path (Split-Path $arquivoDpr) "dcu"
+      $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
+
+      $pastaDcu = Join-Path $pastaBase "dcu"
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
       $delphiPath = $env:DELPHI_PATH
       $scopeNames = $env:DELPHI_SCOPE_NAMES
       $delphiExe = $env:DELPHI_EXE      
-      $agileLibDpk = Join-Path (Split-Path $arquivoDpr) "_agile-lib\prj\agileLib.dpk"
-      $colibriLibDpk = Join-Path (Split-Path $arquivoDpr) "_colibri-lib\prj\colibriLib.dpk"      
+      $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
+      $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
       $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
       
       if (Test-Path $agileLibDpk) {
