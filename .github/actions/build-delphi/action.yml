@@ -35,8 +35,12 @@ runs:
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
             
-      # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu + ';' + $pastaExe
-      $delphiPath = "$env:DELPHI_PATH;$pastaDcu;$pastaExe"
+      # Adiciona as pastas de UI das bibliotecas
+      $agileLibUi = Join-Path $pastaBase "\_agile-lib\src\ui"
+      $colibriLibUi = Join-Path $pastaBase "\_colibri-lib\src\ui"
+
+      # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu + ';' + $pastaExe + pastas UI
+      $delphiPath = "$env:DELPHI_PATH;$pastaDcu;$pastaExe;$agileLibUi;$colibriLibUi"
             
       # Adiciona os paths do delphiPath ao PATH do processo atual
       $env:PATH = "$delphiPath;$env:PATH"
