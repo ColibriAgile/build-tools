@@ -35,6 +35,35 @@ runs:
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
       $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
 
+      # Função para dividir parâmetros respeitando aspas
+      function Split-CommandLineArgs {
+        param([string]$CommandLine)
+        $args = @()
+        $current = ""
+        $inQuotes = $false
+        $i = 0
+        
+        while ($i -lt $CommandLine.Length) {
+          $char = $CommandLine[$i]
+          if ($char -eq '"' -and ($i -eq 0 -or $CommandLine[$i-1] -ne '`')) {
+            $inQuotes = -not $inQuotes
+            $current += $char
+          } elseif ($char -eq ' ' -and -not $inQuotes) {
+            if ($current -ne "") {
+              $args += $current
+              $current = ""
+            }
+          } else {
+            $current += $char
+          }
+          $i++
+        }
+        if ($current -ne "") {
+          $args += $current
+        }
+        return $args
+      }
+
       # Força a criação da pasta dcu
       New-Item -ItemType Directory -Path $pastaDcu -Force
       # Força a criação da pasta exe
@@ -49,7 +78,7 @@ runs:
         Write-Host "Executável: $delphiExe"
         Write-Host "Arquivo: $agileLibDpk"
         Write-Host "Opções:"
-        $dccOptions.Split(' ') | ForEach-Object { Write-Host "  $_" }
+        Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
         & $delphiExe "$agileLibDpk" $dccOptions.Split(' ')
       }
@@ -65,7 +94,7 @@ runs:
         Write-Host "Executável: $delphiExe"
         Write-Host "Arquivo: $colibriLibDpk"
         Write-Host "Opções:"
-        $dccOptions.Split(' ') | ForEach-Object { Write-Host "  $_" }
+        Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
         & $delphiExe "$colibriLibDpk" $dccOptions.Split(' ')
       }
@@ -78,7 +107,7 @@ runs:
       Write-Host "Executável: $delphiExe"
       Write-Host "Arquivo: $arquivoDpr"
       Write-Host "Opções:"
-      $dccOptions.Split(' ') | ForEach-Object { Write-Host "  $_" }
+      Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
       Write-Host "======================================================================="
       
       if (Test-Path $resourceFile) {
