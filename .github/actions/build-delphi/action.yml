@@ -33,7 +33,7 @@ runs:
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
-      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U$delphiPath -N$pastaDcu -E$pastaExe -NS$scopeNames"
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
 
       # Força a criação da pasta dcu
       New-Item -ItemType Directory -Path $pastaDcu -Force
