@@ -28,7 +28,7 @@ runs:
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
       # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu
-      $delphiPath = "$env:DELPHI_PATH;$pastaDcu"
+      $delphiPath = "$env:DELPHI_PATH$pastaDcu"
       $scopeNames = $env:DELPHI_SCOPE_NAMES
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
@@ -46,7 +46,10 @@ runs:
         $fullCommand = "$delphiExe $agileLibDpk $dccOptions"
         Write-Host "======================================================================="
         Write-Host "Compilando $agileLibDpk"
-        Write-Host "$fullCommand"
+        Write-Host "Executável: $delphiExe"
+        Write-Host "Arquivo: $agileLibDpk"
+        Write-Host "Opções:"
+        $dccOptions.Split(' ') | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
         & $delphiExe "$agileLibDpk" $dccOptions.Split(' ')
       }
@@ -59,7 +62,10 @@ runs:
         $fullCommand = "$delphiExe $colibriLibDpk $dccOptions"
         Write-Host "======================================================================="
         Write-Host "Compilando $colibriLibDpk"
-        Write-Host "$fullCommand"
+        Write-Host "Executável: $delphiExe"
+        Write-Host "Arquivo: $colibriLibDpk"
+        Write-Host "Opções:"
+        $dccOptions.Split(' ') | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
         & $delphiExe "$colibriLibDpk" $dccOptions.Split(' ')
       }
@@ -69,7 +75,10 @@ runs:
       $fullCommand = "$delphiExe $arquivoDpr $dccOptions"
       Write-Host "======================================================================="
       Write-Host "Compilando $arquivoDpr"
-      Write-Host "$fullCommand"
+      Write-Host "Executável: $delphiExe"
+      Write-Host "Arquivo: $arquivoDpr"
+      Write-Host "Opções:"
+      $dccOptions.Split(' ') | ForEach-Object { Write-Host "  $_" }
       Write-Host "======================================================================="
       
       if (Test-Path $resourceFile) {
