@@ -1,0 +1,72 @@
+name: Build Delphi XE2
+description: Executa o build de um projeto delphi
+inputs:
+  arquivo-dpr:
+    description: Caminho completo para o arquivo .dpr do projeto
+    required: true
+  pasta-exe:
+    description: Pasta onde o executável será gerado (ex: $(Build.SourcesDirectory)\exe)
+    required: true
+runs:
+  using: composite
+  steps:
+  - name: Compilar projeto
+    run: |
+      $arquivoDpr = ${{ inputs.arquivo-dpr }}      
+      $pastaDcu = Join-Path (Split-Path $arquivoDpr) "dcu"
+      $pastaExe = ${{ inputs.pasta-exe }}
+      $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
+      $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
+      $delphiPath = $env:DELPHI_PATH
+      $scopeNames = $env:DELPHI_SCOPE_NAMES
+      $delphiExe = $env:DELPHI_EXE      
+      $agileLibDpk = Join-Path (Split-Path $arquivoDpr) "_agile-lib\prj\agileLib.dpk"
+      $colibriLibDpk = Join-Path (Split-Path $arquivoDpr) "_colibri-lib\prj\colibriLib.dpk"      
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U"$delphiPath" -N"$pastaDcu" -E"$pastaExe" -NS"$scopeNames"
+      
+      if (Test-Path $agileLibDpk) {
+        $fullCommand = "$delphiExe $agileLibDpk $dccOptions"
+        Write-Host "======================================================================="
+        Write-Host "Compilando $agileLibDpk"
+        Write-Host "$fullCommand"
+        Write-Host "======================================================================="
+        & $delphiExe "$agileLibDpk" $dccOptions.Split(' ')
+      }
+
+      Write-Host ""
+
+      if (Test-Path $colibriLibDpk) {
+        $fullCommand = "$delphiExe $colibriLibDpk $dccOptions"
+        Write-Host "======================================================================="
+        Write-Host "Compilando $colibriLibDpk"
+        Write-Host "$fullCommand"
+        Write-Host "======================================================================="
+        & $delphiExe "$colibriLibDpk" $dccOptions.Split(' ')
+      }
+
+      Write-Host ""
+      
+      $fullCommand = "$delphiExe $arquivoDpr $dccOptions"
+      Write-Host "======================================================================="
+      Write-Host "Compilando $arquivoDpr"
+      Write-Host "$fullCommand"
+      Write-Host "======================================================================="
+      
+      if (Test-Path $resourceFile) {
+        & "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\brcc32.exe" "$resourceFile" -fo"$resourceFileRes"
+      }
+      
+      & $delphiExe "$arquivoDpr" $dccOptions.Split(' ')
+
+      if ($LASTEXITCODE -ne 0) {
+        throw "Falha na compilação do ColibriLauncher"
+      }
+      
+      # Copiar arquivo de configuração de log
+      # O arquivo de configuração de log fica na pasta do dpr com a extensão .log.config      
+      $logConfig = [System.IO.Path]::ChangeExtension($arquivoDpr, ".log.config")
+
+      if (Test-Path $logConfig) {
+        Copy-Item $logConfig $pastaExe -Force
+      }
+    shell: pwsh
