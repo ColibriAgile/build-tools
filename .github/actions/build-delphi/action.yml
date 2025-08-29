@@ -33,7 +33,7 @@ runs:
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
-      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -O`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
 
       # Função para dividir parâmetros respeitando aspas
       function Split-CommandLineArgs {
@@ -80,7 +80,7 @@ runs:
         Write-Host "Opções:"
         Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
-        & $delphiExe "$agileLibDpk" $dccOptions.Split(' ')
+        & $delphiExe "$agileLibDpk" $dccOptions
       }
 
       Write-Host ""
@@ -96,7 +96,7 @@ runs:
         Write-Host "Opções:"
         Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
-        & $delphiExe "$colibriLibDpk" $dccOptions.Split(' ')
+        & $delphiExe "$colibriLibDpk" $dccOptions
       }
 
       Write-Host ""
@@ -115,7 +115,7 @@ runs:
       }
 
       Set-Location (Split-Path $arquivoDpr)
-      & $delphiExe "$arquivoDpr" $dccOptions.Split(' ')
+      & $delphiExe "$arquivoDpr" $dccOptions
 
       if ($LASTEXITCODE -ne 0) {
         throw "Falha na compilação do ColibriLauncher"
