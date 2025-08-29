@@ -40,7 +40,8 @@ runs:
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
-      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
+      $aliases = "Generics.Collections=System.Generics.Collections;Generics.Defaults=System.Generics.Defaults;WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE"
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`" -A`"$aliases`""
 
       # Função para dividir parâmetros respeitando aspas
       function Split-CommandLineArgs {
@@ -87,7 +88,7 @@ runs:
         Write-Host "Opções:"
         Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
-        & $delphiExe "$agileLibDpk" $dccOptions
+        & $delphiExe "$agileLibDpk" $dccOptions -TX.bpl
         
         if ($LASTEXITCODE -ne 0) {
           throw "Falha na compilação da biblioteca $agileLibDpk"
@@ -107,7 +108,7 @@ runs:
         Write-Host "Opções:"
         Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
-        & $delphiExe "$colibriLibDpk" $dccOptions
+        & $delphiExe "$colibriLibDpk" $dccOptions -TX.bpl
         
         if ($LASTEXITCODE -ne 0) {
           throw "Falha na compilação da biblioteca $colibriLibDpk"
