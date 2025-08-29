@@ -29,6 +29,10 @@ runs:
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
       # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu
       $delphiPath = "$env:DELPHI_PATH$pastaDcu"
+      
+      # Adiciona os paths do delphiPath ao PATH do processo atual
+      $env:PATH = "$delphiPath;$env:PATH"
+      
       $scopeNames = $env:DELPHI_SCOPE_NAMES
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
