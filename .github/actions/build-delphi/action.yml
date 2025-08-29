@@ -24,7 +24,7 @@ runs:
       $pastaExe = [System.IO.Path]::GetFullPath($pastaExeRelativa)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
 
-      $pastaDcu = Join-Path $pastaBase "dcu"
+      $pastaDcu = Join-Path $pastaBase dcu
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
       $delphiPath = $env:DELPHI_PATH
@@ -32,12 +32,12 @@ runs:
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
-      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
-      
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U$delphiPath -N$pastaDcu -E$pastaExe -NS$scopeNames"
+
       if (Test-Path $agileLibDpk) {
         # mudo o current dir para a pasta do arquivo dpk
         Set-Location (Split-Path $agileLibDpk)
-        $fullCommand = "$delphiExe $agileLibDpk $dccOptions.Split(' ')"
+        $fullCommand = "$delphiExe $agileLibDpk $dccOptions"
         Write-Host "======================================================================="
         Write-Host "Compilando $agileLibDpk"
         Write-Host "$fullCommand"
@@ -50,7 +50,7 @@ runs:
       if (Test-Path $colibriLibDpk) {
         # mudo o current dir para a pasta do arquivo dpk
         Set-Location (Split-Path $colibriLibDpk)
-        $fullCommand = "$delphiExe $colibriLibDpk $dccOptions.Split(' ')"
+        $fullCommand = "$delphiExe $colibriLibDpk $dccOptions"
         Write-Host "======================================================================="
         Write-Host "Compilando $colibriLibDpk"
         Write-Host "$fullCommand"
@@ -60,7 +60,7 @@ runs:
 
       Write-Host ""
 
-      $fullCommand = "$delphiExe $arquivoDpr $dccOptions.Split(' ')"
+      $fullCommand = "$delphiExe $arquivoDpr $dccOptions"
       Write-Host "======================================================================="
       Write-Host "Compilando $arquivoDpr"
       Write-Host "$fullCommand"
