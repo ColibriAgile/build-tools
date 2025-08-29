@@ -27,7 +27,8 @@ runs:
       $pastaDcu = Join-Path $pastaBase dcu
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
-      $delphiPath = $env:DELPHI_PATH;$pastaDcu
+      # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu
+      $delphiPath = "$env:DELPHI_PATH;$pastaDcu"
       $scopeNames = $env:DELPHI_SCOPE_NAMES
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
