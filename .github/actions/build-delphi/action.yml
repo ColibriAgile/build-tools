@@ -34,6 +34,11 @@ runs:
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
       $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U$delphiPath -N$pastaDcu -E$pastaExe -NS$scopeNames"
 
+      # Força a criação da pasta dcu
+      New-Item -ItemType Directory -Path $pastaDcu -Force
+      # Força a criação da pasta exe
+      New-Item -ItemType Directory -Path $pastaExe -Force
+
       if (Test-Path $agileLibDpk) {
         # mudo o current dir para a pasta do arquivo dpk
         Set-Location (Split-Path $agileLibDpk)
