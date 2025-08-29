@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: [self-hosted, colibri]
 
     steps:
     # Faz o checkout do código-fonte do repositório
@@ -17,17 +17,7 @@ jobs:
       with: 
         fetch-depth: 0
         fetch-tags: true      
-
-    # Lista todas as tags do repositório
-    - name: List tags
-      run: git tag --list
-
-    # Configura o ambiente .NET 9.0.x
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '9.0.x'
-
+        
     # Instala a ferramenta GitVersion
     - name: Install GitVersion
       uses: gittools/actions/gitversion/setup@v4.1.0
