@@ -32,7 +32,10 @@ runs:
       
       # Adiciona os paths do delphiPath ao PATH do processo atual
       $env:PATH = "$delphiPath;$env:PATH"
-      
+      #Imprime o PATH do processo, um path por linha
+      Write-Host "PATH do processo:"
+      $env:PATH.Split(';') | ForEach-Object { Write-Host "  $_" }
+
       $scopeNames = $env:DELPHI_SCOPE_NAMES
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
@@ -85,6 +88,10 @@ runs:
         Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
         & $delphiExe "$agileLibDpk" $dccOptions
+        
+        if ($LASTEXITCODE -ne 0) {
+          throw "Falha na compilação da biblioteca $agileLibDpk"
+        }
       }
 
       Write-Host ""
@@ -101,6 +108,10 @@ runs:
         Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
         Write-Host "======================================================================="
         & $delphiExe "$colibriLibDpk" $dccOptions
+        
+        if ($LASTEXITCODE -ne 0) {
+          throw "Falha na compilação da biblioteca $colibriLibDpk"
+        }
       }
 
       Write-Host ""
@@ -116,13 +127,17 @@ runs:
       
       if (Test-Path $resourceFile) {
         & "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\brcc32.exe" "$resourceFile" -fo"$resourceFileRes"
+        
+        if ($LASTEXITCODE -ne 0) {
+          throw "Falha na compilação do arquivo de recursos $resourceFile"
+        }
       }
 
       Set-Location (Split-Path $arquivoDpr)
       & $delphiExe "$arquivoDpr" $dccOptions
 
       if ($LASTEXITCODE -ne 0) {
-        throw "Falha na compilação do ColibriLauncher"
+        throw "Falha na compilação do projeto principal $arquivoDpr"
       }
       
       # Copiar arquivo de configuração de log
