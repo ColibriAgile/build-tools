@@ -22,7 +22,7 @@ runs:
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path (Split-Path $arquivoDpr) "_agile-lib\prj\agileLib.dpk"
       $colibriLibDpk = Join-Path (Split-Path $arquivoDpr) "_colibri-lib\prj\colibriLib.dpk"      
-      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U"$delphiPath" -N"$pastaDcu" -E"$pastaExe" -NS"$scopeNames"
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`""
       
       if (Test-Path $agileLibDpk) {
         $fullCommand = "$delphiExe $agileLibDpk $dccOptions"
