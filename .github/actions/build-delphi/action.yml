@@ -12,9 +12,14 @@ runs:
   steps:
   - name: Compilar projeto
     run: |
-      $arquivoDpr = "${{ inputs.arquivo-dpr }}"      
+      $arquivoDprRelativo = "${{ inputs.arquivo-dpr }}"
+      $pastaExeRelativa = "${{ inputs.pasta-exe }}"
+      
+      # Converter caminhos relativos para absolutos
+      $arquivoDpr = [System.IO.Path]::GetFullPath($arquivoDprRelativo)
+      $pastaExe = [System.IO.Path]::GetFullPath($pastaExeRelativa)
+      
       $pastaDcu = Join-Path (Split-Path $arquivoDpr) "dcu"
-      $pastaExe = "${{ inputs.pasta-exe }}"
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
       $delphiPath = $env:DELPHI_PATH
