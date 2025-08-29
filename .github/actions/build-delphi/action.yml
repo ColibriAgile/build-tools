@@ -16,11 +16,12 @@ runs:
   using: composite
   steps:
   - name: Configurar ambiente Delphi
-    run: |
-      & "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
     shell: cmd
+    run: |
+      call "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
 
   - name: Compilar projeto
+    shell: pwsh
     run: |
       $arquivoDprRelativo = "${{ inputs.arquivo-dpr }}"
       $pastaExeRelativa = "${{ inputs.pasta-exe }}"
@@ -156,4 +157,3 @@ runs:
       if (Test-Path $logConfig) {
         Copy-Item $logConfig $pastaExe -Force
       }
-    shell: pwsh
