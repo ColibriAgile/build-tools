@@ -105,28 +105,42 @@ runs:
   - name: Publicar aplicação .NET
     shell: pwsh
     run: |
-      # Inicializa lista vazia de argumentos
-      $args = New-Object System.Collections.Generic.List[string]
+      # Use um nome diferente de $args (reservado pelo PowerShell)
+      $publishArgs = [System.Collections.Generic.List[string]]::new()
 
-      # Adiciona argumentos fixos
-      $args.Add("--configuration Release")
-      $args.Add("--output=${{ env.PASTA_TEMP }}")
-      $args.Add("--property:Version=${{ steps.obter-versao.outputs.versao }}")
-      $args.Add("--property:FileVersion=${{ steps.obter-versao.outputs.versao }}")
-      $args.Add("--property:DebugType=None")
-      $args.Add("--property:DebugSymbols=false")
+      # Argumentos fixos
+      $publishArgs.Add("--configuration")
+      $publishArgs.Add("Release")
 
-      # Adiciona argumentos adicionais se existirem
-      $extraArgsRaw = "${{ inputs.additional-publish-args }}"
-      if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
-        $extraArgsRaw.Split(" ") | ForEach-Object { $args.Add($_) }
+      # Evite backtick; passe o caminho como argumento separado
+      $publishArgs.Add("--output")
+      $publishArgs.Add("${{ env.PASTA_TEMP }}")
+
+      $version = "${{ steps.obter-versao.outputs.versao }}"
+      if (-not [string]::IsNullOrWhiteSpace($version)) {
+        $publishArgs.Add("--property:Version=$version")
+        $publishArgs.Add("--property:FileVersion=$version")
       }
 
-      # Executa o comando
-      dotnet publish "${{ inputs.arquivo-csproj }}" @args
+      $publishArgs.Add("--property:DebugType=None")
+      $publishArgs.Add("--property:DebugSymbols=false")
 
+      # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
+      $extraArgsRaw = @'
+      ${{ inputs.additional-publish-args }}
+      '@
 
+      if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
+        # Divide por qualquer espaço/quebra de linha e ignora vazios
+        $extraArgsRaw -split '\s+' | Where-Object { $_ } | ForEach-Object {
+          $publishArgs.Add($_)
+        }
+      }
 
+      # Converte para array para passar ao dotnet publish
+      $publishArgsArray = $publishArgs.ToArray()
+
+      dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
 
   # Lista o conteúdo da pasta temporária após o publish
   - name: Listar conteúdo da PASTA_TEMP
