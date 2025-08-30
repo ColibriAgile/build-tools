@@ -183,14 +183,14 @@ runs:
             # Adicionar runtime identifier se especificado
             $runtimeId = "${{ inputs.runtime-identifier }}"
             if ($runtimeId -and $runtimeId.Trim() -ne "") {
-                $testParams += @("-r", $runtimeId.Trim())
+                $testParams += @("-p:RuntimeIdentifier=$($runtimeId.Trim())")
                 Write-Host "  🎯 Runtime Identifier: $($runtimeId.Trim())"
             }
             
             # Adicionar platform target se especificado
             $platformTarget = "${{ inputs.platform-target }}"
             if ($platformTarget -and $platformTarget.Trim() -ne "") {
-                $testParams += @("-p:Platform=$($platformTarget.Trim())")
+                $testParams += @("-p:PlatformTarget=$($platformTarget.Trim())")
                 Write-Host "  🏗️ Platform Target: $($platformTarget.Trim())"
             }
             
