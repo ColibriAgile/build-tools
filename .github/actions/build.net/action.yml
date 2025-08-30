@@ -140,6 +140,10 @@ runs:
       # Converte para array para passar ao dotnet publish
       $publishArgsArray = $publishArgs.ToArray()
 
+      # 🔹 Monta string final para log
+      $commandLine = "dotnet publish ${{ inputs.arquivo-csproj }} " + ($publishArgsArray -join " ")
+      Write-Host ">> Comando final: $commandLine"
+
       dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
 
   # Lista o conteúdo da pasta temporária após o publish
