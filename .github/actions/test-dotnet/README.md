@@ -22,6 +22,7 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 | `codecov-token` | Token do Codecov para upload dos resultados | ❌ | `''` |
 | `repository-slug` | Slug do repositório para o Codecov (ex: owner/repo) | ❌ | `''` |
 | `verbosity` | Nível de verbosidade do dotnet test | ❌ | `normal` |
+| `exclude-paths` | Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula) | ❌ | `''` |
 
 ## Exemplo de Uso
 
@@ -91,14 +92,69 @@ jobs:
     project-suffix: '.IntegrationTests'
 ```
 
+### Excluindo Submódulos e Pastas Específicas
+
+```yaml
+# Excluir uma pasta específica
+- name: Run Tests (excluindo submódulos)
+  uses: ./.github/actions/test-dotnet
+  with:
+    exclude-paths: 'submodules'
+
+# Excluir múltiplas pastas
+- name: Run Tests (excluindo várias pastas)
+  uses: ./.github/actions/test-dotnet
+  with:
+    exclude-paths: 'submodules, vendors, third-party'
+
+# Excluir padrões específicos
+- name: Run Tests (excluindo padrões)
+  uses: ./.github/actions/test-dotnet
+  with:
+    exclude-paths: 'external/, *submodule*, legacy'
+
+# Combinando com outros parâmetros
+- name: Run Tests Completo
+  uses: ./.github/actions/test-dotnet
+  with:
+    project-suffix: '.Testes'
+    exclude-paths: 'submodules, legacy, external'
+    upload-codecov: 'true'
+    codecov-token: ${{ secrets.CODECOV_TOKEN }}
+```
+  with:
+    project-suffix: '.IntegrationTests'
+```
+
 ## Como Funciona
 
 1. **Descoberta**: A action procura recursivamente por arquivos `.csproj` que terminem com o sufixo especificado
-2. **Restore**: Executa `dotnet restore` em cada projeto encontrado
-3. **Testes**: Executa `dotnet test` com cobertura de código para cada projeto
-4. **Coleta**: Coleta resultados `.trx` e arquivos de cobertura `.xml`
-5. **Publicação**: Faz upload dos artefatos e publica resultados no GitHub
-6. **Codecov**: Opcionalmente envia cobertura para o Codecov
+2. **Filtragem**: Aplica exclusões baseadas nos padrões especificados em `exclude-paths`
+3. **Restore**: Executa `dotnet restore` em cada projeto encontrado (a partir do diretório do projeto)
+4. **Testes**: Executa `dotnet test` com cobertura de código para cada projeto
+5. **Coleta**: Coleta resultados `.trx` e arquivos de cobertura `.xml`
+6. **Publicação**: Faz upload dos artefatos e publica resultados no GitHub
+7. **Codecov**: Opcionalmente envia cobertura para o Codecov
+
+## Exclusão de Pastas (`exclude-paths`)
+
+O parâmetro `exclude-paths` permite excluir projetos de teste específicos da descoberta automática:
+
+### Formatos Suportados:
+- **Nome da pasta**: `submodules` - exclui qualquer projeto que contenha "submodules" no caminho
+- **Caminho parcial**: `external/` - exclui projetos em pastas que comecem com "external/"
+- **Wildcards**: `*legacy*` - exclui projetos que contenham "legacy" em qualquer parte do caminho
+- **Múltiplas exclusões**: `submodules, vendors, third-party` - separadas por vírgula
+
+### Exemplos de Exclusão:
+```text
+Estrutura:
+├── src/MainProject.Testes/           # ✅ Incluído
+├── submodules/SubProject.Testes/     # 🚫 Excluído (exclude-paths: 'submodules')
+├── external/ThirdParty.Testes/       # 🚫 Excluído (exclude-paths: 'external')
+├── legacy/OldProject.Testes/         # 🚫 Excluído (exclude-paths: 'legacy')
+└── vendors/VendorLib.Testes/         # 🚫 Excluído (exclude-paths: 'vendors')
+```
 
 ## Estrutura de Projeto Suportada
 

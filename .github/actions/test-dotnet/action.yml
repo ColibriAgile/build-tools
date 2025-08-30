@@ -36,6 +36,11 @@ inputs:
     description: 'Nível de verbosidade do dotnet test'
     required: false
     default: 'normal'
+  
+  exclude-paths:
+    description: 'Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula)'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -52,12 +57,43 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       run: |
         $suffix = "${{ inputs.project-suffix }}"
+        $excludePaths = "${{ inputs.exclude-paths }}"
         Write-Host "🔍 Procurando por projetos terminados em '$suffix.csproj'..."
         
+        # Descobrir todos os projetos de teste
         $testProjects = Get-ChildItem -Path . -Filter "*$suffix.csproj" -Recurse | Select-Object -ExpandProperty FullName
+        
+        # Aplicar exclusões se especificadas
+        if ($excludePaths -and $excludePaths.Trim() -ne "") {
+            $excludePatterns = $excludePaths -split ',' | ForEach-Object { $_.Trim() }
+            Write-Host "🚫 Aplicando exclusões: $($excludePatterns -join ', ')"
+            
+            $filteredProjects = @()
+            foreach ($project in $testProjects) {
+                $relativePath = [System.IO.Path]::GetRelativePath((Get-Location), $project)
+                $shouldExclude = $false
+                
+                foreach ($pattern in $excludePatterns) {
+                    # Suporte a wildcards e caminhos parciais
+                    if ($relativePath -like "*$pattern*" -or $relativePath -like "$pattern*") {
+                        Write-Host "  🚫 Excluindo: $relativePath (corresponde ao padrão: $pattern)"
+                        $shouldExclude = $true
+                        break
+                    }
+                }
+                
+                if (-not $shouldExclude) {
+                    $filteredProjects += $project
+                }
+            }
+            $testProjects = $filteredProjects
+        }
         
         if ($testProjects.Count -eq 0) {
             Write-Host "❌ Nenhum projeto de teste encontrado com o sufixo '$suffix'"
+            if ($excludePaths -and $excludePaths.Trim() -ne "") {
+                Write-Host "   (após aplicar exclusões: $excludePaths)"
+            }
             exit 1
         }
         
