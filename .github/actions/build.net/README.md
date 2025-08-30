@@ -31,6 +31,10 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
     platform-target: 'x64'
     runtime-identifier: 'win-x64'
     tag-prefix: 'dconnect'
+    submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+    github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
 ## Parâmetros de Entrada
@@ -46,6 +50,10 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 | `pasta-temp` | Pasta temporária para arquivos de build |
 | `arquivo-csproj` | Caminho do arquivo .csproj a ser construído |
 | `arquivo-iss` | Caminho do arquivo de script do InnoSetup |
+| `submodules-token` | Token para acesso a submódulos privados |
+| `ssh-private-key` | Chave SSH para autenticação com repositórios |
+| `repo-key` | Token para operações no repositório durante empacotamento |
+| `github-token` | Token padrão do GitHub |
 
 ### Opcionais
 
@@ -136,14 +144,14 @@ Esta action requer as seguintes ferramentas no runner:
 - **.NET SDK** compatível com o projeto
 - **Git** com suporte a SSH para submódulos
 
-### Secrets Necessários
+### Tokens e Autenticação
 
-| Secret | Descrição |
-|--------|-----------|
-| `SUBMODULES_TOKEN` | Token para acesso a submódulos privados |
-| `SSH_PRIVATE_KEY` | Chave SSH para autenticação com repositórios |
-| `REPO_KEY` | Token para operações no repositório durante empacotamento |
-| `GITHUB_TOKEN` | Token padrão do GitHub (automaticamente disponível) |
+A action requer que os seguintes secrets sejam passados como inputs:
+
+- `submodules-token`: Token para acesso a submódulos privados
+- `ssh-private-key`: Chave SSH para autenticação com repositórios
+- `repo-key`: Token para operações no repositório durante empacotamento  
+- `github-token`: Token padrão do GitHub (use `${{ secrets.GITHUB_TOKEN }}`)
 
 ## Exemplo Completo
 
@@ -177,6 +185,10 @@ jobs:
         platform-target: 'x64'
         runtime-identifier: 'win-x64'
         tag-prefix: 'app-v'
+        submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}
+        github-token: ${{ secrets.GITHUB_TOKEN }}
     
     - name: Usar saídas da action
       run: |
@@ -238,6 +250,15 @@ Revision=123
 - Se a tag já existir, o GitHub Actions pode falhar na criação da release
 - Use um `tag-prefix` diferente ou incremente a versão no arquivo `versao.ini`
 - A action automaticamente remove tags antigas com o mesmo prefixo durante a limpeza
+
+### Erro: "Unrecognized named-value: 'secrets'"
+
+- Este erro ocorre quando os tokens não são passados corretamente como inputs
+- Certifique-se de incluir todos os inputs obrigatórios de tokens:
+  - `submodules-token: ${{ secrets.SUBMODULES_TOKEN }}`
+  - `ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}`
+  - `repo-key: ${{ secrets.REPO_KEY }}`
+  - `github-token: ${{ secrets.GITHUB_TOKEN }}`
 
 ## Versionamento
 

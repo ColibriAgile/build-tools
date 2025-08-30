@@ -51,6 +51,18 @@ inputs:
     description: 'Prefixo da tag a ser usada no release (ex: dconnect).'
     required: false
     default: ''
+  submodules-token:
+    description: 'Token para acesso a submódulos privados (secrets.SUBMODULES_TOKEN)'
+    required: true
+  ssh-private-key:
+    description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
+    required: true
+  repo-key:
+    description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
+    required: true
+  github-token:
+    description: 'Token padrão do GitHub (secrets.GITHUB_TOKEN)'
+    required: true
 
 outputs:
   versao:
@@ -73,8 +85,8 @@ runs:
       path: ${{ inputs.pasta-base }}
       ref: production
       submodules: true
-      token: ${{ secrets.SUBMODULES_TOKEN }}
-      ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      token: ${{ inputs.submodules-token }}
+      ssh-key: ${{ inputs.ssh-private-key }}
       fetch-depth: 0
 
   - name: Checkout (other branches)
@@ -84,8 +96,8 @@ runs:
       path: ${{ inputs.pasta-base }}
       ref: ${{ github.ref_name }}
       submodules: true
-      token: ${{ secrets.SUBMODULES_TOKEN }}
-      ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      token: ${{ inputs.submodules-token }}
+      ssh-key: ${{ inputs.ssh-private-key }}
 
   # Faz checkout do repositório comum compartilhado
   - name: Checkout (comum)
@@ -94,7 +106,7 @@ runs:
       repository: ColibriAgile/comum
       path: comum
       ref: master
-      ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      ssh-key: ${{ inputs.ssh-private-key }}
 
   # Obtém a versão do build a partir do arquivo versao.ini
   - name: Obter versão
@@ -158,7 +170,7 @@ runs:
       pasta-destino: ${{ inputs.pasta-destino }}
       versao: ${{ steps.obter-versao.outputs.versao }}
       develop: ${{ github.ref == 'refs/heads/master' }}
-      token: ${{ secrets.REPO_KEY }}
+      token: ${{ inputs.repo-key }}
       
   - name: Listar conteúdo da PASTA_DESTINO
     shell: pwsh
@@ -197,4 +209,4 @@ runs:
       delete_tags: false
       delete_tag_pattern: ${{ inputs.tag-prefix }}*
     env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ inputs.github-token }}
