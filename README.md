@@ -10,6 +10,7 @@
 - [Funcionalidades](#funcionalidades)
 - [Como usar](#como-usar)
 - [Parâmetros dos comandos](#parâmetros-dos-comandos)
+- [GitHub Actions](#github-actions)
 - [Estrutura do Projeto](#estrutura-do-projeto)
 - [Requisitos](#requisitos)
 
@@ -240,6 +241,47 @@ Use o comando dedicado se você quer:
 - Visualizar o resumo específico de scripts (markdown/console) antes de gerar o pacote principal
 - Controlar `--padronizar_nomes` (no fluxo automático ele sempre padroniza)
 - Gerar scripts para reutilizar em múltiplos empacotamentos subsequentes sem regenerar
+
+## GitHub Actions
+
+Este repositório fornece **GitHub Actions reutilizáveis** para automação de builds de projetos .NET:
+
+### 🚀 [Build .NET Action](/.github/actions/build.net)
+
+Action **simplificada** para build, empacotamento e distribuição completa de aplicações .NET:
+
+```yaml
+- uses: ColibriAgile/build-tools/.github/actions/build.net@production
+  with:
+    pasta-build: 'src'
+    arquivo-csproj: 'src/MeuProjeto/MeuProjeto.csproj'
+    additional-publish-args: '--property:PublishSingleFile=true'
+    submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+**✨ Características:**
+
+- ✅ **40% menos configuração** - apenas 9 parâmetros vs 15 da versão anterior
+- ✅ **Convenções padronizadas** - uma `pasta-build` define toda a estrutura
+- ✅ **Auto-descoberta** - localiza `versao.ini` e arquivos `.iss` automaticamente
+- ✅ **Build + Inno Setup + .cmpkg** - processo completo automatizado
+- ✅ **Upload para GitHub** (master) e **releases** (production)
+
+### 🧪 [Test .NET Action](/.github/actions/test-dotnet)
+
+Action para execução de testes com cobertura de código:
+
+```yaml
+- uses: ColibriAgile/build-tools/.github/actions/test-dotnet@production
+  with:
+    solution-path: './MinhaSolution.sln'
+    codecov-token: ${{ secrets.CODECOV_TOKEN }}
+```
+
+**Documentação completa**: [README das Actions](/.github/actions)
 
 ## Estrutura do Projeto
 

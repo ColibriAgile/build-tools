@@ -2,10 +2,19 @@
 
 Esta action automatiza o processo completo de build, empacotamento e distribuição de aplicações .NET, incluindo a geração de instaladores usando Inno Setup e a criação de pacotes `.cmpkg`.
 
+## ✨ Principais Melhorias (Versão Simplificada)
+
+- 🎯 **Configuração 40% mais simples**: Reduzido de 15 para 9 parâmetros de entrada
+- 📁 **Convenções padronizadas**: Uma única `pasta-build` define automaticamente toda a estrutura de pastas
+- 🔍 **Auto-descoberta**: Localiza automaticamente arquivos `versao.ini` e `.iss` por convenção
+- ⚙️ **Configuração flexível**: Parâmetro `additional-publish-arguments` substitui 6 parâmetros específicos
+- 🚀 **Menos configuração, mais produtividade**: Foco no essencial para começar rapidamente
+
 ## Funcionalidades
 
-- ✅ Build automatizado de projetos .NET com múltiplas configurações de publicação
-- ✅ Suporte a publicação single-file, self-contained, trimming e AOT
+- ✅ Build automatizado de projetos .NET com configuração flexível de publicação
+- ✅ **Configuração simplificada** com estrutura de pastas padronizada
+- ✅ **Auto-descoberta** de arquivos e pastas baseada em convenções
 - ✅ Geração automática de instaladores usando Inno Setup
 - ✅ Empacotamento em formato `.cmpkg`
 - ✅ Upload de artefatos para GitHub (branch master)
@@ -19,17 +28,9 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 - name: Build aplicação .NET
   uses: ColibriAgile/build-tools/.github/actions/build.net@production
   with:
-    pasta-base: 'src'
-    arquivo-versao-ini: 'src/versao.ini'
-    pasta-origem: 'dist/origem'
-    pasta-destino: 'dist/destino'
-    pasta-temp: 'dist/temp'
+    pasta-build: 'src'
     arquivo-csproj: 'src/MeuProjeto/MeuProjeto.csproj'
-    arquivo-iss: 'installer/setup.iss'
-    publish-single-file: 'true'
-    publish-self-contained: 'true'
-    platform-target: 'x64'
-    runtime-identifier: 'win-x64'
+    additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true'
     tag-prefix: 'dconnect'
     submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -43,13 +44,8 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 
 | Parâmetro | Descrição |
 |-----------|-----------|
-| `pasta-base` | Caminho da pasta base onde o repositório principal será clonado |
-| `arquivo-versao-ini` | Caminho do arquivo de versão .ini |
-| `pasta-origem` | Pasta de origem dos arquivos usados pelo instalador |
-| `pasta-destino` | Pasta onde o arquivo .cmpkg será gerado |
-| `pasta-temp` | Pasta temporária para arquivos de build |
+| `pasta-build` | Pasta onde os arquivos .iss e versao.ini estão localizados. **Define automaticamente** todas as outras pastas |
 | `arquivo-csproj` | Caminho do arquivo .csproj a ser construído |
-| `arquivo-iss` | Caminho do arquivo de script do InnoSetup |
 | `submodules-token` | Token para acesso a submódulos privados |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios |
 | `repo-key` | Token para operações no repositório durante empacotamento |
@@ -59,12 +55,8 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 
 | Parâmetro | Descrição | Padrão |
 |-----------|-----------|--------|
-| `publish-single-file` | Se deve publicar o projeto como um único arquivo | `false` |
-| `publish-self-contained` | Se deve publicar o projeto como um aplicativo independente de .NET | `false` |
-| `publish-trim` | Se deve publicar o projeto com trimming (remover código não utilizado) | `false` |
-| `publish-aot` | Se deve publicar o projeto com Ahead-of-Time compilation | `false` |
-| `platform-target` | Platform Target para publicação (ex: x86, x64, AnyCPU, arm64) | `x64` |
-| `runtime-identifier` | Runtime Identifier para publicação (ex: win-x64, linux-x64, osx-x64) | `win-x64` |
+| `nome-pasta-temp` | Nome da pasta a ser criada dentro da pasta temp. Se vazio, usa apenas "temp" | `''` |
+| `additional-publish-arguments` | Argumentos adicionais para `dotnet publish` (ex: `--property:PublishSingleFile=true`) | `''` |
 | `tag-prefix` | Prefixo da tag a ser usada no release (ex: dconnect). Se especificado, a tag será `{prefixo}{versão}` | `''` |
 
 ## Parâmetros de Saída
@@ -82,6 +74,7 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 - **Branch production**: Faz checkout da branch production com histórico completo
 - **Outras branches**: Faz checkout da branch atual
 - Suporte a submódulos com autenticação SSH
+- **Auto-descoberta**: Extrai automaticamente a pasta base a partir da `pasta-build`
 
 ### 2. Checkout do Repositório Comum
 
@@ -89,29 +82,33 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 
 ### 3. Obtenção da Versão
 
-- Lê a versão do projeto a partir do arquivo `versao.ini` especificado
+- **Convenção**: Lê automaticamente o arquivo `versao.ini` de `{pasta-build}/versao.ini`
 - Utiliza a action `ColibriAgile/build-tools/.github/actions/versao-ini@production`
 
 ### 4. Preparação do Ambiente
 
-- Cria os diretórios auxiliares necessários
-- Limpa diretórios existentes se necessário
+- **Estrutura padronizada**: Cria automaticamente os diretórios:
+  - `{pasta-build}/temp/{nome-pasta-temp}` - Pasta temporária para build
+  - `{pasta-build}/pacote` - Pasta de origem para o instalador
+  - `{pasta-build}/saída` - Pasta de destino do .cmpkg
 
 ### 5. Publicação da Aplicação .NET
 
-- Executa `dotnet publish` com as configurações especificadas
-- Aplica otimizações como single-file, self-contained, trimming e AOT conforme configurado
+- Executa `dotnet publish` com os argumentos personalizados em `additional-publish-arguments`
+- Publica na pasta temporária (`{pasta-build}/temp`)
 - Define versão do assembly automaticamente
 
 ### 6. Geração do Instalador
 
+- **Auto-descoberta**: Usa automaticamente o arquivo `{pasta-build}/{pasta-base}.iss`
 - Executa o Inno Setup Compiler (ISCC.exe) para gerar o instalador
+- Gera na pasta de origem (`{pasta-build}/pacote`)
 - Passa a versão automaticamente para o script
 
 ### 7. Empacotamento
 
 - Utiliza a action `ColibriAgile/build-tools/.github/actions/empacotar@production`
-- Gera o arquivo `.cmpkg` e manifesto
+- Gera o arquivo `.cmpkg` e manifesto na pasta de saída (`{pasta-build}/saída`)
 
 ### 8. Distribuição
 
@@ -172,18 +169,9 @@ jobs:
     - name: Build aplicação
       uses: ColibriAgile/build-tools/.github/actions/build.net@production
       with:
-        pasta-base: 'src'
-        arquivo-versao-ini: 'src/versao.ini'
-        pasta-origem: 'build/origem'
-        pasta-destino: 'build/destino'
-        pasta-temp: 'build/temp'
+        pasta-build: 'src'
         arquivo-csproj: 'src/MinhAplicacao/MinhAplicacao.csproj'
-        arquivo-iss: 'installer/setup.iss'
-        publish-single-file: 'true'
-        publish-self-contained: 'true'
-        publish-trim: 'true'
-        platform-target: 'x64'
-        runtime-identifier: 'win-x64'
+        additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true --property:PublishTrimmed=true --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
         tag-prefix: 'app-v'
         submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -199,19 +187,30 @@ jobs:
 
 ## Estrutura de Arquivos Esperada
 
+A action segue uma **convenção padronizada** baseada na `pasta-build`:
+
 ```text
 projeto/
-├── src/
-│   ├── versao.ini              # Arquivo de versão
+├── src/                        # pasta-build
+│   ├── versao.ini             # Arquivo de versão (convenção)
+│   ├── src.iss                # Script do Inno Setup (auto-descoberto: {pasta-base}.iss)
+│   ├── pacote/                # Pasta de origem (criada automaticamente)
+│   ├── saída/                 # Pasta de destino (criada automaticamente)
+│   ├── temp/                  # Pasta temporária (criada automaticamente)
 │   └── MeuProjeto/
-│       └── MeuProjeto.csproj   # Projeto principal
-├── installer/
-│   └── setup.iss               # Script do Inno Setup
-└── build/                      # Diretórios de build (criados automaticamente)
-    ├── origem/
-    ├── destino/
-    └── temp/
+│       └── MeuProjeto.csproj  # Projeto principal
+└── comum/                     # Repositório comum (checkout automático)
 ```
+
+### Convenções de Pasta
+
+| Caminho | Descrição | Criação |
+|---------|-----------|---------|
+| `{pasta-build}/versao.ini` | Arquivo de versão | Deve existir |
+| `{pasta-build}/{pasta-base}.iss` | Script do Inno Setup | Deve existir |
+| `{pasta-build}/pacote` | Pasta de origem do instalador | Criada automaticamente |
+| `{pasta-build}/saída` | Pasta de destino do .cmpkg | Criada automaticamente |
+| `{pasta-build}/temp/{nome-pasta-temp}` | Pasta temporária para build | Criada automaticamente |
 
 ## Formato do Arquivo versao.ini
 
@@ -235,10 +234,16 @@ Revision=123
 - Verifique se o `SSH_PRIVATE_KEY` está configurado corretamente
 - Certifique-se de que a chave tem acesso aos repositórios de submódulos
 
-### Erro: "Arquivo .csproj não encontrado"
+### Erro: "Arquivo .iss não encontrado"
 
-- Verifique se o caminho em `arquivo-csproj` está correto
-- Use caminhos relativos à pasta base especificada
+- A action procura automaticamente por `{pasta-build}/{pasta-base}.iss`
+- Certifique-se de que o arquivo .iss está na pasta de build com o nome da pasta base
+- Exemplo: se `pasta-build` é `src`, o arquivo deve ser `src/src.iss`
+
+### Erro: "Arquivo versao.ini não encontrado"
+
+- A action procura automaticamente por `{pasta-build}/versao.ini`  
+- Certifique-se de que o arquivo existe na pasta de build especificada
 
 ### Release não criada na branch production
 

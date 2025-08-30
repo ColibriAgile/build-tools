@@ -2,51 +2,20 @@ name: Executa o build de um projeto .NET
 description: 'Automaticamente descobre e executa o build de projetos .NET'
 
 inputs:
-  pasta-base:
-    description: 'Caminho da pasta base do projeto onde o repositóro principal será clonado'
+  pasta-build:
+    description: 'Pasta onde os arquivos .iss e versao.ini estão localizados.'
     required: true
-  arquivo-versao-ini:
-    description: 'Caminho do arquivo de versão .ini'
-    required: true
-  pasta-origem:
-    description: 'Pasta de origem dos arquivos usados pelo instalador.'
-    required: true
-  pasta-destino:
-    description: 'Pasta onde o arquivo .cmpkg será gerado.'
-    required: true
-  pasta-temp:
-    description: 'Pasta temporária para arquivos de build.'
-    required: true
+  nome-pasta-temp:
+    description: 'Nome da pasta a ser criada dentro da pasta temp. Deixe vazio para usar temp.'
+    default: ''
+    required: false
   arquivo-csproj:
     description: 'Caminho do arquivo .csproj a ser construído.'
     required: true
-  arquivo-iss:
-    description: 'Caminho do arquivo de script do InnoSetup.'
-    required: true
-  publish-single-file:
-    description: 'Se deve publicar o projeto como um único arquivo.'
+  additional-publish-args:
+    description: 'Argumentos adicionais para o comando de publicação (ex: --property:PublishSingleFile=true).'
     required: false
-    default: 'false'
-  publish-self-contained:
-    description: 'Se deve publicar o projeto como um aplicativo independente de .NET.'
-    required: false
-    default: 'false'
-  publish-trim:
-    description: 'Se deve publicar o projeto com trimming (remover código não utilizado).'
-    required: false
-    default: 'false'
-  publish-aot:
-    description: 'Se deve publicar o projeto com Ahead-of-Time compilation.'
-    required: false
-    default: 'false'
-  platform-target:
-    description: 'Platform Target para publicação (ex: x86, x64, AnyCPU, arm64).'
-    required: false
-    default: 'x64'
-  runtime-identifier:
-    description: 'Runtime Identifier para publicação (ex: win-x64, linux-x64, osx-x64).'
-    required: false
-    default: 'win-x64'
+    default: ''
   tag-prefix:
     description: 'Prefixo da tag a ser usada no release (ex: dconnect).'
     required: false
@@ -78,11 +47,24 @@ outputs:
 runs:
   using: 'composite'
   steps:      
+  - name: Extrair primeira pasta do caminho
+    id: extrair
+    shell: pwsh
+    run: |
+      $caminho = "${{ inputs.pasta-build }}"
+      $pastaBase = $caminho -split '/' | Select-Object -First 1
+      echo "PASTA_BASE=$pastaBase" >> $env:GITHUB_ENV
+      echo "ARQUIVO_VERSAO_INI=${{ inputs.pasta-build }}/versao.ini" >> $env:GITHUB_ENV
+      echo "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" >> $env:GITHUB_ENV
+      echo "PASTA_DESTINO=${{ inputs.pasta-build }}/saída" >> $env:GITHUB_ENV
+      echo "PASTA_TEMP=${{ inputs.pasta-build }}/temp/${{ inputs.nome-pasta-temp }}" >> $env:GITHUB_ENV
+      echo "ARQUIVO_ISS=${{ inputs.pasta-build }}/$pastaBase.iss" >> $env:GITHUB_ENV
+
   - name: Checkout (production)
     if: github.ref == 'refs/heads/production'
     uses: actions/checkout@v5
     with:
-      path: ${{ inputs.pasta-base }}
+      path: ${{ env.PASTA_BASE }}
       ref: production
       submodules: true
       token: ${{ inputs.submodules-token }}
@@ -93,7 +75,7 @@ runs:
     if: github.ref != 'refs/heads/production'
     uses: actions/checkout@v5
     with:
-      path: ${{ inputs.pasta-base }}
+      path: ${{ env.PASTA_BASE }}
       ref: ${{ github.ref_name }}
       submodules: true
       token: ${{ inputs.submodules-token }}
@@ -113,14 +95,14 @@ runs:
     id: obter-versao
     uses: ColibriAgile/build-tools/.github/actions/versao-ini@production
     with:
-      caminho-versao-ini: ${{ inputs.arquivo-versao-ini }}
+      caminho-versao-ini: ${{ env.ARQUIVO_VERSAO_INI }}
 
   - name: Criar diretórios auxiliares
     shell: pwsh
     run: |
-      New-Item -ItemType Directory -Force -Path "${{ inputs.pasta-temp }}"
-      New-Item -ItemType Directory -Force -Path "${{ inputs.pasta-origem }}"
-      New-Item -ItemType Directory -Force -Path "${{ inputs.pasta-destino }}"
+      New-Item -ItemType Directory -Force -Path "${{ env.PASTA_TEMP }}"
+      New-Item -ItemType Directory -Force -Path "${{ env.PASTA_ORIGEM }}"
+      New-Item -ItemType Directory -Force -Path "${{ env.PASTA_DESTINO }}"
 
   # Restaura dependências do projeto e publica a aplicação .NET na pasta temporária
   - name: Publicar aplicação .NET
@@ -128,13 +110,8 @@ runs:
     run: |
       dotnet publish ${{ inputs.arquivo-csproj }} `
         --configuration Release `
-        --output "${{ inputs.pasta-temp }}" `
-        --property:PublishSingleFile=${{ inputs.publish-single-file }} `
-        --property:SelfContained=${{ inputs.publish-self-contained }} `
-        --property:PublishAot=${{ inputs.publish-aot }} `
-        --property:PublishTrimmed=${{ inputs.publish-trim }} `
-        --property:RuntimeIdentifier=${{ inputs.runtime-identifier }} `
-        --property:PlatformTarget=${{ inputs.platform-target }} `
+        --output "${{ env.PASTA_TEMP }}" `
+        ${{ inputs.additional-publish-args }}
         --property:Version=${{ steps.obter-versao.outputs.versao }} `
         --property:FileVersion=${{ steps.obter-versao.outputs.versao }} `
         --property:DebugType=None `
@@ -144,15 +121,15 @@ runs:
   - name: Listar conteúdo da PASTA_TEMP
     shell: pwsh
     run: |
-      Get-ChildItem -Path "${{ inputs.pasta-temp }}" -Recurse
+      Get-ChildItem -Path "${{ env.PASTA_TEMP }}" -Recurse
 
   # Gera o instalador da aplicação usando o script do Inno Setup
   - name: Gerar instalador da aplicação
     shell: pwsh
     run: |
       ISCC.exe `
-        "${{ inputs.arquivo-iss }}" `
-        /O${{ inputs.pasta-origem }} `
+        "${{ env.ARQUIVO_ISS }}" `
+        /O${{ env.PASTA_ORIGEM }} `
         /dAppVersion=${{ steps.obter-versao.outputs.versao }} `
         /dFileVersion=${{ steps.obter-versao.outputs.versao }} 
 
@@ -160,14 +137,14 @@ runs:
   - name: Listar conteúdo da PASTA_ORIGEM
     shell: pwsh
     run: |
-      Get-ChildItem -Path "${{ inputs.pasta-origem }}" -Recurse
+      Get-ChildItem -Path "${{ env.PASTA_ORIGEM }}" -Recurse
 
   - name: Empacotar artefatos
     id: empacotar
     uses: ColibriAgile/build-tools/.github/actions/empacotar@production
     with:
-      pasta-origem: ${{ inputs.pasta-origem }}
-      pasta-destino: ${{ inputs.pasta-destino }}
+      pasta-origem: ${{ env.PASTA_ORIGEM }}
+      pasta-destino: ${{ env.PASTA_DESTINO }}
       versao: ${{ steps.obter-versao.outputs.versao }}
       develop: ${{ github.ref == 'refs/heads/master' }}
       token: ${{ inputs.repo-key }}
@@ -175,7 +152,7 @@ runs:
   - name: Listar conteúdo da PASTA_DESTINO
     shell: pwsh
     run: |
-      Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Recurse
+      Get-ChildItem -Path "${{ env.PASTA_DESTINO }}" -Recurse
 
   # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch master)
   - name: Upload do CMPKG como artefato (somente branch master)
@@ -197,8 +174,8 @@ runs:
       target_commitish: production
       generate_release_notes: true
       files: |
-        ${{ inputs.pasta-destino }}/${{ steps.empacotar.outputs.nome-cmpkg }}
-        ${{ inputs.pasta-destino }}/manifesto.dat
+        ${{ env.PASTA_DESTINO }}/${{ steps.empacotar.outputs.nome-cmpkg }}
+        ${{ env.PASTA_DESTINO }}/manifesto.dat
 
   # Apaga releases antigos, mantendo apenas os 5 mais recentes
   - name: Apagar releases antigos (manter últimos 5)
