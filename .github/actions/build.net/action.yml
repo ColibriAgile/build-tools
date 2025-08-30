@@ -105,22 +105,26 @@ runs:
   - name: Publicar aplicação .NET
     shell: pwsh
     run: |
-      $args = @(
-        "--configuration Release"
-        "--output `${{ env.PASTA_TEMP }}`"
-        "--property:Version=${{ steps.obter-versao.outputs.versao }}"
-        "--property:FileVersion=${{ steps.obter-versao.outputs.versao }}"
-        "--property:DebugType=None"
-        "--property:DebugSymbols=false"
-      )
+      # Inicializa lista vazia de argumentos
+      $args = New-Object System.Collections.Generic.List[string]
 
-      # Transforma os argumentos adicionais em array, se não estiverem vazios
+      # Adiciona argumentos fixos
+      $args.Add("--configuration Release")
+      $args.Add("--output=${{ env.PASTA_TEMP }}")
+      $args.Add("--property:Version=${{ steps.obter-versao.outputs.versao }}")
+      $args.Add("--property:FileVersion=${{ steps.obter-versao.outputs.versao }}")
+      $args.Add("--property:DebugType=None")
+      $args.Add("--property:DebugSymbols=false")
+
+      # Adiciona argumentos adicionais se existirem
       $extraArgsRaw = "${{ inputs.additional-publish-args }}"
       if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
-        $args += $extraArgsRaw.Split(" ")
+        $extraArgsRaw.Split(" ") | ForEach-Object { $args.Add($_) }
       }
 
+      # Executa o comando
       dotnet publish "${{ inputs.arquivo-csproj }}" @args
+
 
 
 
