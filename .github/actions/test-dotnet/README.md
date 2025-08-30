@@ -121,10 +121,6 @@ jobs:
     exclude-paths: 'submodules, legacy, external'
     upload-codecov: 'true'
     codecov-token: ${{ secrets.CODECOV_TOKEN }}
-```
-  with:
-    project-suffix: '.IntegrationTests'
-```
 
 ## Como Funciona
 
