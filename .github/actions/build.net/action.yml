@@ -105,7 +105,6 @@ runs:
   - name: Publicar aplicação .NET
     shell: pwsh
     run: |
-      # Monta os argumentos fixos como uma lista
       $args = @(
         "--configuration Release"
         "--output `${{ env.PASTA_TEMP }}`"
@@ -115,14 +114,13 @@ runs:
         "--property:DebugSymbols=false"
       )
 
-      # Divide os argumentos adicionais por espaço e adiciona à lista, se existirem
-      if (${{ inputs.additional-publish-args }}) {
-        $extras = "${{ inputs.additional-publish-args }}".Split(" ")
-        $args += $extras
+      # Transforma os argumentos adicionais em array, se não estiverem vazios
+      $extraArgsRaw = "${{ inputs.additional-publish-args }}"
+      if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
+        $args += $extraArgsRaw.Split(" ")
       }
 
-      # Executa o dotnet publish com todos os argumentos
-      dotnet publish ${{ inputs.arquivo-csproj }} @args
+      dotnet publish "${{ inputs.arquivo-csproj }}" @args
 
 
 
