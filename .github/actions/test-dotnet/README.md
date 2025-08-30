@@ -1,0 +1,159 @@
+# Test .NET Projects with Coverage Action
+
+Esta action genérica automaticamente descobre e executa testes em projetos .NET com cobertura de código.
+
+## Funcionalidades
+
+- 🔍 **Descoberta automática**: Encontra projetos de teste baseado em padrão de nome
+- 📦 **Restore automático**: Executa `dotnet restore` em todos os projetos descobertos
+- 🧪 **Execução de testes**: Roda `dotnet test` com cobertura de código
+- 📊 **Publicação de resultados**: Upload de resultados de teste e cobertura
+- 🚀 **Upload para Codecov**: Integração opcional com Codecov
+- 📋 **Relatórios no GitHub**: Publicação de resultados diretamente no GitHub
+
+## Parâmetros
+
+| Parâmetro | Descrição | Obrigatório | Padrão |
+|-----------|-----------|-------------|---------|
+| `project-suffix` | Sufixo dos projetos de teste a serem descobertos | ❌ | `.Testes` |
+| `working-directory` | Diretório de trabalho onde procurar pelos projetos | ❌ | `.` |
+| `dotnet-version` | Versão do .NET SDK a ser usada | ❌ | `''` |
+| `upload-codecov` | Se deve fazer upload dos resultados para o Codecov | ❌ | `true` |
+| `codecov-token` | Token do Codecov para upload dos resultados | ❌ | `''` |
+| `repository-slug` | Slug do repositório para o Codecov (ex: owner/repo) | ❌ | `''` |
+| `verbosity` | Nível de verbosidade do dotnet test | ❌ | `normal` |
+
+## Exemplo de Uso
+
+### Uso Básico
+
+```yaml
+name: Testes
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Run .NET Tests
+      uses: ./.github/actions/test-dotnet
+```
+
+### Uso Completo
+
+```yaml
+name: Testes
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Run .NET Tests with Coverage
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.Testes'
+        working-directory: './src'
+        dotnet-version: '8.0.x'
+        upload-codecov: 'true'
+        codecov-token: ${{ secrets.CODECOV_TOKEN }}
+        repository-slug: 'owner/repo'
+        verbosity: 'detailed'
+```
+
+### Diferentes Padrões de Projeto
+
+```yaml
+# Para projetos terminados em .Tests
+- name: Run Unit Tests
+  uses: ./.github/actions/test-dotnet
+  with:
+    project-suffix: '.Tests'
+
+# Para projetos terminados em .IntegrationTests
+- name: Run Integration Tests
+  uses: ./.github/actions/test-dotnet
+  with:
+    project-suffix: '.IntegrationTests'
+```
+
+## Como Funciona
+
+1. **Descoberta**: A action procura recursivamente por arquivos `.csproj` que terminem com o sufixo especificado
+2. **Restore**: Executa `dotnet restore` em cada projeto encontrado
+3. **Testes**: Executa `dotnet test` com cobertura de código para cada projeto
+4. **Coleta**: Coleta resultados `.trx` e arquivos de cobertura `.xml`
+5. **Publicação**: Faz upload dos artefatos e publica resultados no GitHub
+6. **Codecov**: Opcionalmente envia cobertura para o Codecov
+
+## Estrutura de Projeto Suportada
+
+A action funciona com qualquer estrutura de projeto, desde que os projetos de teste sigam o padrão de nomenclatura:
+
+```text
+├── src/
+│   ├── MeuProjeto/
+│   │   └── MeuProjeto.csproj
+│   └── MeuProjeto.Testes/
+│       └── MeuProjeto.Testes.csproj
+├── tests/
+│   ├── UnitTests/
+│   │   └── UnitTests.csproj (não será descoberto)
+│   └── IntegrationTests.Testes/
+│       └── IntegrationTests.Testes.csproj (será descoberto)
+└── MyProject.Tests/
+    └── MyProject.Tests.csproj (não será descoberto com sufixo padrão)
+```
+
+## Saídas (Outputs)
+
+A action não produz outputs diretos, mas gera os seguintes artefatos:
+
+- **test-results-[run-id]**: Arquivos `.trx` com resultados dos testes
+- **code-coverage-[run-id]**: Arquivos de cobertura em formato Cobertura XML
+
+## Requisitos
+
+- Projetos .NET com suporte ao `dotnet test`
+- Projetos de teste configurados para gerar cobertura de código
+- (Opcional) Token do Codecov para upload de cobertura
+
+## Troubleshooting
+
+### Nenhum projeto encontrado
+
+```text
+❌ Nenhum projeto de teste encontrado com o sufixo '.Testes'
+```
+
+**Solução**: Verifique se os nomes dos projetos terminam exatamente com o sufixo especificado.
+
+### Falha no restore
+
+```text
+❌ Falha ao restaurar dependências para projeto.csproj
+```
+
+**Solução**: Verifique se todos os pacotes NuGet estão disponíveis e as referências estão corretas.
+
+### Testes não passam
+
+```text
+❌ Testes falharam para projeto.csproj
+```
+
+**Solução**: A action continuará executando outros projetos, mas marcará o job como falhado no final.

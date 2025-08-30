@@ -1,0 +1,186 @@
+name: 'Executa testes .NET com cobertura de código'
+description: 'Automaticamente descobre e executa testes em projetos .NET com cobertura de código'
+
+inputs:
+  project-suffix:
+    description: 'Sufixo dos projetos de teste a serem descobertos'
+    required: false
+    default: '.Testes'
+  
+  working-directory:
+    description: 'Diretório de trabalho onde procurar pelos projetos'
+    required: false
+    default: '.'
+  
+  dotnet-version:
+    description: 'Versão do .NET SDK a ser usada'
+    required: false
+    default: ''
+  
+  upload-codecov:
+    description: 'Se deve fazer upload dos resultados para o Codecov'
+    required: false
+    default: 'true'
+  
+  codecov-token:
+    description: 'Token do Codecov para upload dos resultados'
+    required: false
+    default: ''
+  
+  repository-slug:
+    description: 'Slug do repositório para o Codecov (ex: owner/repo)'
+    required: false
+    default: ''
+  
+  verbosity:
+    description: 'Nível de verbosidade do dotnet test'
+    required: false
+    default: 'normal'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup .NET
+      if: inputs.dotnet-version != ''
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Descobrir projetos de teste
+      id: discover-projects
+      shell: pwsh
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        $suffix = "${{ inputs.project-suffix }}"
+        Write-Host "🔍 Procurando por projetos terminados em '$suffix.csproj'..."
+        
+        $testProjects = Get-ChildItem -Path . -Filter "*$suffix.csproj" -Recurse | Select-Object -ExpandProperty FullName
+        
+        if ($testProjects.Count -eq 0) {
+            Write-Host "❌ Nenhum projeto de teste encontrado com o sufixo '$suffix'"
+            exit 1
+        }
+        
+        Write-Host "✅ Encontrados $($testProjects.Count) projeto(s) de teste:"
+        foreach ($project in $testProjects) {
+            $relativePath = [System.IO.Path]::GetRelativePath((Get-Location), $project)
+            Write-Host "  📦 $relativePath"
+        }
+        
+        # Converter para paths relativos e criar uma string JSON
+        $relativeProjects = $testProjects | ForEach-Object { [System.IO.Path]::GetRelativePath((Get-Location), $_) }
+        $projectsJson = $relativeProjects | ConvertTo-Json -Compress
+        
+        # Definir outputs
+        "projects=$projectsJson" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        "project-count=$($testProjects.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+    - name: Restore dependencies
+      shell: pwsh
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        Write-Host "🔄 Restaurando dependências..."
+        $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
+        
+        foreach ($project in $projects) {
+            Write-Host "📦 Restaurando: $project"
+            dotnet restore "$project"
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "❌ Falha ao restaurar dependências para $project"
+                exit 1
+            }
+        }
+
+    - name: Run tests with coverage
+      shell: pwsh
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        Write-Host "🧪 Executando testes com cobertura de código..."
+        $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
+        
+        # Limpar diretório de resultados
+        if (Test-Path "TestResults") {
+            Remove-Item "TestResults" -Recurse -Force
+        }
+        New-Item -ItemType Directory -Path "TestResults" -Force | Out-Null
+        
+        $allTestsPassed = $true
+        
+        foreach ($project in $projects) {
+            $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)
+            Write-Host "🧪 Executando testes para: $projectName"
+            
+            dotnet test "$project" `
+              --verbosity ${{ inputs.verbosity }} `
+              --collect:"XPlat Code Coverage" `
+              --logger trx `
+              --results-directory "TestResults/$projectName" `
+              --no-restore
+              
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "❌ Testes falharam para $project"
+                $allTestsPassed = $false
+            } else {
+                Write-Host "✅ Testes passaram para $project"
+            }
+        }
+        
+        if (-not $allTestsPassed) {
+            Write-Host "❌ Alguns testes falharam"
+            exit 1
+        }
+
+    - name: List test results (debug)
+      if: always()
+      shell: pwsh
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        Write-Host "📋 Conteúdo do diretório TestResults:"
+        if (Test-Path "TestResults") {
+            Get-ChildItem "TestResults" -Recurse | Select-Object FullName, Length | Format-Table
+            
+            Write-Host "🔍 Arquivos .trx encontrados:"
+            Get-ChildItem -Path "TestResults" -Filter "*.trx" -Recurse | Select-Object FullName | Format-Table
+            
+            Write-Host "📊 Arquivos de cobertura encontrados:"
+            Get-ChildItem -Path "TestResults" -Filter "coverage.cobertura.xml" -Recurse | Select-Object FullName | Format-Table
+        } else {
+            Write-Host "❌ Diretório TestResults não encontrado"
+        }
+
+    - name: Publish test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ github.run_id }}
+        path: ${{ inputs.working-directory }}/TestResults/**/*.trx
+        if-no-files-found: warn
+
+    - name: Publish code coverage
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: code-coverage-${{ github.run_id }}
+        path: ${{ inputs.working-directory }}/TestResults/**/coverage.cobertura.xml
+        if-no-files-found: warn
+
+    - name: Upload coverage reports to Codecov
+      if: success() && inputs.upload-codecov == 'true' && inputs.codecov-token != ''
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ inputs.codecov-token }}
+        slug: ${{ inputs.repository-slug }}
+        directory: ${{ inputs.working-directory }}/TestResults/
+        fail_ci_if_error: false
+        files: ${{ inputs.working-directory }}/TestResults/**/coverage.cobertura.xml
+        flags: unittests
+        verbose: true
+
+    - name: Publish Test Results to GitHub
+      if: always()
+      uses: dorny/test-reporter@v2
+      with:
+        name: .NET Tests Results
+        path: ${{ inputs.working-directory }}/TestResults/**/*.trx
+        reporter: dotnet-trx
+        fail-on-error: false
