@@ -190,7 +190,7 @@ runs:
             # Adicionar platform target se especificado
             $platformTarget = "${{ inputs.platform-target }}"
             if ($platformTarget -and $platformTarget.Trim() -ne "") {
-                $testParams += @("--platform", $platformTarget.Trim())
+                $testParams += @("-p:Platform=$($platformTarget.Trim())")
                 Write-Host "  🏗️ Platform Target: $($platformTarget.Trim())"
             }
             
