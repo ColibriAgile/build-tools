@@ -105,14 +105,26 @@ runs:
   - name: Publicar aplicação .NET
     shell: pwsh
     run: |
-      dotnet publish ${{ inputs.arquivo-csproj }} `
-        --configuration Release `
-        --output "${{ env.PASTA_TEMP }}" `        
-        --property:Version=${{ steps.obter-versao.outputs.versao }} `
-        --property:FileVersion=${{ steps.obter-versao.outputs.versao }} `
-        --property:DebugType=None `
-        --property:DebugSymbols=false `
-        ${{ inputs.additional-publish-args }}
+      # Monta os argumentos fixos como uma lista
+      $args = @(
+        "--configuration Release"
+        "--output `${{ env.PASTA_TEMP }}`"
+        "--property:Version=${{ steps.obter-versao.outputs.versao }}"
+        "--property:FileVersion=${{ steps.obter-versao.outputs.versao }}"
+        "--property:DebugType=None"
+        "--property:DebugSymbols=false"
+      )
+
+      # Divide os argumentos adicionais por espaço e adiciona à lista, se existirem
+      if (${{ inputs.additional-publish-args }}) {
+        $extras = "${{ inputs.additional-publish-args }}".Split(" ")
+        $args += $extras
+      }
+
+      # Executa o dotnet publish com todos os argumentos
+      dotnet publish ${{ inputs.arquivo-csproj }} @args
+
+
 
   # Lista o conteúdo da pasta temporária após o publish
   - name: Listar conteúdo da PASTA_TEMP
