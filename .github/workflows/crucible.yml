@@ -11,7 +11,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      CRUCIBLE_HOST: https://code.ncrcolibri.com.br
+      CRUCIBLE_HOST: https://code.colibricloud.com
       RULE_PORT: 443
 
     steps:
