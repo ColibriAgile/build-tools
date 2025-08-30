@@ -40,7 +40,7 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Setup .NET
+    - name: Configurar .NET SDK
       if: inputs.dotnet-version != ''
       uses: actions/setup-dotnet@v4
       with:
@@ -75,7 +75,7 @@ runs:
         "projects=$projectsJson" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         "project-count=$($testProjects.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
-    - name: Restore dependencies
+    - name: Restaurar dependências
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
       run: |
@@ -84,14 +84,29 @@ runs:
         
         foreach ($project in $projects) {
             Write-Host "📦 Restaurando: $project"
-            dotnet restore "$project"
-            if ($LASTEXITCODE -ne 0) {
+            
+            # Navegar para o diretório do projeto
+            $projectDir = Split-Path $project -Parent
+            $projectFile = Split-Path $project -Leaf
+            
+            if ($projectDir -and (Test-Path $projectDir)) {
+                Push-Location $projectDir
+                Write-Host "  📁 Mudando para diretório: $projectDir"
+                dotnet restore "$projectFile"
+                $restoreResult = $LASTEXITCODE
+                Pop-Location
+            } else {
+                dotnet restore "$project"
+                $restoreResult = $LASTEXITCODE
+            }
+            
+            if ($restoreResult -ne 0) {
                 Write-Host "❌ Falha ao restaurar dependências para $project"
                 exit 1
             }
         }
 
-    - name: Run tests with coverage
+    - name: Executar testes com cobertura
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
       run: |
@@ -105,19 +120,43 @@ runs:
         New-Item -ItemType Directory -Path "TestResults" -Force | Out-Null
         
         $allTestsPassed = $true
+        $originalLocation = Get-Location
         
         foreach ($project in $projects) {
             $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)
             Write-Host "🧪 Executando testes para: $projectName"
             
-            dotnet test "$project" `
-              --verbosity ${{ inputs.verbosity }} `
-              --collect:"XPlat Code Coverage" `
-              --logger trx `
-              --results-directory "TestResults/$projectName" `
-              --no-restore
-              
-            if ($LASTEXITCODE -ne 0) {
+            # Navegar para o diretório do projeto
+            $projectDir = Split-Path $project -Parent
+            $projectFile = Split-Path $project -Leaf
+            $resultsDir = Join-Path $originalLocation "TestResults" $projectName
+            
+            if ($projectDir -and (Test-Path $projectDir)) {
+                Push-Location $projectDir
+                Write-Host "  📁 Mudando para diretório: $projectDir"
+                Write-Host "  📊 Resultados serão salvos em: $resultsDir"
+                
+                dotnet test "$projectFile" `
+                  --verbosity ${{ inputs.verbosity }} `
+                  --collect:"XPlat Code Coverage" `
+                  --logger trx `
+                  --results-directory "$resultsDir" `
+                  --no-restore
+                
+                $testResult = $LASTEXITCODE
+                Pop-Location
+            } else {
+                dotnet test "$project" `
+                  --verbosity ${{ inputs.verbosity }} `
+                  --collect:"XPlat Code Coverage" `
+                  --logger trx `
+                  --results-directory "TestResults/$projectName" `
+                  --no-restore
+                
+                $testResult = $LASTEXITCODE
+            }
+            
+            if ($testResult -ne 0) {
                 Write-Host "❌ Testes falharam para $project"
                 $allTestsPassed = $false
             } else {
@@ -130,7 +169,7 @@ runs:
             exit 1
         }
 
-    - name: List test results (debug)
+    - name: Listar resultados dos testes (debug)
       if: always()
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
@@ -148,7 +187,7 @@ runs:
             Write-Host "❌ Diretório TestResults não encontrado"
         }
 
-    - name: Publish test results
+    - name: Publicar resultados dos testes
       if: always()
       uses: actions/upload-artifact@v4
       with:
@@ -156,7 +195,7 @@ runs:
         path: ${{ inputs.working-directory }}/TestResults/**/*.trx
         if-no-files-found: warn
 
-    - name: Publish code coverage
+    - name: Publicar cobertura de código
       if: always()
       uses: actions/upload-artifact@v4
       with:
@@ -164,7 +203,7 @@ runs:
         path: ${{ inputs.working-directory }}/TestResults/**/coverage.cobertura.xml
         if-no-files-found: warn
 
-    - name: Upload coverage reports to Codecov
+    - name: Enviar cobertura para o Codecov
       if: success() && inputs.upload-codecov == 'true' && inputs.codecov-token != ''
       uses: codecov/codecov-action@v5
       with:
@@ -175,11 +214,11 @@ runs:
         flags: unittests
         verbose: true
 
-    - name: Publish Test Results to GitHub
+    - name: Publicar resultados dos testes no GitHub
       if: always()
       uses: dorny/test-reporter@v2
       with:
-        name: .NET Tests Results
+        name: Resultados dos Testes .NET
         path: ${{ inputs.working-directory }}/TestResults/**/*.trx
         reporter: dotnet-trx
         fail-on-error: false

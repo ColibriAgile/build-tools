@@ -196,3 +196,31 @@ Error: Got unexpected extra argument (./TestResults\...\coverage.cobertura.xml)
   </ItemGroup>
 </Project>
 ```
+
+### Erro de dependências relativas - "was not found"
+
+```text
+error MSB4019: The imported project "..\_lib\CoLib.Cache\Cache.projitems" was not found
+```
+
+**Causa**: O projeto de teste tem dependências com caminhos relativos que só funcionam quando executados do diretório correto do projeto.
+
+**Solução**: A action foi atualizada para executar `dotnet restore` e `dotnet test` a partir do diretório onde está localizado cada projeto, garantindo que as dependências relativas sejam resolvidas corretamente.
+
+**Como funciona agora:**
+1. A action muda para o diretório do projeto de teste (`Push-Location`)
+2. Executa o comando usando apenas o nome do arquivo `.csproj`
+3. Retorna ao diretório original (`Pop-Location`)
+
+**Estrutura suportada:**
+```text
+├── ProjectA/
+│   ├── ProjectA.csproj
+│   └── ProjectA.Testes/
+│       └── ProjectA.Testes.csproj  # ✅ Executado de dentro do diretório
+├── _lib/
+│   └── SharedLib/
+│       └── SharedLib.projitems     # ✅ Dependência relativa funciona
+└── ProjectB.Testes/
+    └── ProjectB.Testes.csproj
+```
