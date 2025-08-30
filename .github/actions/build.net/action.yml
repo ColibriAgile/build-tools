@@ -20,9 +20,6 @@ inputs:
     description: 'Prefixo da tag a ser usada no release (ex: dconnect).'
     required: false
     default: ''
-  submodules-token:
-    description: 'Token para acesso a submódulos privados (secrets.SUBMODULES_TOKEN)'
-    required: true
   ssh-private-key:
     description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
     required: true
@@ -67,7 +64,7 @@ runs:
       path: ${{ env.PASTA_BASE }}
       ref: production
       submodules: true
-      token: ${{ inputs.submodules-token }}
+      token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
       fetch-depth: 0
 
@@ -78,7 +75,7 @@ runs:
       path: ${{ env.PASTA_BASE }}
       ref: ${{ github.ref_name }}
       submodules: true
-      token: ${{ inputs.submodules-token }}
+      token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
 
   # Faz checkout do repositório comum compartilhado
@@ -110,12 +107,12 @@ runs:
     run: |
       dotnet publish ${{ inputs.arquivo-csproj }} `
         --configuration Release `
-        --output "${{ env.PASTA_TEMP }}" `
-        ${{ inputs.additional-publish-args }}
+        --output "${{ env.PASTA_TEMP }}" `        
         --property:Version=${{ steps.obter-versao.outputs.versao }} `
         --property:FileVersion=${{ steps.obter-versao.outputs.versao }} `
         --property:DebugType=None `
-        --property:DebugSymbols=false      
+        --property:DebugSymbols=false `
+        ${{ inputs.additional-publish-args }}
 
   # Lista o conteúdo da pasta temporária após o publish
   - name: Listar conteúdo da PASTA_TEMP

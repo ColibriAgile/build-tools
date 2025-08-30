@@ -31,8 +31,7 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
     pasta-build: 'src'
     arquivo-csproj: 'src/MeuProjeto/MeuProjeto.csproj'
     additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true'
-    tag-prefix: 'dconnect'
-    submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+    tag-prefix: 'dconnect'    
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
     github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -46,7 +45,6 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 |-----------|-----------|
 | `pasta-build` | Pasta onde os arquivos .iss e versao.ini estão localizados. **Define automaticamente** todas as outras pastas |
 | `arquivo-csproj` | Caminho do arquivo .csproj a ser construído |
-| `submodules-token` | Token para acesso a submódulos privados |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios |
 | `repo-key` | Token para operações no repositório durante empacotamento |
 | `github-token` | Token padrão do GitHub |
@@ -145,7 +143,6 @@ Esta action requer as seguintes ferramentas no runner:
 
 A action requer que os seguintes secrets sejam passados como inputs:
 
-- `submodules-token`: Token para acesso a submódulos privados
 - `ssh-private-key`: Chave SSH para autenticação com repositórios
 - `repo-key`: Token para operações no repositório durante empacotamento  
 - `github-token`: Token padrão do GitHub (use `${{ secrets.GITHUB_TOKEN }}`)
@@ -172,8 +169,7 @@ jobs:
         pasta-build: 'src'
         arquivo-csproj: 'src/MinhAplicacao/MinhAplicacao.csproj'
         additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true --property:PublishTrimmed=true --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
-        tag-prefix: 'app-v'
-        submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+        tag-prefix: 'app-v'        
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
         github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -259,8 +255,7 @@ Revision=123
 ### Erro: "Unrecognized named-value: 'secrets'"
 
 - Este erro ocorre quando os tokens não são passados corretamente como inputs
-- Certifique-se de incluir todos os inputs obrigatórios de tokens:
-  - `submodules-token: ${{ secrets.SUBMODULES_TOKEN }}`
+- Certifique-se de incluir todos os inputs obrigatórios de tokens:  
   - `ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}`
   - `repo-key: ${{ secrets.REPO_KEY }}`
   - `github-token: ${{ secrets.GITHUB_TOKEN }}`
