@@ -1,0 +1,200 @@
+name: Executa o build de um projeto .NET
+description: 'Automaticamente descobre e executa o build de projetos .NET'
+
+inputs:
+  pasta-base:
+    description: 'Caminho da pasta base do projeto onde o repositóro principal será clonado'
+    required: true
+  arquivo-versao-ini:
+    description: 'Caminho do arquivo de versão .ini'
+    required: true
+  pasta-origem:
+    description: 'Pasta de origem dos arquivos usados pelo instalador.'
+    required: true
+  pasta-destino:
+    description: 'Pasta onde o arquivo .cmpkg será gerado.'
+    required: true
+  pasta-temp:
+    description: 'Pasta temporária para arquivos de build.'
+    required: true
+  arquivo-csproj:
+    description: 'Caminho do arquivo .csproj a ser construído.'
+    required: true
+  arquivo-iss:
+    description: 'Caminho do arquivo de script do InnoSetup.'
+    required: true
+  publish-single-file:
+    description: 'Se deve publicar o projeto como um único arquivo.'
+    required: false
+    default: 'false'
+  publish-self-contained:
+    description: 'Se deve publicar o projeto como um aplicativo independente de .NET.'
+    required: false
+    default: 'false'
+  publish-trim:
+    description: 'Se deve publicar o projeto com trimming (remover código não utilizado).'
+    required: false
+    default: 'false'
+  publish-aot:
+    description: 'Se deve publicar o projeto com Ahead-of-Time compilation.'
+    required: false
+    default: 'false'
+  platform-target:
+    description: 'Platform Target para publicação (ex: x86, x64, AnyCPU, arm64).'
+    required: false
+    default: 'x64'
+  runtime-identifier:
+    description: 'Runtime Identifier para publicação (ex: win-x64, linux-x64, osx-x64).'
+    required: false
+    default: 'win-x64'
+  tag-prefix:
+    description: 'Prefixo da tag a ser usada no release (ex: dconnect).'
+    required: false
+    default: ''
+
+outputs:
+  versao:
+    description: 'Versão do projeto obtida do arquivo versao.ini'
+    value: ${{ steps.obter-versao.outputs.versao }}
+  caminho-cmpkg:
+    description: 'Caminho completo do arquivo .cmpkg gerado'
+    value: ${{ steps.empacotar.outputs.caminho-cmpkg }}
+  nome-cmpkg:
+    description: 'Nome do arquivo .cmpkg gerado'
+    value: ${{ steps.empacotar.outputs.nome-cmpkg }}
+
+runs:
+  using: 'composite'
+  steps:      
+  - name: Checkout (production)
+    if: github.ref == 'refs/heads/production'
+    uses: actions/checkout@v5
+    with:
+      path: ${{ inputs.pasta-base }}
+      ref: production
+      submodules: true
+      token: ${{ secrets.SUBMODULES_TOKEN }}
+      ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      fetch-depth: 0
+
+  - name: Checkout (other branches)
+    if: github.ref != 'refs/heads/production'
+    uses: actions/checkout@v5
+    with:
+      path: ${{ inputs.pasta-base }}
+      ref: ${{ github.ref_name }}
+      submodules: true
+      token: ${{ secrets.SUBMODULES_TOKEN }}
+      ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+  # Faz checkout do repositório comum compartilhado
+  - name: Checkout (comum)
+    uses: actions/checkout@v5
+    with:
+      repository: ColibriAgile/comum
+      path: comum
+      ref: master
+      ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+  # Obtém a versão do build a partir do arquivo versao.ini
+  - name: Obter versão
+    id: obter-versao
+    uses: ColibriAgile/build-tools/.github/actions/versao-ini@production
+    with:
+      caminho-versao-ini: ${{ inputs.arquivo-versao-ini }}
+
+  - name: Criar diretórios auxiliares
+    shell: pwsh
+    run: |
+      New-Item -ItemType Directory -Force -Path "${{ inputs.pasta-temp }}"
+      New-Item -ItemType Directory -Force -Path "${{ inputs.pasta-origem }}"
+      New-Item -ItemType Directory -Force -Path "${{ inputs.pasta-destino }}"
+
+  # Restaura dependências do projeto e publica a aplicação .NET na pasta temporária
+  - name: Publicar aplicação .NET
+    shell: pwsh
+    run: |
+      dotnet publish ${{ inputs.arquivo-csproj }} `
+        --configuration Release `
+        --output "${{ inputs.pasta-temp }}" `
+        --property:PublishSingleFile=${{ inputs.publish-single-file }} `
+        --property:SelfContained=${{ inputs.publish-self-contained }} `
+        --property:PublishAot=${{ inputs.publish-aot }} `
+        --property:PublishTrimmed=${{ inputs.publish-trim }} `
+        --property:RuntimeIdentifier=${{ inputs.runtime-identifier }} `
+        --property:PlatformTarget=${{ inputs.platform-target }} `
+        --property:Version=${{ steps.obter-versao.outputs.versao }} `
+        --property:FileVersion=${{ steps.obter-versao.outputs.versao }} `
+        --property:DebugType=None `
+        --property:DebugSymbols=false      
+
+  # Lista o conteúdo da pasta temporária após o publish
+  - name: Listar conteúdo da PASTA_TEMP
+    shell: pwsh
+    run: |
+      Get-ChildItem -Path "${{ inputs.pasta-temp }}" -Recurse
+
+  # Gera o instalador da aplicação usando o script do Inno Setup
+  - name: Gerar instalador da aplicação
+    shell: pwsh
+    run: |
+      ISCC.exe `
+        "${{ inputs.arquivo-iss }}" `
+        /O${{ inputs.pasta-origem }} `
+        /dAppVersion=${{ steps.obter-versao.outputs.versao }} `
+        /dFileVersion=${{ steps.obter-versao.outputs.versao }} 
+
+
+  - name: Listar conteúdo da PASTA_ORIGEM
+    shell: pwsh
+    run: |
+      Get-ChildItem -Path "${{ inputs.pasta-origem }}" -Recurse
+
+  - name: Empacotar artefatos
+    id: empacotar
+    uses: ColibriAgile/build-tools/.github/actions/empacotar@production
+    with:
+      pasta-origem: ${{ inputs.pasta-origem }}
+      pasta-destino: ${{ inputs.pasta-destino }}
+      versao: ${{ steps.obter-versao.outputs.versao }}
+      develop: ${{ github.ref == 'refs/heads/master' }}
+      token: ${{ secrets.REPO_KEY }}
+      
+  - name: Listar conteúdo da PASTA_DESTINO
+    shell: pwsh
+    run: |
+      Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Recurse
+
+  # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch master)
+  - name: Upload do CMPKG como artefato (somente branch master)
+    if: github.ref == 'refs/heads/master' && success()
+    uses: actions/upload-artifact@v4
+    with:
+      path: ${{ steps.empacotar.outputs.caminho-cmpkg }}
+      name: ${{ steps.empacotar.outputs.nome-cmpkg }}
+      if-no-files-found: error
+      retention-days: 2
+
+  # Cria uma release no GitHub e anexa os artefatos (apenas branch production)
+  - name: Criar release no GitHub (somente branch production)
+    if: github.ref == 'refs/heads/production' && success()
+    uses: softprops/action-gh-release@v2
+    with:
+      name: ${{ github.event.repository.name }} v${{ steps.obter-versao.outputs.versao }}
+      tag_name: ${{ inputs.tag-prefix }}${{ steps.obter-versao.outputs.versao }}
+      target_commitish: production
+      generate_release_notes: true
+      files: |
+        ${{ inputs.pasta-destino }}/${{ steps.empacotar.outputs.nome-cmpkg }}
+        ${{ inputs.pasta-destino }}/manifesto.dat
+
+  # Apaga releases antigos, mantendo apenas os 5 mais recentes
+  - name: Apagar releases antigos (manter últimos 5)
+    if: github.ref == 'refs/heads/production' && success()
+    uses: dev-drprasad/delete-older-releases@v0.3.4
+    with:
+      keep_latest: 5
+      delete_tags: false
+      delete_tag_pattern: ${{ inputs.tag-prefix }}*
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
