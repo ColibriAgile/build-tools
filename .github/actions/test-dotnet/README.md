@@ -157,3 +157,42 @@ A action não produz outputs diretos, mas gera os seguintes artefatos:
 ```
 
 **Solução**: A action continuará executando outros projetos, mas marcará o job como falhado no final.
+
+### Erro no Codecov - "Got unexpected extra argument"
+
+```text
+Error: Got unexpected extra argument (./TestResults\...\coverage.cobertura.xml)
+```
+
+**Causa**: A CLI do Codecov v5+ não aceita mais o parâmetro `files` com wildcards no formato Windows.
+
+**Solução**: A action foi atualizada para remover o parâmetro `files` específico, permitindo que o Codecov descubra automaticamente os arquivos de cobertura no diretório especificado.
+
+### Upload do Codecov não funciona
+
+**Verificações:**
+
+1. ✅ Token configurado corretamente: `codecov-token: ${{ secrets.CODECOV_TOKEN }}`
+2. ✅ Repository slug correto: `repository-slug: 'owner/repo'`
+3. ✅ Upload habilitado: `upload-codecov: 'true'`
+4. ✅ Arquivos de cobertura gerados (verifique os logs de debug)
+
+### Codecov não encontra arquivos de cobertura
+
+**Solução**: Verifique se seus projetos de teste estão configurados para gerar cobertura:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>
+```

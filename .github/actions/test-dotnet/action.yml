@@ -172,7 +172,6 @@ runs:
         slug: ${{ inputs.repository-slug }}
         directory: ${{ inputs.working-directory }}/TestResults/
         fail_ci_if_error: false
-        files: ${{ inputs.working-directory }}/TestResults/**/coverage.cobertura.xml
         flags: unittests
         verbose: true
 
