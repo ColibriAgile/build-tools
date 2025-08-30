@@ -46,6 +46,11 @@ inputs:
     description: 'Runtime Identifier para dotnet test (ex: win-x64, linux-x64, osx-x64)'
     required: false
     default: ''
+  
+  platform-target:
+    description: 'Platform Target para dotnet test (ex: x86, x64, AnyCPU, arm64)'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -180,6 +185,13 @@ runs:
             if ($runtimeId -and $runtimeId.Trim() -ne "") {
                 $testParams += @("-r", $runtimeId.Trim())
                 Write-Host "  🎯 Runtime Identifier: $($runtimeId.Trim())"
+            }
+            
+            # Adicionar platform target se especificado
+            $platformTarget = "${{ inputs.platform-target }}"
+            if ($platformTarget -and $platformTarget.Trim() -ne "") {
+                $testParams += @("--platform", $platformTarget.Trim())
+                Write-Host "  🏗️ Platform Target: $($platformTarget.Trim())"
             }
             
             # Navegar para o diretório do projeto

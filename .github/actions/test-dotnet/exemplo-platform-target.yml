@@ -1,0 +1,163 @@
+# Exemplo - Resolvendo Erro de Compatibilidade Platform Target
+
+name: Exemplo - Correção Platform Target
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # PROBLEMA: Este exemplo causaria erro NETSDK1032
+  test-error-example:
+    name: ❌ Exemplo com Erro (NÃO USE)
+    runs-on: windows-latest
+    if: false  # Desabilitado para não executar
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Teste que Causaria Erro
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: 'win-x64'    # x64
+        # Sem platform-target definido, mas projeto tem <PlatformTarget>x86</PlatformTarget>
+        # Resultado: error NETSDK1032
+
+  # SOLUÇÃO 1: Corrigir a combinação para ser compatível
+  test-solution-1:
+    name: ✅ Solução 1 - Combinação Compatível
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Teste Windows x86 (compatível)
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: 'win-x86'    # x86 (muda de win-x64)
+        platform-target: 'x86'           # x86 (compatível)
+        project-suffix: '.Testes'
+
+  # SOLUÇÃO 2: Usar AnyCPU para flexibilidade
+  test-solution-2:
+    name: ✅ Solução 2 - AnyCPU Flexível
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Teste com AnyCPU
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: 'win-x64'    # Pode usar qualquer x64
+        platform-target: 'AnyCPU'        # AnyCPU é compatível com tudo
+        project-suffix: '.Testes'
+
+  # SOLUÇÃO 3: Combinar x64 com x64
+  test-solution-3:
+    name: ✅ Solução 3 - x64 com x64
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Teste x64 completo
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: 'win-x64'    # x64
+        platform-target: 'x64'           # x64 (compatível)
+        project-suffix: '.Testes'
+
+  # SOLUÇÃO 4: Múltiplas arquiteturas com matrix
+  test-solution-4:
+    name: ✅ Solução 4 - Matrix Multi-arquitetura
+    strategy:
+      matrix:
+        config:
+          - runtime: 'win-x86'
+            platform: 'x86'
+            name: 'Windows 32-bit'
+          - runtime: 'win-x64'
+            platform: 'x64'
+            name: 'Windows 64-bit'
+          - runtime: 'win-x64'
+            platform: 'AnyCPU'
+            name: 'Windows AnyCPU'
+    
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Teste ${{ matrix.config.name }}
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: ${{ matrix.config.runtime }}
+        platform-target: ${{ matrix.config.platform }}
+        project-suffix: '.Testes'
+
+  # SOLUÇÃO 5: Condicional baseado no projeto
+  test-solution-5:
+    name: ✅ Solução 5 - Detecção Automática
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    # Detectar se projeto tem PlatformTarget x86
+    - name: Detectar arquitetura do projeto
+      id: detect-arch
+      shell: pwsh
+      run: |
+        $hasX86 = Get-ChildItem -Path . -Filter "*.csproj" -Recurse | 
+                  Where-Object { 
+                    (Get-Content $_.FullName -Raw) -match "<PlatformTarget>x86</PlatformTarget>" 
+                  } | 
+                  Measure-Object | 
+                  Select-Object -ExpandProperty Count
+        
+        if ($hasX86 -gt 0) {
+          "runtime=win-x86" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "platform=x86" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Detectado: Projetos com x86"
+        } else {
+          "runtime=win-x64" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "platform=x64" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Detectado: Projetos x64 ou AnyCPU"
+        }
+    
+    - name: Teste com Detecção Automática
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: ${{ steps.detect-arch.outputs.runtime }}
+        platform-target: ${{ steps.detect-arch.outputs.platform }}
+        project-suffix: '.Testes'
+
+  # Resumo dos resultados
+  summary:
+    name: 📊 Resumo
+    needs: [test-solution-1, test-solution-2, test-solution-3, test-solution-4, test-solution-5]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+    - name: Resumo dos Testes
+      run: |
+        echo "## 🛠️ Soluções para Compatibilidade Platform Target" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Solução | Status | Descrição |" >> $GITHUB_STEP_SUMMARY
+        echo "|---------|--------|-----------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Combinação Compatível | ${{ needs.test-solution-1.result }} | win-x86 + x86 |" >> $GITHUB_STEP_SUMMARY
+        echo "| AnyCPU Flexível | ${{ needs.test-solution-2.result }} | win-x64 + AnyCPU |" >> $GITHUB_STEP_SUMMARY
+        echo "| x64 Completo | ${{ needs.test-solution-3.result }} | win-x64 + x64 |" >> $GITHUB_STEP_SUMMARY
+        echo "| Matrix Multi-arquitetura | ${{ needs.test-solution-4.result }} | Múltiplas combinações |" >> $GITHUB_STEP_SUMMARY
+        echo "| Detecção Automática | ${{ needs.test-solution-5.result }} | Baseado no projeto |" >> $GITHUB_STEP_SUMMARY
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 💡 Dica Principal" >> $GITHUB_STEP_SUMMARY
+        echo "Para resolver o erro NETSDK1032, use uma das combinações:" >> $GITHUB_STEP_SUMMARY
+        echo "- \`win-x86\` + \`x86\`" >> $GITHUB_STEP_SUMMARY
+        echo "- \`win-x64\` + \`x64\`" >> $GITHUB_STEP_SUMMARY
+        echo "- \`win-x64\` + \`AnyCPU\` (mais flexível)" >> $GITHUB_STEP_SUMMARY

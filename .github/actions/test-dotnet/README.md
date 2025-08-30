@@ -24,6 +24,7 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 | `verbosity` | Nível de verbosidade do dotnet test | ❌ | `normal` |
 | `exclude-paths` | Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula) | ❌ | `''` |
 | `runtime-identifier` | Runtime Identifier para dotnet test (ex: win-x64, linux-x64, osx-x64) | ❌ | `''` |
+| `platform-target` | Platform Target para dotnet test (ex: x86, x64, AnyCPU, arm64) | ❌ | `''` |
 
 ## Exemplo de Uso
 
@@ -132,11 +133,28 @@ jobs:
   uses: ./.github/actions/test-dotnet
   with:
     runtime-identifier: 'win-x64'
+    platform-target: 'x64'
+
+# Testar para Windows x86 (32-bit)
+- name: Run Tests (Windows x86)
+  uses: ./.github/actions/test-dotnet
+  with:
+    runtime-identifier: 'win-x86'
+    platform-target: 'x86'
 
 # Testar para Linux x64
 - name: Run Tests (Linux x64)
   uses: ./.github/actions/test-dotnet
   with:
+    runtime-identifier: 'linux-x64'
+    platform-target: 'x64'
+
+# Resolver erro de compatibilidade
+- name: Run Tests (compatibilidade corrigida)
+  uses: ./.github/actions/test-dotnet
+  with:
+    runtime-identifier: 'win-x64'
+    platform-target: 'AnyCPU'  # AnyCPU é compatível com qualquer runtime
     runtime-identifier: 'linux-x64'
 
 # Testar para macOS x64
@@ -209,6 +227,56 @@ dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Cove
 - **Testes específicos de plataforma**: Quando você tem código que precisa ser testado em runtime específico
 - **Aplicações nativas**: Para aplicações que usam bibliotecas nativas específicas da plataforma
 - **CI/CD multi-plataforma**: Para garantir compatibilidade em diferentes sistemas operacionais
+
+## Platform Target (`platform-target`)
+
+O parâmetro `platform-target` especifica a arquitetura de destino para a compilação dos testes:
+
+### Platform Targets Comuns:
+- **x86**: Arquitetura 32-bit Intel/AMD
+- **x64**: Arquitetura 64-bit Intel/AMD  
+- **AnyCPU**: Qualquer arquitetura (padrão)
+- **arm64**: Arquitetura ARM 64-bit
+
+### Compatibilidade Runtime Identifier × Platform Target:
+
+| Platform Target | Runtime Identifier Compatível |
+|-----------------|-------------------------------|
+| `x86` | `win-x86`, `linux-x86` |
+| `x64` | `win-x64`, `linux-x64`, `osx-x64` |
+| `arm64` | `win-arm64`, `linux-arm64`, `osx-arm64` |
+| `AnyCPU` | Qualquer runtime identifier |
+
+### Exemplo de Comando Gerado:
+```bash
+# Sem platform target
+dotnet test MyProject.Tests.csproj -r win-x64
+
+# Com platform target
+dotnet test MyProject.Tests.csproj -r win-x86 --platform x86
+```
+
+### Resolvendo Erro de Compatibilidade:
+
+**Erro comum:**
+```
+error NETSDK1032: The RuntimeIdentifier platform 'win-x64' and the PlatformTarget 'x86' must be compatible.
+```
+
+**Soluções:**
+```yaml
+# Opção 1: Corrigir a combinação
+runtime-identifier: 'win-x86'  # Muda de win-x64 para win-x86
+platform-target: 'x86'         # Mantém x86
+
+# Opção 2: Usar AnyCPU
+runtime-identifier: 'win-x64'
+platform-target: 'AnyCPU'      # Muda de x86 para AnyCPU
+
+# Opção 3: Combinar corretamente
+runtime-identifier: 'win-x64'  # x64
+platform-target: 'x64'         # x64 (compatível)
+```
 
 ## Exclusão de Pastas (`exclude-paths`)
 
