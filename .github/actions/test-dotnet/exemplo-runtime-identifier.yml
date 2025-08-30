@@ -1,0 +1,155 @@
+# Exemplo de uso com Runtime Identifier
+
+name: Testes Multi-plataforma com Runtime Identifier
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # Teste padrão sem runtime específico
+  test-default:
+    name: Testes Padrão
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Executar Testes Padrão
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.Testes'
+        upload-codecov: 'true'
+        codecov-token: ${{ secrets.CODECOV_TOKEN }}
+        repository-slug: ${{ github.repository }}
+
+  # Testes específicos por plataforma
+  test-platform-specific:
+    name: Testes ${{ matrix.runtime }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+            display: "Windows x64"
+          - os: ubuntu-latest
+            runtime: linux-x64
+            display: "Linux x64"
+          - os: macos-latest
+            runtime: osx-x64
+            display: "macOS x64"
+          # Arquiteturas ARM
+          - os: ubuntu-latest
+            runtime: linux-arm64
+            display: "Linux ARM64"
+          - os: macos-latest
+            runtime: osx-arm64
+            display: "macOS ARM64"
+    
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Executar Testes para ${{ matrix.display }}
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.Testes'
+        runtime-identifier: ${{ matrix.runtime }}
+        upload-codecov: 'false'  # Evitar upload duplicado
+        verbosity: 'minimal'
+
+  # Testes para aplicações que usam bibliotecas nativas
+  test-native-dependencies:
+    name: Testes com Dependências Nativas
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Testes Windows (dependências nativas)
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.NativeTests'
+        runtime-identifier: 'win-x64'
+        exclude-paths: 'submodules, legacy'
+        upload-codecov: 'true'
+        codecov-token: ${{ secrets.CODECOV_TOKEN }}
+        repository-slug: ${{ github.repository }}
+
+  # Testes condicionais baseados em arquivos alterados
+  test-conditional:
+    name: Testes Condicionais
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    
+    # Testes para mudanças em código Windows-específico
+    - name: Detectar mudanças Windows
+      id: changes-windows
+      run: |
+        if git diff --name-only ${{ github.event.before }} ${{ github.sha }} | grep -E "(windows|win32|\.dll)"; then
+          echo "windows-changed=true" >> $GITHUB_OUTPUT
+        else
+          echo "windows-changed=false" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Testes Windows (se necessário)
+      if: steps.changes-windows.outputs.windows-changed == 'true'
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.WindowsTests'
+        runtime-identifier: 'win-x64'
+        upload-codecov: 'false'
+        
+  # Exemplo para projetos com múltiplos target frameworks
+  test-multi-framework:
+    name: Testes Multi-Framework
+    strategy:
+      matrix:
+        framework: 
+          - target: net6.0
+            runtime: win-x64
+          - target: net7.0
+            runtime: linux-x64
+          - target: net8.0
+            runtime: osx-x64
+    
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Setup .NET SDK (múltiplas versões)
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: |
+          6.0.x
+          7.0.x
+          8.0.x
+    
+    - name: Testes ${{ matrix.framework.target }} em ${{ matrix.framework.runtime }}
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.Testes'
+        runtime-identifier: ${{ matrix.framework.runtime }}
+        verbosity: 'detailed'
+        upload-codecov: ${{ matrix.framework.target == 'net8.0' }}
+        codecov-token: ${{ secrets.CODECOV_TOKEN }}
+        repository-slug: ${{ github.repository }}
+
+  # Relatório consolidado dos resultados
+  test-summary:
+    name: Resumo dos Testes
+    needs: [test-default, test-platform-specific, test-native-dependencies]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+    - name: Resumo dos Resultados
+      run: |
+        echo "## 📊 Resumo dos Testes Multi-plataforma" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Testes Padrão | ${{ needs.test-default.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Testes por Plataforma | ${{ needs.test-platform-specific.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Testes Dependências Nativas | ${{ needs.test-native-dependencies.result }} |" >> $GITHUB_STEP_SUMMARY

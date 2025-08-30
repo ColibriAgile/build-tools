@@ -23,6 +23,7 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 | `repository-slug` | Slug do repositório para o Codecov (ex: owner/repo) | ❌ | `''` |
 | `verbosity` | Nível de verbosidade do dotnet test | ❌ | `normal` |
 | `exclude-paths` | Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula) | ❌ | `''` |
+| `runtime-identifier` | Runtime Identifier para dotnet test (ex: win-x64, linux-x64, osx-x64) | ❌ | `''` |
 
 ## Exemplo de Uso
 
@@ -121,6 +122,59 @@ jobs:
     exclude-paths: 'submodules, legacy, external'
     upload-codecov: 'true'
     codecov-token: ${{ secrets.CODECOV_TOKEN }}
+```
+
+### Testes para Runtime Específico
+
+```yaml
+# Testar para Windows x64
+- name: Run Tests (Windows x64)
+  uses: ./.github/actions/test-dotnet
+  with:
+    runtime-identifier: 'win-x64'
+
+# Testar para Linux x64
+- name: Run Tests (Linux x64)
+  uses: ./.github/actions/test-dotnet
+  with:
+    runtime-identifier: 'linux-x64'
+
+# Testar para macOS x64
+- name: Run Tests (macOS x64)
+  uses: ./.github/actions/test-dotnet
+  with:
+    runtime-identifier: 'osx-x64'
+
+# Matrix strategy para múltiplas plataformas
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        runtime: [linux-x64, win-x64, osx-x64]
+        exclude:
+          - os: ubuntu-latest
+            runtime: win-x64
+          - os: ubuntu-latest
+            runtime: osx-x64
+          - os: windows-latest
+            runtime: linux-x64
+          - os: windows-latest
+            runtime: osx-x64
+          - os: macos-latest
+            runtime: linux-x64
+          - os: macos-latest
+            runtime: win-x64
+    
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Run Tests for ${{ matrix.runtime }}
+      uses: ./.github/actions/test-dotnet
+      with:
+        runtime-identifier: ${{ matrix.runtime }}
+```
 
 ## Como Funciona
 
@@ -128,9 +182,33 @@ jobs:
 2. **Filtragem**: Aplica exclusões baseadas nos padrões especificados em `exclude-paths`
 3. **Restore**: Executa `dotnet restore` em cada projeto encontrado (a partir do diretório do projeto)
 4. **Testes**: Executa `dotnet test` com cobertura de código para cada projeto
+   - Se `runtime-identifier` for especificado, adiciona o parâmetro `-r <runtime-id>` ao comando
 5. **Coleta**: Coleta resultados `.trx` e arquivos de cobertura `.xml`
 6. **Publicação**: Faz upload dos artefatos e publica resultados no GitHub
 7. **Codecov**: Opcionalmente envia cobertura para o Codecov
+
+## Runtime Identifier (`runtime-identifier`)
+
+O parâmetro `runtime-identifier` permite especificar a plataforma de destino para os testes:
+
+### Runtime Identifiers Comuns:
+- **Windows**: `win-x64`, `win-x86`, `win-arm64`
+- **Linux**: `linux-x64`, `linux-arm64`, `linux-musl-x64`
+- **macOS**: `osx-x64`, `osx-arm64`
+
+### Exemplo de Comando Gerado:
+```bash
+# Sem runtime identifier
+dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage"
+
+# Com runtime identifier
+dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage" -r win-x64
+```
+
+### Quando Usar:
+- **Testes específicos de plataforma**: Quando você tem código que precisa ser testado em runtime específico
+- **Aplicações nativas**: Para aplicações que usam bibliotecas nativas específicas da plataforma
+- **CI/CD multi-plataforma**: Para garantir compatibilidade em diferentes sistemas operacionais
 
 ## Exclusão de Pastas (`exclude-paths`)
 

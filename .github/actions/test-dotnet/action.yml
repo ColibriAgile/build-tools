@@ -41,6 +41,11 @@ inputs:
     description: 'Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula)'
     required: false
     default: ''
+  
+  runtime-identifier:
+    description: 'Runtime Identifier para dotnet test (ex: win-x64, linux-x64, osx-x64)'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -162,6 +167,21 @@ runs:
             $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)
             Write-Host "🧪 Executando testes para: $projectName"
             
+            # Preparar parâmetros base para dotnet test
+            $testParams = @(
+                "--verbosity", "${{ inputs.verbosity }}"
+                "--collect:XPlat Code Coverage"
+                "--logger", "trx"
+                "--no-restore"
+            )
+            
+            # Adicionar runtime identifier se especificado
+            $runtimeId = "${{ inputs.runtime-identifier }}"
+            if ($runtimeId -and $runtimeId.Trim() -ne "") {
+                $testParams += @("-r", $runtimeId.Trim())
+                Write-Host "  🎯 Runtime Identifier: $($runtimeId.Trim())"
+            }
+            
             # Navegar para o diretório do projeto
             $projectDir = Split-Path $project -Parent
             $projectFile = Split-Path $project -Leaf
@@ -172,23 +192,19 @@ runs:
                 Write-Host "  📁 Mudando para diretório: $projectDir"
                 Write-Host "  📊 Resultados serão salvos em: $resultsDir"
                 
-                dotnet test "$projectFile" `
-                  --verbosity ${{ inputs.verbosity }} `
-                  --collect:"XPlat Code Coverage" `
-                  --logger trx `
-                  --results-directory "$resultsDir" `
-                  --no-restore
+                # Adicionar results-directory aos parâmetros
+                $testParams += @("--results-directory", "$resultsDir")
                 
+                # Executar dotnet test com todos os parâmetros
+                & dotnet test "$projectFile" @testParams
                 $testResult = $LASTEXITCODE
                 Pop-Location
             } else {
-                dotnet test "$project" `
-                  --verbosity ${{ inputs.verbosity }} `
-                  --collect:"XPlat Code Coverage" `
-                  --logger trx `
-                  --results-directory "TestResults/$projectName" `
-                  --no-restore
+                # Adicionar results-directory aos parâmetros
+                $testParams += @("--results-directory", "TestResults/$projectName")
                 
+                # Executar dotnet test com todos os parâmetros
+                & dotnet test "$project" @testParams
                 $testResult = $LASTEXITCODE
             }
             
