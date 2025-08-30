@@ -10,7 +10,7 @@ on:
       - '.github/**'    # ignora qualquer alteração em .github e subpastas
   
 jobs:
-  test:
+  teste:
     runs-on: [self-hosted, colibri]
 
     steps:
