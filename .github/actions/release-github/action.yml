@@ -9,6 +9,10 @@ inputs:
     description: 'Caminho do arquivo .iss a ser usado na geração do instalador'
     required: false
     default: ''
+  pasta-scripts:
+    description: 'Pasta opcional de scripts sql para serem empacotados'
+    required: false
+    default: ''
   tag-prefix:
     description: 'Prefixo da tag a ser usada no release'
     required: false
@@ -66,6 +70,7 @@ runs:
     with:
       pasta-origem: ${{ inputs.pasta-origem }}
       pasta-destino: ${{ inputs.pasta-destino }}
+      pasta-scripts: ${{ inputs.pasta-scripts }}
       versao: ${{ inputs.versao }}
       develop: ${{ inputs.develop }}
       token: ${{ inputs.repo-key }}

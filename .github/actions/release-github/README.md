@@ -18,6 +18,7 @@ Esta action é responsável por empacotar artefatos, publicar releases no GitHub
 |-------|-----------|-------------|--------|
 | `versao` | Versão do projeto para o release | Sim | - |
 | `arquivo-iss` | Caminho do arquivo .iss a ser usado na geração do instalador | Não | `''` |
+| `pasta-scripts` | Caminho opcional da pasta contendo os scripts a serem empacotados. | Não | `''` |
 | `tag-prefix` | Prefixo da tag a ser usada no release | Não | `''` |
 | `pasta-origem` | Pasta onde estão os arquivos a serem empacotados | Sim | - |
 | `pasta-destino` | Pasta onde serão gerados os artefatos empacotados | Sim | - |
