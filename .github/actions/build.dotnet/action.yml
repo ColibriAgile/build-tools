@@ -174,10 +174,23 @@ runs:
       $listaArgumentosExtras = [System.Collections.Generic.List[string]]::new()
       $argumentosExtrasRaw = "${{ inputs.additionals-publish-args }}"
       
+      Write-Host ">> DEBUG: argumentosExtrasRaw = '$argumentosExtrasRaw'"
+      Write-Host ">> DEBUG: argumentosExtrasRaw.Length = $($argumentosExtrasRaw.Length)"
+      
       if (-not [string]::IsNullOrWhiteSpace($argumentosExtrasRaw)) {
-        # Divide por linha e remove entradas vazias
-        $argumentosExtrasRaw -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
-          $listaArgumentosExtras.Add($_.Trim())
+        # Primeiro tenta dividir por linha (para formato | multiline)
+        $linhas = $argumentosExtrasRaw -split "`n" | Where-Object { $_.Trim() }
+        
+        if ($linhas.Count -eq 1) {
+          # Se há apenas 1 linha, pode ser formato >- (folded), então trata como linha única
+          Write-Host ">> Formato de linha única detectado"
+          $listaArgumentosExtras.Add($linhas[0].Trim())
+        } else {
+          # Se há múltiplas linhas, trata cada linha como um conjunto de argumentos
+          Write-Host ">> Formato de múltiplas linhas detectado"
+          $linhas | ForEach-Object {
+            $listaArgumentosExtras.Add($_.Trim())
+          }
         }
       }
       
