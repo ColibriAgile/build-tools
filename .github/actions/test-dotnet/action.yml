@@ -1,5 +1,5 @@
 name: 'Executa testes .NET com cobertura de código'
-description: 'Automaticamente descobre e executa testes em projetos .NET com cobertura de código'
+description: 'Faz o checkout e executa os testes em projetos .NET com cobertura de código'
 
 inputs:
   project-suffix:
@@ -52,6 +52,14 @@ inputs:
     required: false
     default: ''
 
+  ssh-private-key:
+    description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
+    required: true
+
+  repo-key:
+    description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
+    required: true    
+
 runs:
   using: 'composite'
   steps:
@@ -60,6 +68,14 @@ runs:
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Checkout       
+      uses: actions/checkout@v5
+      with:
+        ref: ${{ github.ref_name }}
+        submodules: true
+        token: ${{ inputs.repo-key }}
+        ssh-key: ${{ inputs.ssh-private-key }}        
 
     - name: Descobrir projetos de teste
       id: discover-projects
