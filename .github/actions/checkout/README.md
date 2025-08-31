@@ -13,7 +13,7 @@ Esta action personalizada realiza o checkout do repositório principal e do repo
 
 | Nome | Descrição | Obrigatório | Tipo |
 |------|-----------|-------------|------|
-| `pasta-build` | Pasta onde os arquivos `.iss` e `versao.ini` estão localizados | Sim | string |
+| `pasta-base` | Pasta onde o repositório será clonado. Se omitido, será usado o diretório atual. | Não | string |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios (geralmente `secrets.SSH_PRIVATE_KEY`) | Sim | string |
 | `repo-key` | Token para operações no repositório durante empacotamento (geralmente `secrets.REPO_KEY`) | Sim | string |
 
@@ -21,7 +21,7 @@ Esta action personalizada realiza o checkout do repositório principal e do repo
 
 | Nome | Descrição | Tipo |
 |------|-----------|------|
-| `PASTA_BASE` | Pasta base extraída do caminho fornecido (disponível como variável de ambiente) | string |
+| `PASTA_BASE` | Pasta onde o repositório foi clonado. Calculado com base no `pasta-base` informado. | string |
 
 ## Uso
 
@@ -29,7 +29,7 @@ Esta action personalizada realiza o checkout do repositório principal e do repo
 - name: Fazer checkout dos repositórios
   uses: ./.github/actions/checkout
   with:
-    pasta-build: 'MeuProjeto/Build'
+    pasta-base: 'MeuProjeto'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
 ```
@@ -51,7 +51,7 @@ jobs:
     - name: Fazer checkout dos repositórios
       uses: ./.github/actions/checkout
       with:
-        pasta-build: 'MeuApp/Instalador'
+        pasta-base: 'MeuApp'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
     
@@ -79,8 +79,8 @@ jobs:
 
 ### Configuração de Caminhos
 
-1. Extrai o primeiro segmento do caminho fornecido em `pasta-build`
-2. Define a variável de ambiente `PASTA_BASE` com esse valor
+1. Usa a `pasta-base` informada ou define a `PASTA_BASE` como o diretório atual.
+2. Define a variável de ambiente `PASTA_BASE` com o valor de `pasta-base` ou com o diretório atual.
 3. Essa variável fica disponível para uso em steps subsequentes
 
 ## Requisitos
@@ -129,6 +129,6 @@ Se você encontrar erros relacionados ao token:
 
 Se a variável `PASTA_BASE` não estiver sendo configurada corretamente:
 
-1. Verifique o formato do input `pasta-build`
+1. Verifique o formato do input `pasta-base`
 2. Certifique-se de que está usando barras (`/`) como separador de caminho
 3. Confirme se o primeiro segmento do caminho é uma pasta válida

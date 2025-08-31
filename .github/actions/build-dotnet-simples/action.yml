@@ -44,8 +44,7 @@ runs:
   # Faz checkout dos repositórios usando a action personalizada
   - name: Fazer checkout dos repositórios
     uses: ColibriAgile/build-tools/.github/actions/checkout@master
-    with:
-      pasta-build: ${{ inputs.pasta-build }}
+    with:      
       ssh-private-key: ${{ inputs.ssh-private-key }}
       repo-key: ${{ inputs.repo-key }}
 

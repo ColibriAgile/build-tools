@@ -2,9 +2,10 @@ name: Checkout repositório principal/comum
 description: 'Faz o checkout do repositório principal e do repositório comum para acesso aos arquivos necessários.'
 
 inputs:
-  pasta-build:
-    description: 'Pasta onde os arquivos .iss e versao.ini estão localizados.'
-    required: true
+  pasta-base:
+    description: 'Pasta onde o repositório será clonado. Se omitido, será usado o diretório de trabalho atual.'
+    default: ''
+    required: false
   ssh-private-key:
     description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
     required: true
@@ -19,9 +20,16 @@ runs:
     id: extrair
     shell: pwsh
     run: |
-      $caminho = "${{ inputs.pasta-build }}"
-      $pastaBase = $caminho -split '/' | Select-Object -First 1
-      Write-Output "PASTA_BASE=$pastaBase" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      $caminho = "${{ inputs.pasta-base }}"
+
+      # Se a pasta-base não tiver sido informada, vai usar o diretório atual
+
+      if ([string]::IsNullOrEmpty($caminho)) {
+        $caminho = Get-Location
+      }
+
+      Write-Host "PASTA_BASE=$caminho"
+      Write-Output "PASTA_BASE=$caminho" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
   # Faz checkout do repositório principal para branch production
   - name: Checkout (production)
