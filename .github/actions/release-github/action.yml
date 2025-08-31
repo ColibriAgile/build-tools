@@ -5,6 +5,10 @@ inputs:
   versao:
     description: 'Versão do projeto para o release'
     required: true
+  arquivo-iss:
+    description: 'Caminho do arquivo .iss a ser usado na geração do instalador'
+    required: false
+    default: ''
   tag-prefix:
     description: 'Prefixo da tag a ser usada no release'
     required: false
@@ -38,6 +42,23 @@ outputs:
 runs:
   using: 'composite'
   steps:
+  # Gera o instalador da aplicação usando o script do Inno Setup
+  - name: Gerar instalador da aplicação
+    if: ${{ inputs.arquivo-iss != '' }}
+    shell: pwsh
+    run: |
+      ISCC.exe `
+        "${{ inputs.arquivo-iss }}" `
+        /O${{ inputs.pasta-origem }} `
+        /dAppVersion=${{ inputs.versao }} `
+        /dFileVersion=${{ inputs.versao }} 
+
+  - name: Listar conteúdo da pasta origem
+    if: ${{ inputs.arquivo-iss != '' }}
+    shell: pwsh
+    run: |
+      Get-ChildItem -Path "${{ inputs.pasta-origem }}" -Recurse
+
   # Empacota os artefatos
   - name: Empacotar artefatos
     id: empacotar

@@ -81,29 +81,13 @@ runs:
       versao: ${{ steps.obter-versao.outputs.versao }}
       additional-publish-args: ${{ inputs.additional-publish-args }}
 
-  # Gera o instalador da aplicação usando o script do Inno Setup
-  - name: Gerar instalador da aplicação
-    shell: pwsh
-    run: |
-      Write-Host ">> Gerando instalador com Inno Setup"
-      ISCC.exe `
-        "${{ env.ARQUIVO_ISS }}" `
-        /O${{ env.PASTA_ORIGEM }} `
-        /dAppVersion=${{ steps.obter-versao.outputs.versao }} `
-        /dFileVersion=${{ steps.obter-versao.outputs.versao }}
-
-  - name: Listar conteúdo da pasta origem
-    shell: pwsh
-    run: |
-      Write-Host ">> Conteúdo da pasta origem (instalador):"
-      Get-ChildItem -Path "${{ env.PASTA_ORIGEM }}" -Recurse
-
   # Empacota artefatos, publica release no GitHub e apaga releases antigos
   - name: Empacotar e publicar release
     id: release
     uses: ColibriAgile/build-tools/.github/actions/release-github@master
     with:
       versao: ${{ steps.obter-versao.outputs.versao }}
+      arquivo-iss: ${{ env.ARQUIVO_ISS }}
       tag-prefix: ${{ inputs.tag-prefix }}
       pasta-origem: ${{ env.PASTA_ORIGEM }}
       pasta-destino: ${{ env.PASTA_DESTINO }}
