@@ -10,8 +10,12 @@ inputs:
     default: ''
     required: false
   arquivo-csproj:
-    description: 'Caminho do arquivo .csproj a ser construído.'
+    description: 'Caminho do arquivo .csproj principal a ser construído.'
     required: true
+  arquivos-csproj-extras:
+    description: 'Lista de caminhos dos arquivos .csproj adicionais a serem construídos (separados por linha).'
+    required: false
+    default: ''
   additional-publish-args:
     description: 'Argumentos adicionais para o comando de publicação (ex: --property:PublishSingleFile=true).'
     required: false
@@ -94,33 +98,73 @@ runs:
   - name: Criar diretórios auxiliares
     shell: pwsh
     run: |
+      # Cria diretórios básicos
       New-Item -ItemType Directory -Force -Path "${{ env.PASTA_TEMP }}"
       New-Item -ItemType Directory -Force -Path "${{ env.PASTA_ORIGEM }}"
       New-Item -ItemType Directory -Force -Path "${{ env.PASTA_DESTINO }}"
+      
+      # Cria subpastas para projetos extras (evita conflitos de arquivos)
+      $arquivosExtras = "${{ inputs.arquivos-csproj-extras }}"
+      if (-not [string]::IsNullOrWhiteSpace($arquivosExtras)) {
+        $arquivosExtras -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
+          $projetoExtra = $_.Trim()
+          $nomeProjeto = [System.IO.Path]::GetFileNameWithoutExtension($projetoExtra)
+          $pastaExtra = "${{ inputs.pasta-build }}/temp/$nomeProjeto"
+          New-Item -ItemType Directory -Force -Path $pastaExtra
+          Write-Host ">> Criada pasta para projeto extra: $pastaExtra"
+        }
+      }
 
   # Restaura dependências do projeto e publica a aplicação .NET na pasta temporária
   - name: Publicar aplicação .NET
     shell: pwsh
     run: |
-      # Use um nome diferente de $args (reservado pelo PowerShell)
-      $publishArgs = [System.Collections.Generic.List[string]]::new()
+      # Monta lista de projetos a publicar
+      $projetosParaPublicar = [System.Collections.Generic.List[PSCustomObject]]::new()
+      
+      # Sempre adiciona o projeto principal primeiro
+      $projetoPrincipal = "${{ inputs.arquivo-csproj }}"
+      $projetosParaPublicar.Add([PSCustomObject]@{
+        Caminho = $projetoPrincipal
+        PastaOutput = "${{ env.PASTA_TEMP }}"
+        Tipo = "principal"
+      })
+      Write-Host ">> Projeto principal: $projetoPrincipal -> ${{ env.PASTA_TEMP }}"
+      
+      # Adiciona projetos extras se fornecidos
+      $arquivosExtras = "${{ inputs.arquivos-csproj-extras }}"
+      if (-not [string]::IsNullOrWhiteSpace($arquivosExtras)) {
+        $arquivosExtras -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
+          $projetoExtra = $_.Trim()
+          $nomeProjeto = [System.IO.Path]::GetFileNameWithoutExtension($projetoExtra)
+          $pastaOutput = "${{ inputs.pasta-build }}/temp/$nomeProjeto"
+          
+          $projetosParaPublicar.Add([PSCustomObject]@{
+            Caminho = $projetoExtra
+            PastaOutput = $pastaOutput
+            Tipo = "extra"
+          })
+          Write-Host ">> Projeto extra: $projetoExtra -> $pastaOutput"
+        }
+      }
+      
+      Write-Host ">> Total de projetos a publicar: $($projetosParaPublicar.Count)"
+
+      # Prepara argumentos base (sem --output, será definido individualmente)
+      $publishArgsBase = [System.Collections.Generic.List[string]]::new()
 
       # Argumentos fixos
-      $publishArgs.Add("--configuration")
-      $publishArgs.Add("Release")
-
-      # Evite backtick; passe o caminho como argumento separado
-      $publishArgs.Add("--output")
-      $publishArgs.Add("${{ env.PASTA_TEMP }}")
+      $publishArgsBase.Add("--configuration")
+      $publishArgsBase.Add("Release")
 
       $version = "${{ steps.obter-versao.outputs.versao }}"
       if (-not [string]::IsNullOrWhiteSpace($version)) {
-        $publishArgs.Add("--property:Version=$version")
-        $publishArgs.Add("--property:FileVersion=$version")
+        $publishArgsBase.Add("--property:Version=$version")
+        $publishArgsBase.Add("--property:FileVersion=$version")
       }
 
-      $publishArgs.Add("--property:DebugType=None")
-      $publishArgs.Add("--property:DebugSymbols=false")
+      $publishArgsBase.Add("--property:DebugType=None")
+      $publishArgsBase.Add("--property:DebugSymbols=false")
 
       # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
       $extraArgsRaw = "${{ inputs.additional-publish-args }}"
@@ -128,24 +172,58 @@ runs:
       if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
         # Divide por qualquer espaço/quebra de linha e ignora vazios
         $extraArgsRaw -split '\s+' | Where-Object { $_ } | ForEach-Object {
-          $publishArgs.Add($_)
+          $publishArgsBase.Add($_)
         }
       }
 
-      # Converte para array para passar ao dotnet publish
-      $publishArgsArray = $publishArgs.ToArray()
+      # Publica cada projeto em sua pasta específica
+      $contador = 1
+      foreach ($projeto in $projetosParaPublicar) {
+        Write-Host ">> Publicando projeto $contador/$($projetosParaPublicar.Count) ($($projeto.Tipo)): $($projeto.Caminho)"
+        
+        # Cria cópia dos argumentos base e adiciona pasta de output específica
+        $publishArgs = [System.Collections.Generic.List[string]]::new($publishArgsBase)
+        $publishArgs.Add("--output")
+        $publishArgs.Add($projeto.PastaOutput)
+        
+        # Converte para array
+        $publishArgsArray = $publishArgs.ToArray()
+        
+        # 🔹 Monta string final para log
+        $commandLine = "dotnet publish $($projeto.Caminho) " + ($publishArgsArray -join " ")
+        Write-Host ">> Comando final: $commandLine"
 
-      # 🔹 Monta string final para log
-      $commandLine = "dotnet publish ${{ inputs.arquivo-csproj }} " + ($publishArgsArray -join " ")
-      Write-Host ">> Comando final: $commandLine"
-
-      dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
+        dotnet publish $projeto.Caminho @publishArgsArray
+        
+        if ($LASTEXITCODE -ne 0) {
+          Write-Error "Falha ao publicar o projeto $($projeto.Tipo): $($projeto.Caminho)"
+          exit $LASTEXITCODE
+        }
+        
+        $contador++
+      }
+      
+      Write-Host ">> Publicação concluída para todos os $($projetosParaPublicar.Count) projeto(s)"
 
   # Lista o conteúdo da pasta temporária após o publish
-  - name: Listar conteúdo de PASTA_TEMP
+  - name: Listar conteúdo das pastas de publicação
     shell: pwsh
     run: |
+      Write-Host ">> Conteúdo da pasta principal (projeto principal):"
       Get-ChildItem -Path "${{ env.PASTA_TEMP }}" -Recurse
+      
+      # Lista conteúdo das pastas dos projetos extras
+      $arquivosExtras = "${{ inputs.arquivos-csproj-extras }}"
+      if (-not [string]::IsNullOrWhiteSpace($arquivosExtras)) {
+        $arquivosExtras -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
+          $projetoExtra = $_.Trim()
+          $nomeProjeto = [System.IO.Path]::GetFileNameWithoutExtension($projetoExtra)
+          $pastaExtra = "${{ inputs.pasta-build }}/temp/$nomeProjeto"
+          
+          Write-Host ">> Conteúdo da pasta do projeto extra '$nomeProjeto':"
+          Get-ChildItem -Path $pastaExtra -Recurse
+        }
+      }
 
   # Gera o instalador da aplicação usando o script do Inno Setup
   - name: Gerar instalador da aplicação
