@@ -179,17 +179,21 @@ runs:
       
       if (-not [string]::IsNullOrWhiteSpace($argumentosExtrasRaw)) {
         # Primeiro tenta dividir por linha (para formato | multiline)
-        $linhas = $argumentosExtrasRaw -split "`n" | Where-Object { $_.Trim() }
+        $linhas = @($argumentosExtrasRaw -split "`n" | Where-Object { $_.Trim() })
+        
+        Write-Host ">> DEBUG: linhas.Count = $($linhas.Count)"
         
         if ($linhas.Count -eq 1) {
           # Se há apenas 1 linha, pode ser formato >- (folded), então trata como linha única
           Write-Host ">> Formato de linha única detectado"
-          $listaArgumentosExtras.Add($linhas[0].Trim())
+          $argumentoUnico = [string]$linhas[0]
+          $listaArgumentosExtras.Add($argumentoUnico.Trim())
         } else {
           # Se há múltiplas linhas, trata cada linha como um conjunto de argumentos
           Write-Host ">> Formato de múltiplas linhas detectado"
-          $linhas | ForEach-Object {
-            $listaArgumentosExtras.Add($_.Trim())
+          foreach ($linha in $linhas) {
+            $argumentoLinha = [string]$linha
+            $listaArgumentosExtras.Add($argumentoLinha.Trim())
           }
         }
       }
