@@ -81,3 +81,9 @@ runs:
       delete_tag_pattern: ${{ inputs.tag-prefix }}*
     env:
       GITHUB_TOKEN: ${{ inputs.repo-key }}
+      
+  - name: Listar conteúdo da pasta destino
+    shell: pwsh
+    run: |
+      Write-Host ">> Conteúdo da pasta destino (.cmpkg):"
+      Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Recurse

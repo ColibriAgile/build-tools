@@ -109,9 +109,3 @@ runs:
       pasta-destino: ${{ env.PASTA_DESTINO }}
       repo-key: ${{ inputs.repo-key }}
       develop: ${{ github.ref == 'refs/heads/master' }}
-      
-  - name: Listar conteúdo da pasta destino
-    shell: pwsh
-    run: |
-      Write-Host ">> Conteúdo da pasta destino (.cmpkg):"
-      Get-ChildItem -Path "${{ env.PASTA_DESTINO }}" -Recurse
