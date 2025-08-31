@@ -1,6 +1,6 @@
 # Build .NET Simples
 
-GitHub Action para build simplificado de projetos .NET com apenas **1 arquivo .csproj**. Esta é uma versão mais limpa e direta da action `build.dotnet`, ideal para a maioria dos casos de uso.
+GitHub Action para build simplificado de projetos .NET com apenas **1 arquivo .csproj**. Esta é uma versão mais limpa e direta, ideal para a maioria dos casos de uso.
 
 ## Quando usar esta action
 
@@ -124,16 +124,3 @@ additional-publish-args: --property:PublishTrimmed=true --property:SelfContained
 # Configurações personalizadas
 additional-publish-args: --property:UseAppHost=true --property:RuntimeIdentifier=win-x64
 ```
-
-## Quando usar a action principal (build.dotnet)
-
-Use a action principal `build.dotnet` quando você precisar de:
-
-- ❌ **Múltiplos projetos** .csproj diferentes
-- ❌ **Argumentos diferentes** por projeto  
-- ❌ **Pastas isoladas** para evitar conflitos
-- ❌ **Controle avançado** de empacotamento
-
----
-
-💡 **Dica**: Para 90% dos casos, esta action simples é suficiente e mais fácil de manter!
