@@ -31,6 +31,47 @@ O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 9 para empacotamen
 - Saída colorida e amigável via Spectre.Console
 - Suporte a execução silenciosa e sem cor
 
+## Formato do Manifesto
+
+O BuildTools utiliza arquivos de manifesto para definir quais arquivos devem ser incluídos no pacote. O manifesto deve estar em formato JSON com as seguintes propriedades obrigatórias:
+
+### Exemplo de manifesto.server ou manifesto.local
+
+```json
+{
+  "nome": "MeuPacote",
+  "versao": "1.0.0",
+  "sigla_empresa": "MINHA_EMPRESA",
+  "arquivos": [
+    {
+      "nome": "*.dll",
+      "destino": "bin"
+    },
+    {
+      "nome": "config.xml",
+      "destino": "config"
+    }
+  ]
+}
+```
+
+### Propriedades do manifesto
+
+- **nome** (obrigatório): Nome do pacote
+- **versao** (obrigatório): Versão do pacote (pode ser sobrescrita pelo parâmetro `--versao`)
+- **sigla_empresa** (opcional): Sigla da empresa responsável pelo pacote
+- **arquivos** (opcional): Lista de arquivos/padrões para incluir no pacote
+  - **nome**: Nome do arquivo ou padrão regex (ex: `*.dll`, `dados_*.csv`)
+  - **destino** (opcional): Pasta de destino no pacote
+  - **_pattern_nome** (opcional): Padrão regex para nome de arquivo (usado apenas na leitura)
+
+### Arquivos de manifesto suportados
+
+1. `manifesto.server` - Primeiro arquivo procurado
+2. `manifesto.local` - Arquivo alternativo se o server não existir
+
+**Nota**: Se nenhuma propriedade obrigatória estiver presente, o BuildTools exibirá uma mensagem de erro clara indicando quais propriedades estão faltando.
+
 ## Como usar
 
 ### Empacotar arquivos conforme manifesto

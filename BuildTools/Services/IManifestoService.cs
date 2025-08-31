@@ -9,9 +9,17 @@ public interface IManifestoService
 {
     /// <summary>
     /// Lê o manifesto de uma pasta.
+    /// Busca primeiro por 'manifesto.server', depois por 'manifesto.local'.
     /// </summary>
     /// <param name="pasta">Caminho da pasta.</param>
     /// <returns>Manifesto lido.</returns>
+    /// <exception cref="FileNotFoundException">
+    /// Lançada quando nenhum arquivo de manifesto for encontrado na pasta.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Lançada quando o arquivo de manifesto está incompleto ou inválido,
+    /// incluindo quando propriedades obrigatórias como 'nome' e 'versao' estão faltando.
+    /// </exception>
     Manifesto LerManifesto(string pasta);    
     
     /// <summary>
