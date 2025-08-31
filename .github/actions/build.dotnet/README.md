@@ -31,7 +31,7 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
   with:
     pasta-build: 'src'
     arquivo-csproj: 'src/MeuProjeto/MeuProjeto.csproj'
-    additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true'
+    additionals-publish-args: '--property:PublishSingleFile=true --property:SelfContained=true'
     tag-prefix: 'dconnect'    
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
@@ -48,8 +48,27 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
     arquivos-csproj-extras: |                                     # Projetos adicionais
       src/MeuProjeto.Worker/MeuProjeto.Worker.csproj
       src/MeuProjeto.Console/MeuProjeto.Console.csproj
-    additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true'
+    additionals-publish-args: '--property:PublishSingleFile=true --property:SelfContained=true'  # Usado para todos
     tag-prefix: 'dconnect'    
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+```
+
+### Exemplo com argumentos específicos por projeto
+
+```yaml
+- name: Build com argumentos diferentes por projeto
+  uses: ColibriAgile/build-tools/.github/actions/build.net@production
+  with:
+    pasta-build: 'src'
+    arquivo-csproj: 'src/MyApp.API/MyApp.API.csproj'              # Projeto principal
+    arquivos-csproj-extras: |                                     # Projetos adicionais
+      src/MyApp.Worker/MyApp.Worker.csproj
+      src/MyApp.Console/MyApp.Console.csproj
+    additionals-publish-args: |                                   # Argumentos específicos
+      --property:PublishSingleFile=true --property:SelfContained=true     # Para API (principal)
+      --property:PublishSingleFile=false                                  # Para Worker
+      --property:PublishSingleFile=true --property:RuntimeIdentifier=win-x64  # Para Console (reutilizado para demais)
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
 ```
@@ -71,7 +90,7 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 |-----------|-----------|--------|
 | `nome-pasta-temp` | Nome da pasta a ser criada dentro da pasta temp. Se vazio, usa apenas "temp" | `''` |
 | `arquivos-csproj-extras` | Lista de caminhos dos arquivos .csproj adicionais (separados por linha). Publicados após o projeto principal | `''` |
-| `additional-publish-arguments` | Argumentos adicionais para `dotnet publish` (ex: `--property:PublishSingleFile=true`) | `''` |
+| `additionals-publish-args` | Lista de argumentos de publicação (separados por linha). **1 item**: usado para todos. **Múltiplos**: distribuídos por projeto (último reutilizado se necessário) | `''` |
 | `tag-prefix` | Prefixo da tag a ser usada no release (ex: dconnect). Se especificado, a tag será `{prefixo}{versão}` | `''` |
 
 ## Parâmetros de Saída
@@ -113,7 +132,10 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 - **Projeto principal**: Sempre publica primeiro o projeto especificado em `arquivo-csproj` na pasta `{pasta-build}/temp/{nome-pasta-temp}`
 - **Projetos extras**: Se `arquivos-csproj-extras` for fornecido, cada projeto adicional é publicado em sua própria subpasta `{pasta-build}/temp/{nome-projeto-sem-extensao}`
 - **Isolamento de arquivos**: Cada projeto é publicado em pasta separada para evitar conflitos de arquivos compartilhados (appsettings.json, DLLs, etc.)
-- **Configuração compartilhada**: Todos os projetos usam os mesmos argumentos de `additional-publish-arguments`
+- **Argumentos inteligentes**: `additionals-publish-args` suporta distribuição por projeto:
+  - **1 linha**: Usado para todos os projetos
+  - **Múltiplas linhas**: Primeira linha para primeiro projeto, segunda para segundo, etc.
+  - **Reutilização**: Se há mais projetos que argumentos, o último é reutilizado para os demais
 - **Controle de versão**: Define versão do assembly automaticamente para todos os projetos
 - **Tratamento de erros**: Para a execução se qualquer projeto falhar no publish
 
@@ -161,7 +183,10 @@ A action suporta a publicação de múltiplos projetos .NET em uma única execu�
 1. **Projeto Principal**: O arquivo especificado em `arquivo-csproj` é sempre publicado primeiro na pasta `{pasta-build}/temp/{nome-pasta-temp}`
 2. **Projetos Extras**: Os arquivos listados em `arquivos-csproj-extras` são publicados em subpastas específicas: `{pasta-build}/temp/{nome-projeto-sem-extensao}`
 3. **Isolamento de Arquivos**: Cada projeto é publicado em pasta separada para evitar conflitos de arquivos compartilhados
-4. **Configuração Compartilhada**: Todos usam os mesmos `additional-publish-arguments`
+4. **Argumentos Inteligentes**: `additionals-publish-args` oferece máxima flexibilidade:
+   - **1 argumento**: Aplicado a todos os projetos
+   - **Múltiplos argumentos**: Distribuição sequencial por projeto
+   - **Fallback automático**: Último argumento reutilizado para projetos restantes
 
 ### Casos de Uso
 
@@ -201,6 +226,73 @@ A separação em subpastas evita conflitos com arquivos comuns como:
 - Arquivos de configuração específicos
 - Recursos estáticos (imagens, arquivos, etc.)
 - Arquivos de runtime específicos
+
+## Argumentos de Publicação Inteligentes
+
+O parâmetro `additionals-publish-args` oferece máxima flexibilidade para configurar argumentos específicos por projeto:
+
+### Cenário 1: Argumentos Únicos (Todos os Projetos)
+
+```yaml
+additionals-publish-args: '--property:PublishSingleFile=true --property:SelfContained=true'
+```
+
+**Resultado**: Todos os projetos usam os mesmos argumentos.
+
+### Cenário 2: Argumentos Específicos por Projeto
+
+```yaml
+arquivo-csproj: 'src/MyApp.API/MyApp.API.csproj'        # Projeto 1
+arquivos-csproj-extras: |
+  src/MyApp.Worker/MyApp.Worker.csproj                  # Projeto 2  
+  src/MyApp.Console/MyApp.Console.csproj                # Projeto 3
+  
+additionals-publish-args: |
+  --property:PublishSingleFile=true                     # Para Projeto 1 (API)
+  --property:PublishSingleFile=false                    # Para Projeto 2 (Worker) 
+  --property:RuntimeIdentifier=win-x64                  # Para Projeto 3 (Console)
+```
+
+**Resultado**: Cada projeto usa argumentos específicos.
+
+### Cenário 3: Reutilização Automática
+
+```yaml
+arquivo-csproj: 'src/MyApp.API/MyApp.API.csproj'        # Projeto 1
+arquivos-csproj-extras: |
+  src/MyApp.Worker/MyApp.Worker.csproj                  # Projeto 2
+  src/MyApp.Console/MyApp.Console.csproj                # Projeto 3
+  src/MyApp.Service/MyApp.Service.csproj                # Projeto 4
+  
+additionals-publish-args: |
+  --property:PublishSingleFile=true                     # Para Projeto 1 (API)
+  --property:RuntimeIdentifier=win-x64                  # Para Projetos 2, 3 e 4 (reutilizado)
+```
+
+**Resultado**:
+
+- Projeto 1 usa argumentos específicos
+- Projetos 2, 3 e 4 reutilizam o último argumento fornecido
+
+### Casos de Uso Avançados
+
+#### Diferentes Runtimes por Projeto
+
+```yaml
+additionals-publish-args: |
+  --property:RuntimeIdentifier=win-x64 --property:PublishSingleFile=true    # API para Windows
+  --property:RuntimeIdentifier=linux-x64                                   # Worker para Linux  
+  --property:RuntimeIdentifier=win-x64 --property:SelfContained=false      # Console leve
+```
+
+#### Configurações de Build Específicas
+
+```yaml
+additionals-publish-args: |
+  --property:PublishTrimmed=true --property:PublishSingleFile=true          # App principal otimizada
+  --property:PublishTrimmed=false                                          # Worker com reflexão
+  --property:DebugType=portable                                            # Console com debug
+```
 
 ### Tratamento de Erros
 
@@ -279,10 +371,10 @@ jobs:
           src/MinhAplicacao.Worker/MinhAplicacao.Worker.csproj
           src/MinhAplicacao.Console/MinhAplicacao.Console.csproj
           src/MinhAplicacao.Service/MinhAplicacao.Service.csproj
-        additional-publish-arguments: |
-          --property:PublishSingleFile=true 
-          --property:SelfContained=true 
-          --property:RuntimeIdentifier=win-x64
+        additionals-publish-args: |
+          --property:PublishSingleFile=true --property:SelfContained=true --property:PublishTrimmed=true --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64
+          --property:PublishSingleFile=false --property:SelfContained=true --property:RuntimeIdentifier=win-x64
+          --property:PublishSingleFile=true --property:RuntimeIdentifier=win-x64
         tag-prefix: 'multi-app-v'        
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}

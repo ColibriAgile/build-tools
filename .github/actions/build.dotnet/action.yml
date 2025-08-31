@@ -16,8 +16,11 @@ inputs:
     description: 'Lista de caminhos dos arquivos .csproj adicionais a serem construídos (separados por linha).'
     required: false
     default: ''
-  additional-publish-args:
-    description: 'Argumentos adicionais para o comando de publicação (ex: --property:PublishSingleFile=true).'
+  nuget-restore-csprojs:
+    description: 'Lista de caminhos dos arquivos .csproj a serem restaurados com o NuGet (separados por linha).'
+    required: false
+  additionals-publish-args:
+    description: 'Lista de argumentos adicionais para publicação (separados por linha). Se 1 item: usado para todos. Se múltiplos: distribuídos por projeto (último é reutilizado se necessário).'
     required: false
     default: ''
   tag-prefix:
@@ -115,6 +118,23 @@ runs:
         }
       }
 
+  - name: Nuget restore projetos
+    if: ${{ inputs.nuget-restore-csprojs != '' }}
+    shell: pwsh
+    run: |
+      $arquivosParaRestaurar = "${{ inputs.nuget-restore-csprojs }}"
+      if (-not [string]::IsNullOrWhiteSpace($arquivosParaRestaurar)) {
+        $arquivosParaRestaurar -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
+          $projeto = $_.Trim()
+          Write-Host ">> Restaurando dependências do projeto: $projeto"
+          nuget restore $projeto
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Falha ao restaurar o projeto: $projeto"
+            exit $LASTEXITCODE
+          }
+        }
+      }
+
   # Restaura dependências do projeto e publica a aplicação .NET na pasta temporária
   - name: Publicar aplicação .NET
     shell: pwsh
@@ -150,7 +170,23 @@ runs:
       
       Write-Host ">> Total de projetos a publicar: $($projetosParaPublicar.Count)"
 
-      # Prepara argumentos base (sem --output, será definido individualmente)
+      # Prepara lista de argumentos adicionais por projeto
+      $listaArgumentosExtras = [System.Collections.Generic.List[string]]::new()
+      $argumentosExtrasRaw = "${{ inputs.additionals-publish-args }}"
+      
+      if (-not [string]::IsNullOrWhiteSpace($argumentosExtrasRaw)) {
+        # Divide por linha e remove entradas vazias
+        $argumentosExtrasRaw -split "`n" | Where-Object { $_.Trim() } | ForEach-Object {
+          $listaArgumentosExtras.Add($_.Trim())
+        }
+      }
+      
+      Write-Host ">> Argumentos extras fornecidos: $($listaArgumentosExtras.Count)"
+      for ($i = 0; $i -lt $listaArgumentosExtras.Count; $i++) {
+        Write-Host ">>   [$($i + 1)]: $($listaArgumentosExtras[$i])"
+      }
+
+      # Prepara argumentos base (sem --output e sem args extras, serão definidos individualmente)
       $publishArgsBase = [System.Collections.Generic.List[string]]::new()
 
       # Argumentos fixos
@@ -166,25 +202,46 @@ runs:
       $publishArgsBase.Add("--property:DebugType=None")
       $publishArgsBase.Add("--property:DebugSymbols=false")
 
-      # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
-      $extraArgsRaw = "${{ inputs.additional-publish-args }}"
-
-      if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
-        # Divide por qualquer espaço/quebra de linha e ignora vazios
-        $extraArgsRaw -split '\s+' | Where-Object { $_ } | ForEach-Object {
-          $publishArgsBase.Add($_)
-        }
-      }
-
       # Publica cada projeto em sua pasta específica
       $contador = 1
       foreach ($projeto in $projetosParaPublicar) {
         Write-Host ">> Publicando projeto $contador/$($projetosParaPublicar.Count) ($($projeto.Tipo)): $($projeto.Caminho)"
         
-        # Cria cópia dos argumentos base e adiciona pasta de output específica
+        # Cria cópia dos argumentos base
         $publishArgs = [System.Collections.Generic.List[string]]::new($publishArgsBase)
+        
+        # Adiciona pasta de output específica
         $publishArgs.Add("--output")
         $publishArgs.Add($projeto.PastaOutput)
+        
+        # Determina quais argumentos extras usar para este projeto
+        $argumentosParaEsseProjeto = ""
+        if ($listaArgumentosExtras.Count -eq 0) {
+          # Nenhum argumento extra
+          Write-Host ">>   Argumentos extras: nenhum"
+        } elseif ($listaArgumentosExtras.Count -eq 1) {
+          # Apenas 1 argumento: usa para todos os projetos
+          $argumentosParaEsseProjeto = $listaArgumentosExtras[0]
+          Write-Host ">>   Argumentos extras (único para todos): $argumentosParaEsseProjeto"
+        } else {
+          # Múltiplos argumentos: distribuição inteligente
+          $indiceArgumento = [Math]::Min($contador - 1, $listaArgumentosExtras.Count - 1)
+          $argumentosParaEsseProjeto = $listaArgumentosExtras[$indiceArgumento]
+          
+          if ($contador - 1 -lt $listaArgumentosExtras.Count) {
+            Write-Host ">>   Argumentos extras (específico [$($contador)]): $argumentosParaEsseProjeto"
+          } else {
+            Write-Host ">>   Argumentos extras (reutilizando último): $argumentosParaEsseProjeto"
+          }
+        }
+        
+        # Adiciona argumentos extras específicos deste projeto
+        if (-not [string]::IsNullOrWhiteSpace($argumentosParaEsseProjeto)) {
+          # Divide por espaço/quebra de linha e adiciona cada argumento
+          $argumentosParaEsseProjeto -split '\s+' | Where-Object { $_ } | ForEach-Object {
+            $publishArgs.Add($_)
+          }
+        }
         
         # Converte para array
         $publishArgsArray = $publishArgs.ToArray()
