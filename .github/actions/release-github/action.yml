@@ -49,13 +49,11 @@ runs:
   # Gera o instalador da aplicação usando o script do Inno Setup
   - name: Gerar instalador da aplicação
     if: ${{ inputs.arquivo-iss != '' }}
-    shell: pwsh
-    run: |
-      ISCC.exe `
-        "${{ inputs.arquivo-iss }}" `
-        /O${{ inputs.pasta-origem }} `
-        /dAppVersion=${{ inputs.versao }} `
-        /dFileVersion=${{ inputs.versao }} 
+    uses: ColibriAgile/build-tools/.github/actions/gerar-instalador@master
+    with:
+      pasta-saida: ${{ inputs.pasta-origem }}
+      versao: ${{ inputs.versao }}
+      arquivo-iss: ${{ inputs.arquivo-iss }}
 
   - name: Listar conteúdo da pasta origem
     if: ${{ inputs.arquivo-iss != '' }}

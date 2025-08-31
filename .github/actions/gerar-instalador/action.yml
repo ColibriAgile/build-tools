@@ -1,0 +1,98 @@
+name: Gerar Instalador
+description: 'Gera instalador da aplicação usando Inno Setup'
+
+inputs:
+  pasta-saida:
+    description: 'Pasta onde o instalador será gerado'
+    required: true
+  versao:
+    description: 'Versão da aplicação para AppVersion e FileVersion'
+    required: true
+  arquivo-iss:
+    description: 'Caminho do arquivo .iss ou pasta contendo arquivos .iss. Se omitido, busca na pasta atual'
+    required: false
+    default: '.'
+
+runs:
+  using: 'composite'
+  steps:
+  - name: Gerar instalador da aplicação
+    shell: pwsh
+    run: |
+      $arquivoIss = "${{ inputs.arquivo-iss }}"
+      $pastaSaida = "${{ inputs.pasta-saida }}"
+      $versao = "${{ inputs.versao }}"
+      
+      Write-Host ">> Processando arquivo/pasta: $arquivoIss"
+      Write-Host ">> Pasta de saída: $pastaSaida"
+      Write-Host ">> Versão: $versao"
+      
+      $arquivosIss = @()
+      
+      # Verifica se é um arquivo específico .iss
+      if ([System.IO.Path]::GetExtension($arquivoIss) -eq ".iss" -and (Test-Path $arquivoIss -PathType Leaf)) {
+          Write-Host ">> Arquivo .iss específico detectado: $arquivoIss"
+          $arquivosIss += $arquivoIss
+      }
+      # Se for uma pasta ou pasta atual
+      else {
+          if (-not (Test-Path $arquivoIss -PathType Container)) {
+              Write-Error ">> Pasta não encontrada: $arquivoIss"
+              exit 1
+          }
+          
+          Write-Host ">> Buscando arquivos .iss na pasta: $arquivoIss"
+          $arquivosIss = Get-ChildItem -Path $arquivoIss -Filter "*.iss" -File | ForEach-Object { $_.FullName }
+          
+          if ($arquivosIss.Count -eq 0) {
+              Write-Error ">> Nenhum arquivo .iss encontrado na pasta: $arquivoIss"
+              exit 1
+          }
+      }
+      
+      Write-Host ">> Arquivos .iss encontrados:"
+      $arquivosIss | ForEach-Object { Write-Host "   - $_" }
+      
+      # Cria a pasta de saída se não existir
+      if (-not (Test-Path $pastaSaida)) {
+          New-Item -ItemType Directory -Path $pastaSaida -Force | Out-Null
+          Write-Host ">> Pasta de saída criada: $pastaSaida"
+      }
+      
+      $arquivosGerados = @()
+      
+      # Executa ISCC.exe para cada arquivo .iss encontrado
+      foreach ($arquivo in $arquivosIss) {
+          Write-Host ">> Processando arquivo: $arquivo"
+          
+          try {
+              & ISCC.exe `
+                  "$arquivo" `
+                  /O$pastaSaida `
+                  /dAppVersion=$versao `
+                  /dFileVersion=$versao
+              
+              if ($LASTEXITCODE -eq 0) {
+                  Write-Host ">> Instalador gerado com sucesso para: $arquivo"
+                  
+                  # Encontra os arquivos gerados na pasta de saída
+                  $arquivosNaPasta = Get-ChildItem -Path $pastaSaida -Filter "*.exe" -File | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-1) }
+                  $arquivosGerados += $arquivosNaPasta.FullName
+              } else {
+                  Write-Error ">> Erro ao gerar instalador para: $arquivo (Exit code: $LASTEXITCODE)"
+                  exit $LASTEXITCODE
+              }
+          }
+          catch {
+              Write-Error ">> Erro ao executar ISCC.exe para: $arquivo - $($_.Exception.Message)"
+              exit 1
+          }
+      }
+      
+      Write-Host ""
+      Write-Host ">> Arquivos gerados:"
+      if ($arquivosGerados.Count -gt 0) {
+          $arquivosGerados | ForEach-Object { Write-Host "   - $_" }
+      } else {
+          Write-Host "   Nenhum arquivo foi gerado"
+      }
