@@ -1,0 +1,75 @@
+name: Publish .NET Application
+description: 'Publica aplicação .NET com configurações customizáveis'
+
+inputs:
+  arquivo-csproj:
+    description: 'Caminho do arquivo .csproj a ser construído.'
+    required: true
+  pasta-destino:
+    description: 'Pasta de destino para a publicação.'
+    required: true
+  versao:
+    description: 'Versão do projeto para ser aplicada durante a publicação.'
+    required: false
+    default: ''
+  additional-publish-args:
+    description: 'Argumentos adicionais para o comando de publicação (ex: --property:PublishSingleFile=true).'
+    required: false
+    default: ''
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Publicar aplicação .NET
+      shell: pwsh
+      run: |
+        Write-Host ">> Publicando projeto: ${{ inputs.arquivo-csproj }}"
+        
+        # Prepara argumentos base
+        $publishArgs = [System.Collections.Generic.List[string]]::new()
+
+        # Argumentos fixos
+        $publishArgs.Add("--configuration")
+        $publishArgs.Add("Release")
+        $publishArgs.Add("--output")
+        $publishArgs.Add("${{ inputs.pasta-destino }}")
+
+        $version = "${{ inputs.versao }}"
+        if (-not [string]::IsNullOrWhiteSpace($version)) {
+          $publishArgs.Add("--property:Version=$version")
+          $publishArgs.Add("--property:FileVersion=$version")
+        }
+
+        $publishArgs.Add("--property:DebugType=None")
+        $publishArgs.Add("--property:DebugSymbols=false")
+
+        # Argumentos adicionais personalizados
+        $extraArgs = "${{ inputs.additional-publish-args }}"
+        if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
+          # Divide por espaço/quebra de linha e adiciona cada argumento
+          $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
+            $publishArgs.Add($_)
+          }
+        }
+
+        # Converte para array
+        $publishArgsArray = $publishArgs.ToArray()
+        
+        # Monta string final para log
+        $commandLine = "dotnet publish ${{ inputs.arquivo-csproj }} " + ($publishArgsArray -join " ")
+        Write-Host ">> Comando: $commandLine"
+
+        dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
+        
+        if ($LASTEXITCODE -ne 0) {
+          Write-Error "Falha ao publicar o projeto: ${{ inputs.arquivo-csproj }}"
+          exit $LASTEXITCODE
+        }
+        
+        Write-Host ">> Publicação concluída com sucesso!"
+
+    - name: Listar conteúdo da pasta de publicação
+      shell: pwsh
+      run: |
+        Write-Host ">> Conteúdo da pasta de publicação:"
+        Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Recurse

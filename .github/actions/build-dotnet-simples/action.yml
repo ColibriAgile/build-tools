@@ -33,56 +33,30 @@ outputs:
     value: ${{ steps.obter-versao.outputs.versao }}
   caminho-cmpkg:
     description: 'Caminho completo do arquivo .cmpkg gerado'
-    value: ${{ steps.empacotar.outputs.caminho-cmpkg }}
+    value: ${{ steps.release.outputs.caminho-cmpkg }}
   nome-cmpkg:
     description: 'Nome do arquivo .cmpkg gerado'
-    value: ${{ steps.empacotar.outputs.nome-cmpkg }}
+    value: ${{ steps.release.outputs.nome-cmpkg }}
 
 runs:
   using: 'composite'
   steps:      
-  - name: Configurar caminhos
-    id: extrair
+  # Faz checkout dos repositórios usando a action personalizada
+  - name: Fazer checkout dos repositórios
+    uses: ColibriAgile/build-tools/.github/actions/checkout@master
+    with:
+      pasta-build: ${{ inputs.pasta-build }}
+      ssh-private-key: ${{ inputs.ssh-private-key }}
+      repo-key: ${{ inputs.repo-key }}
+
+  - name: Configurar caminhos adicionais
     shell: pwsh
     run: |
-      $caminho = "${{ inputs.pasta-build }}"
-      $pastaBase = $caminho -split '/' | Select-Object -First 1
-      echo "PASTA_BASE=$pastaBase" >> $env:GITHUB_ENV
-      echo "ARQUIVO_VERSAO_INI=${{ inputs.pasta-build }}/versao.ini" >> $env:GITHUB_ENV
-      echo "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" >> $env:GITHUB_ENV
-      echo "PASTA_DESTINO=${{ inputs.pasta-build }}/saída" >> $env:GITHUB_ENV
-      echo "PASTA_TEMP=${{ inputs.pasta-build }}/temp/${{ inputs.nome-pasta-temp }}" >> $env:GITHUB_ENV
-      echo "ARQUIVO_ISS=${{ inputs.pasta-build }}/$pastaBase.iss" >> $env:GITHUB_ENV
-
-  - name: Checkout (production)
-    if: github.ref == 'refs/heads/production'
-    uses: actions/checkout@v5
-    with:
-      path: ${{ env.PASTA_BASE }}
-      ref: production
-      submodules: true
-      token: ${{ inputs.repo-key }}
-      ssh-key: ${{ inputs.ssh-private-key }}
-      fetch-depth: 0
-
-  - name: Checkout (other branches)
-    if: github.ref != 'refs/heads/production'
-    uses: actions/checkout@v5
-    with:
-      path: ${{ env.PASTA_BASE }}
-      ref: ${{ github.ref_name }}
-      submodules: true
-      token: ${{ inputs.repo-key }}
-      ssh-key: ${{ inputs.ssh-private-key }}
-
-  # Faz checkout do repositório comum compartilhado
-  - name: Checkout (comum)
-    uses: actions/checkout@v5
-    with:
-      repository: ColibriAgile/comum
-      path: comum
-      ref: master
-      ssh-key: ${{ inputs.ssh-private-key }}
+      Write-Output "ARQUIVO_VERSAO_INI=${{ inputs.pasta-build }}/versao.ini" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_DESTINO=${{ inputs.pasta-build }}/saída" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_TEMP=${{ inputs.pasta-build }}/temp/${{ inputs.nome-pasta-temp }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "ARQUIVO_ISS=${{ inputs.pasta-build }}/${{ env.PASTA_BASE }}.iss" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
   # Obtém a versão do build a partir do arquivo versao.ini
   - name: Obter versão
@@ -100,59 +74,12 @@ runs:
 
   # Restaura dependências do projeto e publica a aplicação .NET na pasta temporária
   - name: Publicar aplicação .NET
-    shell: pwsh
-    run: |
-      Write-Host ">> Publicando projeto: ${{ inputs.arquivo-csproj }}"
-      
-      # Prepara argumentos base
-      $publishArgs = [System.Collections.Generic.List[string]]::new()
-
-      # Argumentos fixos
-      $publishArgs.Add("--configuration")
-      $publishArgs.Add("Release")
-      $publishArgs.Add("--output")
-      $publishArgs.Add("${{ env.PASTA_TEMP }}")
-
-      $version = "${{ steps.obter-versao.outputs.versao }}"
-      if (-not [string]::IsNullOrWhiteSpace($version)) {
-        $publishArgs.Add("--property:Version=$version")
-        $publishArgs.Add("--property:FileVersion=$version")
-      }
-
-      $publishArgs.Add("--property:DebugType=None")
-      $publishArgs.Add("--property:DebugSymbols=false")
-
-      # Argumentos adicionais personalizados
-      $extraArgs = "${{ inputs.additional-publish-args }}"
-      if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
-        # Divide por espaço/quebra de linha e adiciona cada argumento
-        $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
-          $publishArgs.Add($_)
-        }
-      }
-
-      # Converte para array
-      $publishArgsArray = $publishArgs.ToArray()
-      
-      # Monta string final para log
-      $commandLine = "dotnet publish ${{ inputs.arquivo-csproj }} " + ($publishArgsArray -join " ")
-      Write-Host ">> Comando: $commandLine"
-
-      dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
-      
-      if ($LASTEXITCODE -ne 0) {
-        Write-Error "Falha ao publicar o projeto: ${{ inputs.arquivo-csproj }}"
-        exit $LASTEXITCODE
-      }
-      
-      Write-Host ">> Publicação concluída com sucesso!"
-
-  # Lista o conteúdo da pasta temporária após o publish
-  - name: Listar conteúdo da pasta de publicação
-    shell: pwsh
-    run: |
-      Write-Host ">> Conteúdo da pasta de publicação:"
-      Get-ChildItem -Path "${{ env.PASTA_TEMP }}" -Recurse
+    uses: ColibriAgile/build-tools/.github/actions/publish-dotnet@master
+    with:
+      arquivo-csproj: ${{ inputs.arquivo-csproj }}
+      pasta-destino: ${{ env.PASTA_TEMP }}
+      versao: ${{ steps.obter-versao.outputs.versao }}
+      additional-publish-args: ${{ inputs.additional-publish-args }}
 
   # Gera o instalador da aplicação usando o script do Inno Setup
   - name: Gerar instalador da aplicação
@@ -171,52 +98,20 @@ runs:
       Write-Host ">> Conteúdo da pasta origem (instalador):"
       Get-ChildItem -Path "${{ env.PASTA_ORIGEM }}" -Recurse
 
-  - name: Empacotar artefatos
-    id: empacotar
-    uses: ColibriAgile/build-tools/.github/actions/empacotar@production
+  # Empacota artefatos, publica release no GitHub e apaga releases antigos
+  - name: Empacotar e publicar release
+    id: release
+    uses: ColibriAgile/build-tools/.github/actions/release-github@master
     with:
+      versao: ${{ steps.obter-versao.outputs.versao }}
+      tag-prefix: ${{ inputs.tag-prefix }}
       pasta-origem: ${{ env.PASTA_ORIGEM }}
       pasta-destino: ${{ env.PASTA_DESTINO }}
-      versao: ${{ steps.obter-versao.outputs.versao }}
+      repo-key: ${{ inputs.repo-key }}
       develop: ${{ github.ref == 'refs/heads/master' }}
-      token: ${{ inputs.repo-key }}
       
   - name: Listar conteúdo da pasta destino
     shell: pwsh
     run: |
       Write-Host ">> Conteúdo da pasta destino (.cmpkg):"
       Get-ChildItem -Path "${{ env.PASTA_DESTINO }}" -Recurse
-
-  # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch master)
-  - name: Upload do CMPKG como artefato (somente branch master)
-    if: github.ref == 'refs/heads/master' && success()
-    uses: actions/upload-artifact@v4
-    with:
-      path: ${{ steps.empacotar.outputs.caminho-cmpkg }}
-      name: ${{ steps.empacotar.outputs.nome-cmpkg }}
-      if-no-files-found: error
-      retention-days: 2
-
-  # Cria uma release no GitHub e anexa os artefatos (apenas branch production)
-  - name: Criar release no GitHub (somente branch production)
-    if: github.ref == 'refs/heads/production' && success()
-    uses: softprops/action-gh-release@v2
-    with:
-      name: ${{ github.event.repository.name }} v${{ steps.obter-versao.outputs.versao }}
-      tag_name: ${{ inputs.tag-prefix }}${{ steps.obter-versao.outputs.versao }}
-      target_commitish: production
-      generate_release_notes: true
-      files: |
-        ${{ env.PASTA_DESTINO }}/${{ steps.empacotar.outputs.nome-cmpkg }}
-        ${{ env.PASTA_DESTINO }}/manifesto.dat
-
-  # Apaga releases antigos, mantendo apenas os 5 mais recentes
-  - name: Apagar releases antigos (manter últimos 5)
-    if: github.ref == 'refs/heads/production' && success()
-    uses: dev-drprasad/delete-older-releases@v0.3.4
-    with:
-      keep_latest: 5
-      delete_tags: false
-      delete_tag_pattern: ${{ inputs.tag-prefix }}*
-    env:
-      GITHUB_TOKEN: ${{ inputs.repo-key }}

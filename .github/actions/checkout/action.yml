@@ -1,0 +1,56 @@
+name: Checkout repositório principal/comum
+description: 'Faz o checkout do repositório principal e do repositório comum para acesso aos arquivos necessários.'
+
+inputs:
+  pasta-build:
+    description: 'Pasta onde os arquivos .iss e versao.ini estão localizados.'
+    required: true
+  ssh-private-key:
+    description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
+    required: true
+  repo-key:
+    description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
+    required: true  
+
+runs:
+  using: 'composite'
+  steps:      
+  - name: Configurar caminhos
+    id: extrair
+    shell: pwsh
+    run: |
+      $caminho = "${{ inputs.pasta-build }}"
+      $pastaBase = $caminho -split '/' | Select-Object -First 1
+      Write-Output "PASTA_BASE=$pastaBase" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+  # Faz checkout do repositório principal para branch production
+  - name: Checkout (production)
+    if: github.ref == 'refs/heads/production'
+    uses: actions/checkout@v5
+    with:
+      path: ${{ env.PASTA_BASE }}
+      ref: production
+      submodules: true
+      token: ${{ inputs.repo-key }}
+      ssh-key: ${{ inputs.ssh-private-key }}
+      fetch-depth: 0
+
+  # Faz checkout do repositório principal para outras branches
+  - name: Checkout (other branches)
+    if: github.ref != 'refs/heads/production'
+    uses: actions/checkout@v5
+    with:
+      path: ${{ env.PASTA_BASE }}
+      ref: ${{ github.ref_name }}
+      submodules: true
+      token: ${{ inputs.repo-key }}
+      ssh-key: ${{ inputs.ssh-private-key }}
+
+  # Faz checkout do repositório comum compartilhado
+  - name: Checkout (comum)
+    uses: actions/checkout@v5
+    with:
+      repository: ColibriAgile/comum
+      path: comum
+      ref: master
+      ssh-key: ${{ inputs.ssh-private-key }}
