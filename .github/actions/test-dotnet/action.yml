@@ -185,8 +185,8 @@ runs:
             
             # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
             $extraArgsRaw = @'
-            ${{ inputs.additional-test-args }}
-            '@
+${{ inputs.additional-test-args }}
+'@
 
             if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
                 # Divide por qualquer espaço/quebra de linha e ignora vazios
