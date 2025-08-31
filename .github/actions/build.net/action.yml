@@ -26,9 +26,6 @@ inputs:
   repo-key:
     description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
     required: true
-  github-token:
-    description: 'Token padrão do GitHub (secrets.GITHUB_TOKEN)'
-    required: true
 
 outputs:
   versao:
@@ -215,4 +212,4 @@ runs:
       delete_tags: false
       delete_tag_pattern: ${{ inputs.tag-prefix }}*
     env:
-      GITHUB_TOKEN: ${{ inputs.github-token }}
+      GITHUB_TOKEN: ${{ inputs.repo-key }}

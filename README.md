@@ -258,8 +258,7 @@ Action **simplificada** para build, empacotamento e distribuição completa de a
     additional-publish-args: '--property:PublishSingleFile=true'
     submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-    repo-key: ${{ secrets.REPO_KEY }}
-    github-token: ${{ secrets.GITHUB_TOKEN }}
+    repo-key: ${{ secrets.REPO_KEY }}    
 ```
 
 **✨ Características:**

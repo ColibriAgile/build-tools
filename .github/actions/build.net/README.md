@@ -34,7 +34,6 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
     tag-prefix: 'dconnect'    
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
-    github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
 ## Parâmetros de Entrada
@@ -47,7 +46,6 @@ Esta action automatiza o processo completo de build, empacotamento e distribuiç
 | `arquivo-csproj` | Caminho do arquivo .csproj a ser construído |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios |
 | `repo-key` | Token para operações no repositório durante empacotamento |
-| `github-token` | Token padrão do GitHub |
 
 ### Opcionais
 
@@ -145,7 +143,6 @@ A action requer que os seguintes secrets sejam passados como inputs:
 
 - `ssh-private-key`: Chave SSH para autenticação com repositórios
 - `repo-key`: Token para operações no repositório durante empacotamento  
-- `github-token`: Token padrão do GitHub (use `${{ secrets.GITHUB_TOKEN }}`)
 
 ## Exemplo Completo
 
@@ -171,8 +168,7 @@ jobs:
         additional-publish-arguments: '--property:PublishSingleFile=true --property:SelfContained=true --property:PublishTrimmed=true --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
         tag-prefix: 'app-v'        
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-        repo-key: ${{ secrets.REPO_KEY }}
-        github-token: ${{ secrets.GITHUB_TOKEN }}
+        repo-key: ${{ secrets.REPO_KEY }}        
     
     - name: Usar saídas da action
       run: |
@@ -257,8 +253,7 @@ Revision=123
 - Este erro ocorre quando os tokens não são passados corretamente como inputs
 - Certifique-se de incluir todos os inputs obrigatórios de tokens:  
   - `ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}`
-  - `repo-key: ${{ secrets.REPO_KEY }}`
-  - `github-token: ${{ secrets.GITHUB_TOKEN }}`
+  - `repo-key: ${{ secrets.REPO_KEY }}`  
 
 ## Versionamento
 
