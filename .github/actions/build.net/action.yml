@@ -1,5 +1,5 @@
 name: Executa o build de um projeto .NET
-description: 'Automaticamente descobre e executa o build de projetos .NET'
+description: 'Faz o checkout do repositório e executa o build de projetos .NET'
 
 inputs:
   pasta-build:
@@ -41,7 +41,7 @@ outputs:
 runs:
   using: 'composite'
   steps:      
-  - name: Extrair primeira pasta do caminho
+  - name: Configurar caminhos
     id: extrair
     shell: pwsh
     run: |
@@ -144,7 +144,7 @@ runs:
       dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
 
   # Lista o conteúdo da pasta temporária após o publish
-  - name: Listar conteúdo da PASTA_TEMP
+  - name: Listar conteúdo de PASTA_TEMP
     shell: pwsh
     run: |
       Get-ChildItem -Path "${{ env.PASTA_TEMP }}" -Recurse
