@@ -184,9 +184,7 @@ runs:
             $testParams.Add("--no-restore")
             
             # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
-            $extraArgsRaw = @'
-            ${{ inputs.additional-test-args }}
-            '@
+            $extraArgsRaw = "${{ inputs.additional-test-args }}"
 
             if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
                 # Divide por qualquer espaço/quebra de linha e ignora vazios
