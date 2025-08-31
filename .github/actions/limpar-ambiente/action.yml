@@ -1,0 +1,111 @@
+name: 'Limpar Ambiente'
+description: 'Remove recursivamente todos os arquivos e pastas especificadas para limpar o ambiente'
+author: 'ColibriAgile'
+
+inputs:
+  pastas:
+    description: 'Lista de pastas para limpar (separadas por vírgula ou nova linha)'
+    required: true
+  continuar-erro:
+    description: 'Continuar execução mesmo se ocorrer erro ao limpar alguma pasta'
+    required: false
+    default: 'true'
+  verbose:
+    description: 'Exibir informações detalhadas durante a limpeza'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Limpar pastas especificadas
+      shell: pwsh
+      run: |
+        $pastas = "${{ inputs.pastas }}"
+        $continuarErro = "${{ inputs.continuar-erro }}" -eq "true"
+        $verbose = "${{ inputs.verbose }}" -eq "true"
+        
+        if ($verbose) {
+          Write-Host "=== Iniciando limpeza do ambiente ===" -ForegroundColor Cyan
+          Write-Host "Configurações:" -ForegroundColor Yellow
+          Write-Host "  - Continuar em caso de erro: $continuarErro" -ForegroundColor Gray
+          Write-Host "  - Modo verbose: $verbose" -ForegroundColor Gray
+          Write-Host ""
+        }
+        
+        # Processar lista de pastas (suporta vírgula ou nova linha como separador)
+        $listaPastas = $pastas -split '[,\n\r]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
+        
+        if ($listaPastas.Count -eq 0) {
+          Write-Host "⚠️  Nenhuma pasta foi especificada para limpeza" -ForegroundColor Yellow
+          exit 0
+        }
+        
+        if ($verbose) {
+          Write-Host "Pastas a serem limpas:" -ForegroundColor Yellow
+          foreach ($pasta in $listaPastas) {
+            Write-Host "  - $pasta" -ForegroundColor Gray
+          }
+          Write-Host ""
+        }
+        
+        $totalPastas = $listaPastas.Count
+        $pastasLimpas = 0
+        $pastasComErro = 0
+        
+        foreach ($pasta in $listaPastas) {
+          try {
+            if (Test-Path $pasta) {
+              if ($verbose) {
+                Write-Host "🗑️  Limpando pasta: $pasta" -ForegroundColor Blue
+              } else {
+                Write-Host "Limpando pasta: $pasta"
+              }
+              
+              # Remover recursivamente com força
+              Remove-Item -Path $pasta -Recurse -Force -ErrorAction Stop
+              
+              if ($verbose) {
+                Write-Host "✅ Pasta '$pasta' limpa com sucesso" -ForegroundColor Green
+              }
+              
+              $pastasLimpas++
+            } else {
+              if ($verbose) {
+                Write-Host "ℹ️  Pasta '$pasta' não existe, pulando..." -ForegroundColor Gray
+              }
+            }
+          }
+          catch {
+            $pastasComErro++
+            $mensagemErro = $_.Exception.Message
+            
+            if ($continuarErro) {
+              Write-Host "❌ Erro ao limpar pasta '$pasta': $mensagemErro" -ForegroundColor Red
+              Write-Host "⚠️  Continuando execução devido ao parâmetro 'continuar-erro=true'" -ForegroundColor Yellow
+            } else {
+              Write-Host "❌ Erro ao limpar pasta '$pasta': $mensagemErro" -ForegroundColor Red
+              Write-Host "💥 Interrompendo execução devido ao parâmetro 'continuar-erro=false'" -ForegroundColor Red
+              exit 1
+            }
+          }
+        }
+        
+        # Resumo final
+        Write-Host ""
+        Write-Host "=== Resumo da limpeza ===" -ForegroundColor Cyan
+        Write-Host "Total de pastas processadas: $totalPastas" -ForegroundColor White
+        Write-Host "Pastas limpas com sucesso: $pastasLimpas" -ForegroundColor Green
+        if ($pastasComErro -gt 0) {
+          Write-Host "Pastas com erro: $pastasComErro" -ForegroundColor Red
+        }
+        
+        if ($pastasComErro -gt 0 -and -not $continuarErro) {
+          exit 1
+        } else {
+          Write-Host "✅ Limpeza do ambiente concluída!" -ForegroundColor Green
+        }
+
+branding:
+  icon: 'trash-2'
+  color: 'red'
