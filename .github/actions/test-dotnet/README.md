@@ -17,14 +17,14 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 |-----------|-----------|-------------|---------|
 | `project-suffix` | Sufixo dos projetos de teste a serem descobertos | ❌ | `.Testes` |
 | `working-directory` | Diretório de trabalho onde procurar pelos projetos | ❌ | `.` |
-| `dotnet-version` | Versão do .NET SDK a ser usada | ❌ | `''` |
 | `upload-codecov` | Se deve fazer upload dos resultados para o Codecov | ❌ | `true` |
 | `codecov-token` | Token do Codecov para upload dos resultados | ❌ | `''` |
 | `repository-slug` | Slug do repositório para o Codecov (ex: owner/repo) | ❌ | `''` |
 | `verbosity` | Nível de verbosidade do dotnet test | ❌ | `normal` |
 | `exclude-paths` | Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula) | ❌ | `''` |
-| `runtime-identifier` | Runtime Identifier para dotnet test (ex: win-x64, linux-x64, osx-x64) | ❌ | `''` |
-| `platform-target` | Platform Target para dotnet test (ex: x86, x64, AnyCPU, arm64) | ❌ | `''` |
+| `additional-test-args` | Argumentos adicionais para o comando de teste (ex: --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64) | ❌ | `''` |
+| `ssh-private-key` | Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY) | ✅ | |
+| `repo-key` | Token para operações no repositório durante empacotamento (secrets.REPO_KEY) | ✅ | |
 
 ## Exemplo de Uso
 
@@ -47,6 +47,9 @@ jobs:
     
     - name: Run .NET Tests
       uses: ./.github/actions/test-dotnet
+      with:
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}
 ```
 
 ### Uso Completo
@@ -71,11 +74,12 @@ jobs:
       with:
         project-suffix: '.Testes'
         working-directory: './src'
-        dotnet-version: '8.0.x'
         upload-codecov: 'true'
         codecov-token: ${{ secrets.CODECOV_TOKEN }}
         repository-slug: 'owner/repo'
         verbosity: 'detailed'
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}
 ```
 
 ### Diferentes Padrões de Projeto
@@ -86,12 +90,16 @@ jobs:
   uses: ./.github/actions/test-dotnet
   with:
     project-suffix: '.Tests'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
 # Para projetos terminados em .IntegrationTests
 - name: Run Integration Tests
   uses: ./.github/actions/test-dotnet
   with:
     project-suffix: '.IntegrationTests'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 ```
 
 ### Excluindo Submódulos e Pastas Específicas
@@ -102,18 +110,24 @@ jobs:
   uses: ./.github/actions/test-dotnet
   with:
     exclude-paths: 'submodules'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
 # Excluir múltiplas pastas
 - name: Run Tests (excluindo várias pastas)
   uses: ./.github/actions/test-dotnet
   with:
     exclude-paths: 'submodules, vendors, third-party'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
 # Excluir padrões específicos
 - name: Run Tests (excluindo padrões)
   uses: ./.github/actions/test-dotnet
   with:
     exclude-paths: 'external/, *submodule*, legacy'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
 # Combinando com outros parâmetros
 - name: Run Tests Completo
@@ -123,66 +137,55 @@ jobs:
     exclude-paths: 'submodules, legacy, external'
     upload-codecov: 'true'
     codecov-token: ${{ secrets.CODECOV_TOKEN }}
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 ```
 
-### Testes para Runtime Específico
+### Testes com Argumentos Personalizados
 
 ```yaml
 # Testar para Windows x64
 - name: Run Tests (Windows x64)
   uses: ./.github/actions/test-dotnet
   with:
-    runtime-identifier: 'win-x64'
-    platform-target: 'x64'
-
-# Testar para Windows x86 (32-bit)
-- name: Run Tests (Windows x86)
-  uses: ./.github/actions/test-dotnet
-  with:
-    runtime-identifier: 'win-x86'
-    platform-target: 'x86'
+    additional-test-args: '--property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
 # Testar para Linux x64
 - name: Run Tests (Linux x64)
   uses: ./.github/actions/test-dotnet
   with:
-    runtime-identifier: 'linux-x64'
-    platform-target: 'x64'
+    additional-test-args: '--property:RuntimeIdentifier=linux-x64 --property:PlatformTarget=x64'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
-# Resolver erro de compatibilidade
-- name: Run Tests (compatibilidade corrigida)
+# Argumentos múltiplos com quebra de linha (YAML)
+- name: Run Tests (argumentos complexos)
   uses: ./.github/actions/test-dotnet
   with:
-    runtime-identifier: 'win-x64'
-    platform-target: 'AnyCPU'  # AnyCPU é compatível com qualquer runtime
-    runtime-identifier: 'linux-x64'
-
-# Testar para macOS x64
-- name: Run Tests (macOS x64)
-  uses: ./.github/actions/test-dotnet
-  with:
-    runtime-identifier: 'osx-x64'
+    additional-test-args: >
+      --property:RuntimeIdentifier=win-x64
+      --property:PlatformTarget=x64
+      --property:PublishSingleFile=true
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
 
 # Matrix strategy para múltiplas plataformas
 jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        runtime: [linux-x64, win-x64, osx-x64]
-        exclude:
+        include:
           - os: ubuntu-latest
-            runtime: win-x64
-          - os: ubuntu-latest
-            runtime: osx-x64
-          - os: windows-latest
             runtime: linux-x64
+            platform: x64
           - os: windows-latest
-            runtime: osx-x64
-          - os: macos-latest
-            runtime: linux-x64
-          - os: macos-latest
             runtime: win-x64
+            platform: x64
+          - os: macos-latest
+            runtime: osx-x64
+            platform: x64
     
     runs-on: ${{ matrix.os }}
     steps:
@@ -191,7 +194,9 @@ jobs:
     - name: Run Tests for ${{ matrix.runtime }}
       uses: ./.github/actions/test-dotnet
       with:
-        runtime-identifier: ${{ matrix.runtime }}
+        additional-test-args: '--property:RuntimeIdentifier=${{ matrix.runtime }} --property:PlatformTarget=${{ matrix.platform }}'
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}
 ```
 
 ## Como Funciona
@@ -200,82 +205,46 @@ jobs:
 2. **Filtragem**: Aplica exclusões baseadas nos padrões especificados em `exclude-paths`
 3. **Restore**: Executa `dotnet restore` em cada projeto encontrado (a partir do diretório do projeto)
 4. **Testes**: Executa `dotnet test` com cobertura de código para cada projeto
-   - Se `runtime-identifier` for especificado, adiciona o parâmetro `-r <runtime-id>` ao comando
+   - Argumentos adicionais podem ser especificados via `additional-test-args`
 5. **Coleta**: Coleta resultados `.trx` e arquivos de cobertura `.xml`
 6. **Publicação**: Faz upload dos artefatos e publica resultados no GitHub
 7. **Codecov**: Opcionalmente envia cobertura para o Codecov
 
-## Runtime Identifier (`runtime-identifier`)
+## Argumentos Adicionais (`additional-test-args`)
 
-O parâmetro `runtime-identifier` permite especificar a plataforma de destino para os testes:
+O parâmetro `additional-test-args` permite especificar argumentos personalizados para o comando `dotnet test`, seguindo o mesmo padrão da action de build.
 
-### Runtime Identifiers Comuns:
-- **Windows**: `win-x64`, `win-x86`, `win-arm64`
-- **Linux**: `linux-x64`, `linux-arm64`, `linux-musl-x64`
-- **macOS**: `osx-x64`, `osx-arm64`
+### Formato
+Os argumentos podem ser passados de diferentes formas:
 
-### Exemplo de Comando Gerado:
-```bash
-# Sem runtime identifier
-dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage"
-
-# Com runtime identifier
-dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage" -r win-x64
-```
-
-### Quando Usar:
-- **Testes específicos de plataforma**: Quando você tem código que precisa ser testado em runtime específico
-- **Aplicações nativas**: Para aplicações que usam bibliotecas nativas específicas da plataforma
-- **CI/CD multi-plataforma**: Para garantir compatibilidade em diferentes sistemas operacionais
-
-## Platform Target (`platform-target`)
-
-O parâmetro `platform-target` especifica a arquitetura de destino para a compilação dos testes:
-
-### Platform Targets Comuns:
-- **x86**: Arquitetura 32-bit Intel/AMD
-- **x64**: Arquitetura 64-bit Intel/AMD  
-- **AnyCPU**: Qualquer arquitetura (padrão)
-- **arm64**: Arquitetura ARM 64-bit
-
-### Compatibilidade Runtime Identifier × Platform Target:
-
-| Platform Target | Runtime Identifier Compatível |
-|-----------------|-------------------------------|
-| `x86` | `win-x86`, `linux-x86` |
-| `x64` | `win-x64`, `linux-x64`, `osx-x64` |
-| `arm64` | `win-arm64`, `linux-arm64`, `osx-arm64` |
-| `AnyCPU` | Qualquer runtime identifier |
-
-### Exemplo de Comando Gerado:
-```bash
-# Sem platform target
-dotnet test MyProject.Tests.csproj -r win-x64
-
-# Com platform target
-dotnet test MyProject.Tests.csproj -r win-x86 --platform x86
-```
-
-### Resolvendo Erro de Compatibilidade:
-
-**Erro comum:**
-```
-error NETSDK1032: The RuntimeIdentifier platform 'win-x64' and the PlatformTarget 'x86' must be compatible.
-```
-
-**Soluções:**
+**Formato simples (uma linha):**
 ```yaml
-# Opção 1: Corrigir a combinação
-runtime-identifier: 'win-x86'  # Muda de win-x64 para win-x86
-platform-target: 'x86'         # Mantém x86
+additional-test-args: '--property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
+```
 
-# Opção 2: Usar AnyCPU
-runtime-identifier: 'win-x64'
-platform-target: 'AnyCPU'      # Muda de x86 para AnyCPU
+**Formato com quebra de linha (YAML):**
+```yaml
+additional-test-args: >
+  --property:RuntimeIdentifier=win-x64
+  --property:PlatformTarget=x64
+  --property:PublishSingleFile=true
+```
 
-# Opção 3: Combinar corretamente
-runtime-identifier: 'win-x64'  # x64
-platform-target: 'x64'         # x64 (compatível)
+### Argumentos Comuns
+
+- **Runtime Identifier**: `--property:RuntimeIdentifier=win-x64`
+- **Platform Target**: `--property:PlatformTarget=x64`
+- **Configuration**: `--configuration Release`
+- **Framework**: `--framework net8.0`
+- **Verbosity**: `--verbosity detailed`
+
+### Exemplo de Comando Gerado
+```bash
+# Sem argumentos adicionais
+dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage" --logger trx
+
+# Com argumentos adicionais
+dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage" --logger trx --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64
 ```
 
 ## Exclusão de Pastas (`exclude-paths`)

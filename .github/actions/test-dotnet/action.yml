@@ -12,11 +12,6 @@ inputs:
     required: false
     default: '.'
   
-  dotnet-version:
-    description: 'Versão do .NET SDK a ser usada'
-    required: false
-    default: ''
-  
   upload-codecov:
     description: 'Se deve fazer upload dos resultados para o Codecov'
     required: false
@@ -41,14 +36,9 @@ inputs:
     description: 'Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula)'
     required: false
     default: ''
-  
-  runtime-identifier:
-    description: 'Runtime Identifier para dotnet test (ex: win-x64, linux-x64, osx-x64)'
-    required: false
-    default: ''
-  
-  platform-target:
-    description: 'Platform Target para dotnet test (ex: x86, x64, AnyCPU, arm64)'
+
+  additional-test-args:
+    description: 'Argumentos adicionais para o comando de teste (ex: --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64)'
     required: false
     default: ''
 
@@ -63,12 +53,6 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Configurar .NET SDK
-      if: inputs.dotnet-version != ''
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: ${{ inputs.dotnet-version }}
-
     - name: Checkout       
       uses: actions/checkout@v5
       with:
@@ -189,26 +173,30 @@ runs:
             Write-Host "🧪 Executando testes para: $projectName"
             
             # Preparar parâmetros base para dotnet test
-            $testParams = @(
-                "--verbosity", "${{ inputs.verbosity }}"
-                "--collect:XPlat Code Coverage"
-                "--logger", "trx"
-                "--no-restore"
-            )
+            $testParams = [System.Collections.Generic.List[string]]::new()
+
+            # Argumentos fixos
+            $testParams.Add("--verbosity")
+            $testParams.Add("${{ inputs.verbosity }}")
+            $testParams.Add("--collect:XPlat Code Coverage")
+            $testParams.Add("--logger")
+            $testParams.Add("trx")
+            $testParams.Add("--no-restore")
             
-            # Adicionar runtime identifier se especificado
-            $runtimeId = "${{ inputs.runtime-identifier }}"
-            if ($runtimeId -and $runtimeId.Trim() -ne "") {
-                $testParams += @("-p:RuntimeIdentifier=$($runtimeId.Trim())")
-                Write-Host "  🎯 Runtime Identifier: $($runtimeId.Trim())"
+            # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
+            $extraArgsRaw = @'
+            ${{ inputs.additional-test-args }}
+            '@
+
+            if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
+                # Divide por qualquer espaço/quebra de linha e ignora vazios
+                $extraArgsRaw -split '\s+' | Where-Object { $_ } | ForEach-Object {
+                    $testParams.Add($_)
+                }
             }
-            
-            # Adicionar platform target se especificado
-            $platformTarget = "${{ inputs.platform-target }}"
-            if ($platformTarget -and $platformTarget.Trim() -ne "") {
-                $testParams += @("-p:PlatformTarget=$($platformTarget.Trim())")
-                Write-Host "  🏗️ Platform Target: $($platformTarget.Trim())"
-            }
+
+            # Converte para array para passar ao dotnet test
+            $testParamsArray = $testParams.ToArray()
             
             # Navegar para o diretório do projeto
             $projectDir = Split-Path $project -Parent
@@ -221,18 +209,30 @@ runs:
                 Write-Host "  📊 Resultados serão salvos em: $resultsDir"
                 
                 # Adicionar results-directory aos parâmetros
-                $testParams += @("--results-directory", "$resultsDir")
+                $testParams.Add("--results-directory")
+                $testParams.Add("$resultsDir")
+                $testParamsArray = $testParams.ToArray()
+                
+                # 🔹 Monta string final para log
+                $commandLine = "dotnet test $projectFile " + ($testParamsArray -join " ")
+                Write-Host ">> Comando final: $commandLine"
                 
                 # Executar dotnet test com todos os parâmetros
-                & dotnet test "$projectFile" @testParams
+                dotnet test "$projectFile" @testParamsArray
                 $testResult = $LASTEXITCODE
                 Pop-Location
             } else {
                 # Adicionar results-directory aos parâmetros
-                $testParams += @("--results-directory", "TestResults/$projectName")
+                $testParams.Add("--results-directory")
+                $testParams.Add("TestResults/$projectName")
+                $testParamsArray = $testParams.ToArray()
+                
+                # 🔹 Monta string final para log
+                $commandLine = "dotnet test $project " + ($testParamsArray -join " ")
+                Write-Host ">> Comando final: $commandLine"
                 
                 # Executar dotnet test com todos os parâmetros
-                & dotnet test "$project" @testParams
+                dotnet test "$project" @testParamsArray
                 $testResult = $LASTEXITCODE
             }
             
