@@ -123,7 +123,7 @@ runs:
       $publishArgs.Add("--property:DebugSymbols=false")
 
       # Leia os argumentos adicionais como string (suporta YAML com > e múltiplas linhas)
-      $extraArgsRaw = "${{ inputs.additional-test-args }}"
+      $extraArgsRaw = "${{ inputs.additional-publish-args }}"
 
       if (-not [string]::IsNullOrWhiteSpace($extraArgsRaw)) {
         # Divide por qualquer espaço/quebra de linha e ignora vazios
