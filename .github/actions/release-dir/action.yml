@@ -34,6 +34,7 @@ runs:
 
     - name: Zipar o conteúdo da pasta com 7z adicionando a versão ao nome do arquivo
       id: zip-step
+      if: github.ref == 'refs/heads/production' && success()
       shell: pwsh
       run: |
         if (-Not (Get-Command 7z -ErrorAction SilentlyContinue)) {
@@ -82,16 +83,14 @@ runs:
           exit 1
         }
 
-    - name: Upload do zip como artefato (somente branch master)
+    - name: Upload da pasta como artefato (somente branch master)
       if: github.ref == 'refs/heads/master' && success()
       uses: actions/upload-artifact@v4
       with:
         name: ${{ github.event.repository.name }}_${{ inputs.versao }}
-        path: ${{ steps.zip-step.outputs.workspace-zip }}
+        path: ${{ inputs.caminho }}/**
         if-no-files-found: error
         retention-days: 2
-        compression-level: 0  # Arquivo já está compactado
-        include-hidden-files: false
 
     - name: Criar um release no Github (somente branch production)
       if: github.ref == 'refs/heads/production' && success()
