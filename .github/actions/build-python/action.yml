@@ -98,21 +98,25 @@ runs:
     - name: Preparar argumentos do PyInstaller
       shell: bash
       run: |
-        echo "PYINSTALLER_ARGS=--name \"${{ inputs.exe-name }}\" --distpath \"${{ inputs.output-folder }}\"" >> $GITHUB_ENV
+        ARGS="--name \"${{ inputs.exe-name }}\" --distpath \"${{ inputs.output-folder }}\""
         
         # Adicionar ícone se especificado
         if [[ -n "${{ inputs.icon }}" ]]; then
-          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --icon \"${{ inputs.icon }}\"" >> $GITHUB_ENV
+          ARGS="$ARGS --icon \"${{ inputs.icon }}\""
         fi
         
         # Adicionar opção onefile se habilitada
         if [[ "${{ inputs.onefile }}" == "true" ]]; then
-          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --onefile" >> $GITHUB_ENV
+          ARGS="$ARGS --onefile"
         fi
+        
+        echo "PYINSTALLER_ARGS=$ARGS" >> $GITHUB_ENV
 
     - name: Processar arquivos extras
       shell: bash
       run: |
+        CURRENT_ARGS="$PYINSTALLER_ARGS"
+        
         if [[ -n "${{ inputs.extra-files }}" ]]; then
           # Detectar separador baseado no sistema operacional
           if [[ "$RUNNER_OS" == "Windows" ]]; then
@@ -121,39 +125,49 @@ runs:
             SEPARATOR=":"
           fi
           
-          echo "${{ inputs.extra-files }}" | while IFS= read -r file_entry; do
+          while IFS= read -r file_entry; do
             if [[ -n "$file_entry" ]]; then
+              # Remove espaços em excesso
+              file_entry=$(echo "$file_entry" | xargs)
+              
               # Se contém ':', usar como SOURCE:DEST ou SOURCE;DEST
               if [[ "$file_entry" == *":"* ]] || [[ "$file_entry" == *";"* ]]; then
                 # Substituir : por ; no Windows
                 if [[ "$RUNNER_OS" == "Windows" ]]; then
                   file_entry="${file_entry//:/$SEPARATOR}"
                 fi
-                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry\"" >> $GITHUB_ENV
+                CURRENT_ARGS="$CURRENT_ARGS --add-data=\"$file_entry\""
               else
                 # Se não contém separador, usar o arquivo como SOURCE e colocar na raiz
-                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry${SEPARATOR}.\"" >> $GITHUB_ENV
+                CURRENT_ARGS="$CURRENT_ARGS --add-data=\"$file_entry${SEPARATOR}.\""
               fi
             fi
-          done
+          done <<< "${{ inputs.extra-files }}"
         fi
+        
+        echo "PYINSTALLER_ARGS=$CURRENT_ARGS" >> $GITHUB_ENV
 
     - name: Processar imports ocultos
       shell: bash
       run: |
+        CURRENT_ARGS="$PYINSTALLER_ARGS"
+        
         if [[ -n "${{ inputs.hidden-imports }}" ]]; then
-          echo "${{ inputs.hidden-imports }}" | while IFS= read -r import; do
+          while IFS= read -r import; do
+            import=$(echo "$import" | xargs)  # Remove espaços em excesso
             if [[ -n "$import" ]]; then
-              echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --hidden-import \"$import\"" >> $GITHUB_ENV
+              CURRENT_ARGS="$CURRENT_ARGS --hidden-import=\"$import\""
             fi
-          done
+          done <<< "${{ inputs.hidden-imports }}"
         fi
+        
+        echo "PYINSTALLER_ARGS=$CURRENT_ARGS" >> $GITHUB_ENV
 
     - name: Gerar versão completa com build number
       shell: bash
       run: |
         # Usar o build number do GitHub Actions (GITHUB_RUN_NUMBER)
-        FULL_VERSION="${{ inputs.exe-version }}.${GITHUB_RUN_NUMBER}"
+        FULL_VERSION="${{ inputs.exe-version }}.${GITHUB_RUN_NUMBER:-0}"
         echo "FULL_VERSION=$FULL_VERSION" >> $GITHUB_ENV
         echo "Versão completa gerada: $FULL_VERSION"
 
@@ -162,7 +176,10 @@ runs:
       shell: bash
       run: |
         # Extrair componentes da versão e garantir que sejam números inteiros
-        IFS='.' read -r MAJOR MINOR PATCH BUILD <<< "$FULL_VERSION"
+        echo "Versão original recebida: $FULL_VERSION"
+        
+        # Dividir a versão em componentes
+        IFS='.' read -ra VERSION_PARTS <<< "$FULL_VERSION"
         
         # Função para limpar e validar números
         clean_number() {
@@ -176,11 +193,11 @@ runs:
           echo "$num"
         }
         
-        # Validar e converter para inteiros
-        MAJOR=$(clean_number "$MAJOR")
-        MINOR=$(clean_number "$MINOR")
-        PATCH=$(clean_number "$PATCH")
-        BUILD=$(clean_number "$BUILD")
+        # Validar e converter para inteiros (garantir exatamente 4 componentes)
+        MAJOR=$(clean_number "${VERSION_PARTS[0]:-0}")
+        MINOR=$(clean_number "${VERSION_PARTS[1]:-0}")
+        PATCH=$(clean_number "${VERSION_PARTS[2]:-0}")
+        BUILD=$(clean_number "${VERSION_PARTS[3]:-0}")
         
         # Validar que os números estão dentro do range válido (0-65535 para versões do Windows)
         if [[ $MAJOR -gt 65535 ]]; then MAJOR=65535; fi
@@ -228,7 +245,9 @@ runs:
         cat file_version_info.txt
         
         # Adicionar o argumento --version-file ao PyInstaller
-        echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --version-file file_version_info.txt" >> $GITHUB_ENV
+        CURRENT_ARGS="$PYINSTALLER_ARGS"
+        CURRENT_ARGS="$CURRENT_ARGS --version-file file_version_info.txt"
+        echo "PYINSTALLER_ARGS=$CURRENT_ARGS" >> $GITHUB_ENV
 
     - name: Pular arquivo de versão
       if: inputs.disable-version-info == 'true'
@@ -245,19 +264,26 @@ runs:
         else
           source ${{ inputs.virtual-env }}/bin/activate
         fi
-        echo "Executando PyInstaller com argumentos: $PYINSTALLER_ARGS"
+        
+        echo "Argumentos do PyInstaller: $PYINSTALLER_ARGS"
+        echo "Script a ser processado: ${{ inputs.script }}"
+        
+        # Construir comando completo
+        FULL_COMMAND="pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""
+        echo "Comando completo: $FULL_COMMAND"
         
         # Tentar executar com arquivo de versão primeiro
-        if eval "pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""; then
+        if eval "$FULL_COMMAND"; then
           echo "Build concluído com sucesso!"
         else
           echo "AVISO: Erro durante o build com arquivo de versão. Tentando sem arquivo de versão..."
           
           # Remove o argumento --version-file e tenta novamente
           PYINSTALLER_ARGS_NO_VERSION=$(echo "$PYINSTALLER_ARGS" | sed 's/--version-file file_version_info\.txt//g')
-          echo "Executando PyInstaller sem arquivo de versão: $PYINSTALLER_ARGS_NO_VERSION"
+          FALLBACK_COMMAND="pyinstaller $PYINSTALLER_ARGS_NO_VERSION \"${{ inputs.script }}\""
+          echo "Comando de fallback: $FALLBACK_COMMAND"
           
-          if eval "pyinstaller $PYINSTALLER_ARGS_NO_VERSION \"${{ inputs.script }}\""; then
+          if eval "$FALLBACK_COMMAND"; then
             echo "Build concluído com sucesso (sem informações de versão)!"
           else
             echo "ERRO: Erro durante o build com PyInstaller"
@@ -266,4 +292,9 @@ runs:
         fi
         
         echo "Arquivos gerados em: ${{ inputs.output-folder }}"
-        ls -la "${{ inputs.output-folder }}"
+        if [[ -d "${{ inputs.output-folder }}" ]]; then
+          ls -la "${{ inputs.output-folder }}"
+        else
+          echo "AVISO: Diretório de saída não encontrado"
+          ls -la .
+        fi
