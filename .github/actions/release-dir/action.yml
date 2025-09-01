@@ -112,7 +112,7 @@ runs:
         repo: ${{ github.repository }}
         keep_latest: ${{ inputs.keep-latest }}
         delete_tags: false
-        delete_tag_pattern: ${{ inputs.tag-prefix }}*
+        delete_tag_pattern: ${{ inputs.tag-prefix != '' && format('{0}*', inputs.tag-prefix) || '.*' }}
       env:
         GITHUB_TOKEN: ${{ inputs.repo-key }}
 
