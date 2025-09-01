@@ -118,28 +118,19 @@ runs:
         CURRENT_ARGS="$PYINSTALLER_ARGS"
         
         if [[ -n "${{ inputs.extra-files }}" ]]; then
-          # Detectar separador baseado no sistema operacional
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            SEPARATOR=";"
-          else
-            SEPARATOR=":"
-          fi
-          
           while IFS= read -r file_entry; do
             if [[ -n "$file_entry" ]]; then
               # Remove espaços em excesso
               file_entry=$(echo "$file_entry" | xargs)
               
-              # Se contém ':', usar como SOURCE:DEST ou SOURCE;DEST
+              # Se contém ':' ou ';', usar como SOURCE:DEST (sempre converter para :)
               if [[ "$file_entry" == *":"* ]] || [[ "$file_entry" == *";"* ]]; then
-                # Substituir : por ; no Windows
-                if [[ "$RUNNER_OS" == "Windows" ]]; then
-                  file_entry="${file_entry//:/$SEPARATOR}"
-                fi
+                # Substituir ; por : (PyInstaller sempre usa :)
+                file_entry="${file_entry//;/:}"
                 CURRENT_ARGS="$CURRENT_ARGS --add-data=$file_entry"
               else
                 # Se não contém separador, usar o arquivo como SOURCE e colocar na raiz
-                CURRENT_ARGS="$CURRENT_ARGS --add-data=$file_entry${SEPARATOR}."
+                CURRENT_ARGS="$CURRENT_ARGS --add-data=$file_entry:."
               fi
             fi
           done <<< "${{ inputs.extra-files }}"
