@@ -32,6 +32,57 @@ runs:
         }
         Write-Host "✅ Pasta encontrada: ${{ inputs.caminho }}"
 
+    - name: Zipar o conteúdo da pasta com 7z adicionando a versão ao nome do arquivo
+      id: zip-step
+      if: github.ref == 'refs/heads/production' && success()
+      shell: pwsh
+      run: |
+        if (-Not (Get-Command 7z -ErrorAction SilentlyContinue)) {
+          Write-Host "⬇️ 7z não está instalado. Instalando..."
+          winget install --id 7zip.7zip --silent --accept-package-agreements --accept-source-agreements
+          # Aguardar a instalação e atualizar o PATH
+          $env:PATH += ";$env:ProgramFiles\7-Zip"
+        }
+        
+        Write-Host "📦 Compactando pasta ${{ inputs.caminho }} para versão ${{ inputs.versao }}"
+        
+        # Obter o nome da pasta e o diretório pai
+        $pastaPath = Get-Item "${{ inputs.caminho }}"
+        $nomePasta = $pastaPath.Name
+        $diretorioPai = $pastaPath.Parent.FullName
+        $zipFile = "${nomePasta}_${{ inputs.versao }}.zip"
+        $zipFullPath = Join-Path $diretorioPai $zipFile
+        
+        # Remover arquivo zip existente se houver
+        if (Test-Path $zipFullPath) {
+          Remove-Item $zipFullPath -Force
+        }
+        
+        # Mudar para o diretório pai e compactar apenas o conteúdo da pasta
+        Push-Location $diretorioPai
+        try {
+          7z a -tzip $zipFile "$nomePasta\*"
+        } finally {
+          Pop-Location
+        }
+        
+        if ($LASTEXITCODE -eq 0) {
+          Write-Host "✅ Arquivo criado com sucesso: $zipFullPath"
+          $fileSize = (Get-Item $zipFullPath).Length / 1MB
+          Write-Host "📏 Tamanho do arquivo: $([math]::Round($fileSize, 2)) MB"
+          
+          # Salvar o caminho do zip para usar nos próximos steps
+          "zip-path=$zipFullPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          
+          # Copiar o zip para o workspace root para facilitar o upload
+          $workspaceZip = "${{ github.workspace }}\${nomePasta}_${{ inputs.versao }}.zip"
+          Copy-Item $zipFullPath $workspaceZip -Force
+          "workspace-zip=$workspaceZip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        } else {
+          Write-Error "❌ Erro ao criar o arquivo zip"
+          exit 1
+        }
+
     - name: Upload da pasta como artefato (somente branch master)
       if: github.ref == 'refs/heads/master' && success()
       uses: actions/upload-artifact@v4
@@ -48,7 +99,7 @@ runs:
         name: ${{ github.event.repository.name }} v${{ inputs.versao }}
         tag_name: ${{ inputs.tag-prefix }}${{ inputs.versao }}
         target_commitish: production
-        files: ${{ inputs.caminho }}/**
+        files: ${{ steps.zip-step.outputs.zip-path }}
         generate_release_notes: true
         make_latest: true
       env:
@@ -58,6 +109,7 @@ runs:
       if: github.ref == 'refs/heads/production' && success()
       uses: dev-drprasad/delete-older-releases@v0.3.4
       with:
+        repo: ${{ github.event.repository.name }}
         keep_latest: ${{ inputs.keep-latest }}
         delete_tags: false
         delete_tag_pattern: ${{ inputs.tag-prefix }}*
