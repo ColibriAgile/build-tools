@@ -71,7 +71,12 @@ runs:
           Write-Host "📏 Tamanho do arquivo: $([math]::Round($fileSize, 2)) MB"
           
           # Salvar o caminho do zip para usar nos próximos steps
-          Write-Host "##[set-output name=zip-path]$zipFullPath"
+          "zip-path=$zipFullPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          
+          # Copiar o zip para o workspace root para facilitar o upload
+          $workspaceZip = "${{ github.workspace }}\${nomePasta}_${{ inputs.versao }}.zip"
+          Copy-Item $zipFullPath $workspaceZip -Force
+          "workspace-zip=$workspaceZip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         } else {
           Write-Error "❌ Erro ao criar o arquivo zip"
           exit 1
@@ -82,10 +87,11 @@ runs:
       uses: actions/upload-artifact@v4
       with:
         name: ${{ github.event.repository.name }}_${{ inputs.versao }}
-        path: ${{ steps.zip-step.outputs.zip-path }}
+        path: ${{ steps.zip-step.outputs.workspace-zip }}
         if-no-files-found: error
         retention-days: 2
         compression-level: 0  # Arquivo já está compactado
+        include-hidden-files: false
 
     - name: Criar um release no Github (somente branch production)
       if: github.ref == 'refs/heads/production' && success()
