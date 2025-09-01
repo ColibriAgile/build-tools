@@ -43,29 +43,30 @@ runs:
         }
         
         Write-Host "📦 Compactando pasta ${{ inputs.caminho }} para versão ${{ inputs.versao }}"
-        $zipFile = "${{ inputs.caminho }}_${{ inputs.versao }}.zip"
-        
-        # Remover arquivo zip existente se houver
-        if (Test-Path $zipFile) {
-          Remove-Item $zipFile -Force
-        }
         
         # Obter o nome da pasta e o diretório pai
         $pastaPath = Get-Item "${{ inputs.caminho }}"
         $nomePasta = $pastaPath.Name
         $diretorioPai = $pastaPath.Parent.FullName
+        $zipFile = "$nomePasta_${{ inputs.versao }}.zip"
+        $zipFullPath = Join-Path $diretorioPai $zipFile
+        
+        # Remover arquivo zip existente se houver
+        if (Test-Path $zipFullPath) {
+          Remove-Item $zipFullPath -Force
+        }
         
         # Mudar para o diretório pai e compactar apenas o conteúdo da pasta
         Push-Location $diretorioPai
         try {
-          7z a -tzip "$(Get-Location)\$zipFile" "$nomePasta\*"
+          7z a -tzip $zipFile "$nomePasta\*"
         } finally {
           Pop-Location
         }
         
         if ($LASTEXITCODE -eq 0) {
-          Write-Host "✅ Arquivo criado com sucesso: $zipFile"
-          $fileSize = (Get-Item $zipFile).Length / 1MB
+          Write-Host "✅ Arquivo criado com sucesso: $zipFullPath"
+          $fileSize = (Get-Item $zipFullPath).Length / 1MB
           Write-Host "📏 Tamanho do arquivo: $([math]::Round($fileSize, 2)) MB"
         } else {
           Write-Error "❌ Erro ao criar o arquivo zip"
@@ -77,7 +78,7 @@ runs:
       uses: actions/upload-artifact@v4
       with:
         name: ${{ github.event.repository.name }}_${{ inputs.versao }}
-        path: ${{ inputs.caminho }}_${{ inputs.versao }}.zip
+        path: ${{ inputs.caminho }}/../*_${{ inputs.versao }}.zip
         if-no-files-found: error
         retention-days: 2
         compression-level: 0  # Arquivo já está compactado
@@ -89,7 +90,7 @@ runs:
         name: ${{ github.event.repository.name }} v${{ inputs.versao }}
         tag_name: ${{ inputs.tag-prefix }}${{ inputs.versao }}
         target_commitish: production
-        files: ${{ inputs.caminho }}_${{ inputs.versao }}.zip
+        files: ${{ inputs.caminho }}/../*_${{ inputs.versao }}.zip
         generate_release_notes: true
         make_latest: true
       env:
