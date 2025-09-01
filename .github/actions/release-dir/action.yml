@@ -1,0 +1,113 @@
+name: Release Diretório
+description: Cria um release do diretório especificado.
+
+inputs:
+  versao:
+    description: Versão do release
+    required: true
+  caminho:
+    description: Caminho do diretório a ser liberado
+    required: true
+  tag-prefix:
+    description: Prefixo da tag a ser criada
+    required: false
+    default: ''
+  keep-latest:
+    description: Número de releases a manter (releases mais antigas serão removidas)
+    required: false
+    default: '5'
+  repo-key:
+    description: Token de acesso ao repositório
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Verificar pasta
+      shell: pwsh
+      run: |
+        if (-Not (Test-Path -Path "${{ inputs.caminho }}" -PathType Container)) {
+          Write-Error "A pasta especificada não existe: ${{ inputs.caminho }}"
+          exit 1
+        }
+        Write-Host "✅ Pasta encontrada: ${{ inputs.caminho }}"
+
+    - name: Zipar o conteúdo da pasta com 7z adicionando a versão ao nome do arquivo
+      shell: pwsh
+      run: |
+        if (-Not (Get-Command 7z -ErrorAction SilentlyContinue)) {
+          Write-Host "⬇️ 7z não está instalado. Instalando..."
+          winget install --id 7zip.7zip --silent --accept-package-agreements --accept-source-agreements
+          # Aguardar a instalação e atualizar o PATH
+          $env:PATH += ";$env:ProgramFiles\7-Zip"
+        }
+        
+        Write-Host "📦 Compactando pasta ${{ inputs.caminho }} para versão ${{ inputs.versao }}"
+        $zipFile = "${{ inputs.caminho }}_${{ inputs.versao }}.zip"
+        
+        # Remover arquivo zip existente se houver
+        if (Test-Path $zipFile) {
+          Remove-Item $zipFile -Force
+        }
+        
+        7z a -tzip $zipFile "${{ inputs.caminho }}\*"
+        
+        if ($LASTEXITCODE -eq 0) {
+          Write-Host "✅ Arquivo criado com sucesso: $zipFile"
+          $fileSize = (Get-Item $zipFile).Length / 1MB
+          Write-Host "📏 Tamanho do arquivo: $([math]::Round($fileSize, 2)) MB"
+        } else {
+          Write-Error "❌ Erro ao criar o arquivo zip"
+          exit 1
+        }
+
+    - name: Upload do zip como artefato (somente branch master)
+      if: github.ref == 'refs/heads/master' && success()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.caminho }}_${{ inputs.versao }}
+        path: ${{ inputs.caminho }}_${{ inputs.versao }}.zip
+        if-no-files-found: error
+        retention-days: 2
+        compression-level: 0  # Arquivo já está compactado
+
+    - name: Criar um release no Github (somente branch production)
+      if: github.ref == 'refs/heads/production' && success()
+      uses: softprops/action-gh-release@v2
+      with:
+        name: ${{ github.event.repository.name }} v${{ inputs.versao }}
+        tag_name: ${{ inputs.tag-prefix }}${{ inputs.versao }}
+        target_commitish: production
+        files: ${{ inputs.caminho }}_${{ inputs.versao }}.zip
+        generate_release_notes: true
+        make_latest: true
+      env:
+        GITHUB_TOKEN: ${{ inputs.repo-key }}
+
+    - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
+      if: github.ref == 'refs/heads/production' && success()
+      uses: dev-drprasad/delete-older-releases@v0.3.4
+      with:
+        keep_latest: ${{ inputs.keep-latest }}
+        delete_tags: false
+        delete_tag_pattern: ${{ inputs.tag-prefix }}*
+      env:
+        GITHUB_TOKEN: ${{ inputs.repo-key }}
+
+    - name: Listar conteúdo da pasta destino
+      shell: pwsh
+      run: |
+        Write-Host "📋 Conteúdo da pasta ${{ inputs.caminho }}:"
+        Write-Host "=" * 50
+        Get-ChildItem -Path "${{ inputs.caminho }}" -Recurse | ForEach-Object {
+          $relativePath = $_.FullName.Replace("$(Get-Location)\${{ inputs.caminho }}\", "")
+          if ($_.PSIsContainer) {
+            Write-Host "📁 $relativePath/" -ForegroundColor Blue
+          } else {
+            $size = if ($_.Length -gt 1MB) { "$([math]::Round($_.Length / 1MB, 2)) MB" } 
+                    elseif ($_.Length -gt 1KB) { "$([math]::Round($_.Length / 1KB, 2)) KB" }
+                    else { "$($_.Length) B" }
+            Write-Host "📄 $relativePath ($size)" -ForegroundColor Gray
+          }
+        }
+        Write-Host "=" * 50
