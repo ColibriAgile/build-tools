@@ -17,6 +17,7 @@ Uma GitHub Action personalizada para compilar aplicações Python em executávei
 |-----------|-----------|-------------|--------|
 | `exe-name` | Nome do executável gerado | ✅ Sim | - |
 | `script` | Caminho para o script Python principal | ✅ Sim | - |
+| `exe-version` | Versão base do executável (será combinada com build number) | ❌ Não | `1.0.0` |
 | `output-folder` | Pasta onde o executável será salvo | ❌ Não | `dist` |
 | `virtual-env` | Nome do virtual environment | ❌ Não | `venv` |
 | `python-version` | Versão do Python a ser utilizada | ❌ Não | `3.x` |
@@ -24,6 +25,27 @@ Uma GitHub Action personalizada para compilar aplicações Python em executávei
 | `onefile` | Gerar um único arquivo executável | ❌ Não | `false` |
 | `extra-files` | Arquivos extras (um por linha) | ❌ Não | - |
 | `hidden-imports` | Imports ocultos (um por linha) | ❌ Não | - |
+
+## ✨ Versionamento Automático
+
+A action inclui automaticamente informações de versão no executável gerado:
+
+- **Formato da versão**: `{exe-version}.{GITHUB_RUN_NUMBER}`
+- **Exemplo**: Se `exe-version` for `1.0.0` e o build number for `66`, a versão final será `1.0.0.66`
+- **Arquivo de versão**: Gerado automaticamente seguindo o padrão do PyInstaller
+- **Informações incluídas**:
+  - Versão do arquivo e produto
+  - Nome original do executável
+  - Descrição e copyright
+  - Informações da empresa (ColibriAgile)
+
+### Visualizando a versão
+
+No Windows, você pode visualizar as informações de versão:
+
+1. Clique com botão direito no executável → Propriedades
+2. Vá para a aba "Detalhes"
+3. Veja a versão do arquivo, produto e outras informações
 
 ## 🔧 Como usar
 
@@ -46,6 +68,7 @@ jobs:
         with:
           exe-name: minha-aplicacao
           script: src/main.py
+          exe-version: '2.1.0'  # Será combinado com build number (ex: 2.1.0.123)
 ```
 
 ### Exemplo avançado
@@ -67,6 +90,7 @@ jobs:
         with:
           exe-name: minha-aplicacao
           script: src/main.py
+          exe-version: '1.5.2'  # Resultado: 1.5.2.{build_number}
           python-version: '3.11'
           output-folder: build/dist
           virtual-env: myenv
@@ -144,9 +168,24 @@ projeto/
 2. **Validação** - Verifica se o script existe
 3. **Virtual Environment** - Cria ambiente isolado
 4. **Dependências** - Instala PyInstaller e requirements.txt
-5. **Configuração** - Prepara argumentos do PyInstaller
-6. **Compilação** - Executa PyInstaller com as configurações
-7. **Verificação** - Valida se o build foi bem-sucedido
+5. **Versionamento** - Gera versão completa e arquivo de informações
+6. **Configuração** - Prepara argumentos do PyInstaller
+7. **Compilação** - Executa PyInstaller com as configurações
+8. **Verificação** - Valida se o build foi bem-sucedido
+
+### Sistema de versionamento
+
+A action implementa versionamento automático usando:
+
+- **Versão base**: Fornecida via input `exe-version` (ex: `1.0.0`)
+- **Build number**: Obtido automaticamente do `GITHUB_RUN_NUMBER`
+- **Versão final**: Combinação no formato `{exe-version}.{build-number}` (ex: `1.0.0.66`)
+- **Arquivo de versão**: Gerado dinamicamente seguindo padrão do Windows
+- **Metadados incluídos**:
+  - Nome do produto e arquivo
+  - Versões de arquivo e produto
+  - Copyright com ano atual
+  - Informações da empresa (ColibriAgile)
 
 ### Virtual Environment
 
@@ -199,16 +238,16 @@ hidden-imports: |
   run: chmod +x dist/minha-aplicacao
 ```
 
-## 🔍 Logs e debugging
+## Logs e debugging
 
 A action fornece logs detalhados:
 
-- ✅ Sucesso nas operações
-- ⚠️ Avisos para situações não críticas  
-- ❌ Erros que impedem a compilação
-- 📁 Listagem dos arquivos gerados
+- **SUCESSO**: Operações concluídas com êxito
+- **AVISO**: Situações não críticas que merecem atenção
+- **ERRO**: Problemas que impedem a compilação
+- **INFO**: Listagem dos arquivos gerados
 
-## 🤝 Contribuindo
+## Contribuindo
 
 Para contribuir com melhorias nesta action:
 
@@ -217,10 +256,10 @@ Para contribuir com melhorias nesta action:
 3. Teste suas alterações
 4. Envie um Pull Request
 
-## 📝 Licença
+## Licença
 
 Esta action é distribuída sob a mesma licença do projeto build-tools.
 
 ---
 
-💡 **Dica**: Para builds mais rápidos, considere usar cache do pip em seu workflow principal.
+**Dica**: Para builds mais rápidos, considere usar cache do pip em seu workflow principal.

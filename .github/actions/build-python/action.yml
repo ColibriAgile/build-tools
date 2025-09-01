@@ -5,6 +5,10 @@ inputs:
   exe-name:
     description: Nome do executável gerado pelo PyInstaller
     required: true
+  exe-version:
+    description: Versão do executável gerado pelo PyInstaller
+    default: '1.0.0'
+    required: false
   output-folder:
     description: Pasta onde o executável será salvo
     default: dist
@@ -17,12 +21,12 @@ inputs:
     required: true
   virtual-env:
     description: Nome do virtual environment a ser utilizado
-    required: false
     default: venv
+    required: false
   onefile:
     description: Se deve gerar um único arquivo executável
-    required: false
     default: 'false'
+    required: false
   extra-files:
     description: Arquivos adicionais a serem incluídos no pacote, separados por quebras de linhas
     required: false
@@ -30,14 +34,15 @@ inputs:
     description: Módulos a serem incluídos como imports ocultos, separados por quebras de linhas
     required: false
   python-version:
-    description: Versão do Python a ser utilizada
+    description: Versão do Python a ser utilizada. Se não informada, usará a versão disponível no ambiente.
+    default: ''
     required: false
-    default: '3.x'
 
 runs:
   using: composite
   steps:
     - name: Setup Python
+      if: inputs.python-version != ''
       uses: actions/setup-python@v4
       with:
         python-version: ${{ inputs.python-version }}
@@ -46,16 +51,16 @@ runs:
       shell: bash
       run: |
         if [[ ! -f "${{ inputs.script }}" ]]; then
-          echo "❌ Erro: Script Python não encontrado: ${{ inputs.script }}"
+          echo "ERRO: Script Python não encontrado: ${{ inputs.script }}"
           exit 1
         fi
-        echo "✅ Script Python encontrado: ${{ inputs.script }}"
+        echo "Script Python encontrado: ${{ inputs.script }}"
 
     - name: Criar virtual environment
       shell: bash
       run: |
         python -m venv ${{ inputs.virtual-env }}
-        echo "✅ Virtual environment '${{ inputs.virtual-env }}' criado"
+        echo "Virtual environment '${{ inputs.virtual-env }}' criado"
 
     - name: Ativar virtual environment e instalar PyInstaller
       shell: bash
@@ -63,7 +68,7 @@ runs:
         source ${{ inputs.virtual-env }}/bin/activate
         python -m pip install --upgrade pip
         python -m pip install pyinstaller
-        echo "✅ PyInstaller instalado"
+        echo "PyInstaller instalado"
 
     - name: Instalar dependências do projeto
       shell: bash
@@ -71,9 +76,9 @@ runs:
         source ${{ inputs.virtual-env }}/bin/activate
         if [[ -f "requirements.txt" ]]; then
           python -m pip install -r requirements.txt
-          echo "✅ Dependências instaladas a partir de requirements.txt"
+          echo "Dependências instaladas a partir de requirements.txt"
         else
-          echo "⚠️ Arquivo requirements.txt não encontrado, pulando instalação de dependências"
+          echo "AVISO: Arquivo requirements.txt não encontrado, pulando instalação de dependências"
         fi
 
     - name: Preparar argumentos do PyInstaller
@@ -113,19 +118,70 @@ runs:
           done
         fi
 
+    - name: Gerar versão completa com build number
+      shell: bash
+      run: |
+        # Usar o build number do GitHub Actions (GITHUB_RUN_NUMBER)
+        FULL_VERSION="${{ inputs.exe-version }}.${GITHUB_RUN_NUMBER}"
+        echo "FULL_VERSION=$FULL_VERSION" >> $GITHUB_ENV
+        echo "Versão completa gerada: $FULL_VERSION"
+
+    - name: Criar arquivo de informações de versão
+      shell: bash
+      run: |
+        # Extrair componentes da versão
+        IFS='.' read -r MAJOR MINOR PATCH BUILD <<< "$FULL_VERSION"
+        
+        # Criar arquivo file_version_info.txt
+        {
+          echo "VSVersionInfo("
+          echo "  ffi=FixedFileInfo("
+          echo "    filevers=($MAJOR, $MINOR, $PATCH, $BUILD),"
+          echo "    prodvers=($MAJOR, $MINOR, $PATCH, $BUILD),"
+          echo "    mask=0x3F,"
+          echo "    flags=0x0,"
+          echo "    OS=0x40004,"
+          echo "    fileType=0x1,"
+          echo "    subtype=0x0,"
+          echo "    date=(0, 0)"
+          echo "  ),"
+          echo "  kids=["
+          echo "    StringFileInfo(["
+          echo "      StringTable("
+          echo "        '040904B0',"
+          echo "        ["
+          echo "          StringStruct('FileDescription', '${{ inputs.exe-name }}'),"
+          echo "          StringStruct('FileVersion', '$FULL_VERSION'),"
+          echo "          StringStruct('OriginalFilename', '${{ inputs.exe-name }}.exe'),"
+          echo "          StringStruct('ProductName', '${{ inputs.exe-name }}'),"
+          echo "          StringStruct('ProductVersion', '$FULL_VERSION'),"
+          echo "          StringStruct('CompanyName', 'ColibriAgile'),"
+          echo "          StringStruct('LegalCopyright', 'Copyright (c) $(date +%Y) ColibriAgile'),"
+          echo "        ]"
+          echo "      )"
+          echo "    ]),"
+          echo "    VarFileInfo([VarStruct('Translation', [0x0409, 1200])])"
+          echo "  ]"
+          echo ")"
+        } > file_version_info.txt
+        
+        echo "Arquivo de versão criado com versão: $FULL_VERSION"
+        
+        # Adicionar o argumento --version-file ao PyInstaller
+        echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --version-file file_version_info.txt" >> $GITHUB_ENV
+
     - name: Executar PyInstaller
       shell: bash
       run: |
         source ${{ inputs.virtual-env }}/bin/activate
-        echo "🔧 Executando PyInstaller com argumentos: $PYINSTALLER_ARGS"
+        echo "Executando PyInstaller com argumentos: $PYINSTALLER_ARGS"
         eval "pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""
         
         if [[ $? -eq 0 ]]; then
-          echo "✅ Build concluído com sucesso!"
-          echo "📁 Arquivos gerados em: ${{ inputs.output-folder }}"
+          echo "Build concluído com sucesso!"
+          echo "Arquivos gerados em: ${{ inputs.output-folder }}"
           ls -la "${{ inputs.output-folder }}"
         else
-          echo "❌ Erro durante o build com PyInstaller"
+          echo "ERRO: Erro durante o build com PyInstaller"
           exit 1
-        fi 
-            
+        fi
