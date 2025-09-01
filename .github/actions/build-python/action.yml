@@ -37,6 +37,10 @@ inputs:
     description: Versão do Python a ser utilizada. Se não informada, usará a versão disponível no ambiente.
     default: ''
     required: false
+  disable-version-info:
+    description: Se deve desabilitar a geração do arquivo de informações de versão
+    default: 'false'
+    required: false
 
 runs:
   using: composite
@@ -117,9 +121,6 @@ runs:
             SEPARATOR=":"
           fi
           
-          # Inicializar variável temporária
-          EXTRA_ARGS=""
-          
           echo "${{ inputs.extra-files }}" | while IFS= read -r file_entry; do
             if [[ -n "$file_entry" ]]; then
               # Se contém ':', usar como SOURCE:DEST ou SOURCE;DEST
@@ -128,33 +129,24 @@ runs:
                 if [[ "$RUNNER_OS" == "Windows" ]]; then
                   file_entry="${file_entry//:/$SEPARATOR}"
                 fi
-                EXTRA_ARGS="$EXTRA_ARGS --add-data \"$file_entry\""
+                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry\"" >> $GITHUB_ENV
               else
                 # Se não contém separador, usar o arquivo como SOURCE e colocar na raiz
-                EXTRA_ARGS="$EXTRA_ARGS --add-data \"$file_entry${SEPARATOR}.\""
+                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry${SEPARATOR}.\"" >> $GITHUB_ENV
               fi
             fi
           done
-          
-          # Adicionar argumentos extras ao final
-          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS$EXTRA_ARGS" >> $GITHUB_ENV
         fi
 
     - name: Processar imports ocultos
       shell: bash
       run: |
         if [[ -n "${{ inputs.hidden-imports }}" ]]; then
-          # Inicializar variável temporária
-          IMPORT_ARGS=""
-          
           echo "${{ inputs.hidden-imports }}" | while IFS= read -r import; do
             if [[ -n "$import" ]]; then
-              IMPORT_ARGS="$IMPORT_ARGS --hidden-import \"$import\""
+              echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --hidden-import \"$import\"" >> $GITHUB_ENV
             fi
           done
-          
-          # Adicionar argumentos de imports ao final
-          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS$IMPORT_ARGS" >> $GITHUB_ENV
         fi
 
     - name: Gerar versão completa com build number
@@ -166,10 +158,37 @@ runs:
         echo "Versão completa gerada: $FULL_VERSION"
 
     - name: Criar arquivo de informações de versão
+      if: inputs.disable-version-info != 'true'
       shell: bash
       run: |
-        # Extrair componentes da versão
+        # Extrair componentes da versão e garantir que sejam números inteiros
         IFS='.' read -r MAJOR MINOR PATCH BUILD <<< "$FULL_VERSION"
+        
+        # Função para limpar e validar números
+        clean_number() {
+          local num="$1"
+          # Remove espaços e caracteres não numéricos, mantém apenas dígitos
+          num=$(echo "$num" | sed 's/[^0-9]//g')
+          # Define 0 como padrão se estiver vazio
+          num=${num:-0}
+          # Remove zeros à esquerda para evitar interpretação octal
+          num=$((10#$num + 0))
+          echo "$num"
+        }
+        
+        # Validar e converter para inteiros
+        MAJOR=$(clean_number "$MAJOR")
+        MINOR=$(clean_number "$MINOR")
+        PATCH=$(clean_number "$PATCH")
+        BUILD=$(clean_number "$BUILD")
+        
+        # Validar que os números estão dentro do range válido (0-65535 para versões do Windows)
+        if [[ $MAJOR -gt 65535 ]]; then MAJOR=65535; fi
+        if [[ $MINOR -gt 65535 ]]; then MINOR=65535; fi
+        if [[ $PATCH -gt 65535 ]]; then PATCH=65535; fi
+        if [[ $BUILD -gt 65535 ]]; then BUILD=65535; fi
+        
+        echo "Componentes da versão validados: $MAJOR.$MINOR.$PATCH.$BUILD"
         
         # Criar arquivo file_version_info.txt
         {
@@ -205,9 +224,17 @@ runs:
         } > file_version_info.txt
         
         echo "Arquivo de versão criado com versão: $FULL_VERSION"
+        echo "Conteúdo do arquivo de versão:"
+        cat file_version_info.txt
         
         # Adicionar o argumento --version-file ao PyInstaller
         echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --version-file file_version_info.txt" >> $GITHUB_ENV
+
+    - name: Pular arquivo de versão
+      if: inputs.disable-version-info == 'true'
+      shell: bash
+      run: |
+        echo "Arquivo de informações de versão desabilitado conforme solicitado."
 
     - name: Executar PyInstaller
       shell: bash
@@ -219,13 +246,24 @@ runs:
           source ${{ inputs.virtual-env }}/bin/activate
         fi
         echo "Executando PyInstaller com argumentos: $PYINSTALLER_ARGS"
-        eval "pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""
         
-        if [[ $? -eq 0 ]]; then
+        # Tentar executar com arquivo de versão primeiro
+        if eval "pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""; then
           echo "Build concluído com sucesso!"
-          echo "Arquivos gerados em: ${{ inputs.output-folder }}"
-          ls -la "${{ inputs.output-folder }}"
         else
-          echo "ERRO: Erro durante o build com PyInstaller"
-          exit 1
+          echo "AVISO: Erro durante o build com arquivo de versão. Tentando sem arquivo de versão..."
+          
+          # Remove o argumento --version-file e tenta novamente
+          PYINSTALLER_ARGS_NO_VERSION=$(echo "$PYINSTALLER_ARGS" | sed 's/--version-file file_version_info\.txt//g')
+          echo "Executando PyInstaller sem arquivo de versão: $PYINSTALLER_ARGS_NO_VERSION"
+          
+          if eval "pyinstaller $PYINSTALLER_ARGS_NO_VERSION \"${{ inputs.script }}\""; then
+            echo "Build concluído com sucesso (sem informações de versão)!"
+          else
+            echo "ERRO: Erro durante o build com PyInstaller"
+            exit 1
+          fi
         fi
+        
+        echo "Arquivos gerados em: ${{ inputs.output-folder }}"
+        ls -la "${{ inputs.output-folder }}"
