@@ -1,0 +1,131 @@
+name: Build Python
+description: Utiliza o PyInstaller para gerar os binários e arquivos executáveis a partir do código-fonte Python.
+
+inputs:
+  exe-name:
+    description: Nome do executável gerado pelo PyInstaller
+    required: true
+  output-folder:
+    description: Pasta onde o executável será salvo
+    default: dist
+    required: false
+  icon:
+    description: Caminho para o ícone do aplicativo
+    required: false
+  script:
+    description: Caminho para o script Python a ser empacotado
+    required: true
+  virtual-env:
+    description: Nome do virtual environment a ser utilizado
+    required: false
+    default: venv
+  onefile:
+    description: Se deve gerar um único arquivo executável
+    required: false
+    default: 'false'
+  extra-files:
+    description: Arquivos adicionais a serem incluídos no pacote, separados por quebras de linhas
+    required: false
+  hidden-imports:
+    description: Módulos a serem incluídos como imports ocultos, separados por quebras de linhas
+    required: false
+  python-version:
+    description: Versão do Python a ser utilizada
+    required: false
+    default: '3.x'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Verificar arquivo de script
+      shell: bash
+      run: |
+        if [[ ! -f "${{ inputs.script }}" ]]; then
+          echo "❌ Erro: Script Python não encontrado: ${{ inputs.script }}"
+          exit 1
+        fi
+        echo "✅ Script Python encontrado: ${{ inputs.script }}"
+
+    - name: Criar virtual environment
+      shell: bash
+      run: |
+        python -m venv ${{ inputs.virtual-env }}
+        echo "✅ Virtual environment '${{ inputs.virtual-env }}' criado"
+
+    - name: Ativar virtual environment e instalar PyInstaller
+      shell: bash
+      run: |
+        source ${{ inputs.virtual-env }}/bin/activate
+        python -m pip install --upgrade pip
+        python -m pip install pyinstaller
+        echo "✅ PyInstaller instalado"
+
+    - name: Instalar dependências do projeto
+      shell: bash
+      run: |
+        source ${{ inputs.virtual-env }}/bin/activate
+        if [[ -f "requirements.txt" ]]; then
+          python -m pip install -r requirements.txt
+          echo "✅ Dependências instaladas a partir de requirements.txt"
+        else
+          echo "⚠️ Arquivo requirements.txt não encontrado, pulando instalação de dependências"
+        fi
+
+    - name: Preparar argumentos do PyInstaller
+      shell: bash
+      run: |
+        echo "PYINSTALLER_ARGS=--name \"${{ inputs.exe-name }}\" --distpath \"${{ inputs.output-folder }}\"" >> $GITHUB_ENV
+        
+        # Adicionar ícone se especificado
+        if [[ -n "${{ inputs.icon }}" ]]; then
+          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --icon \"${{ inputs.icon }}\"" >> $GITHUB_ENV
+        fi
+        
+        # Adicionar opção onefile se habilitada
+        if [[ "${{ inputs.onefile }}" == "true" ]]; then
+          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --onefile" >> $GITHUB_ENV
+        fi
+
+    - name: Processar arquivos extras
+      shell: bash
+      run: |
+        if [[ -n "${{ inputs.extra-files }}" ]]; then
+          echo "${{ inputs.extra-files }}" | while IFS= read -r file; do
+            if [[ -n "$file" ]]; then
+              echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file\"" >> $GITHUB_ENV
+            fi
+          done
+        fi
+
+    - name: Processar imports ocultos
+      shell: bash
+      run: |
+        if [[ -n "${{ inputs.hidden-imports }}" ]]; then
+          echo "${{ inputs.hidden-imports }}" | while IFS= read -r import; do
+            if [[ -n "$import" ]]; then
+              echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --hidden-import \"$import\"" >> $GITHUB_ENV
+            fi
+          done
+        fi
+
+    - name: Executar PyInstaller
+      shell: bash
+      run: |
+        source ${{ inputs.virtual-env }}/bin/activate
+        echo "🔧 Executando PyInstaller com argumentos: $PYINSTALLER_ARGS"
+        eval "pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""
+        
+        if [[ $? -eq 0 ]]; then
+          echo "✅ Build concluído com sucesso!"
+          echo "📁 Arquivos gerados em: ${{ inputs.output-folder }}"
+          ls -la "${{ inputs.output-folder }}"
+        else
+          echo "❌ Erro durante o build com PyInstaller"
+          exit 1
+        fi 
+            
