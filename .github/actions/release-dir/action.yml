@@ -50,7 +50,18 @@ runs:
           Remove-Item $zipFile -Force
         }
         
-        7z a -tzip $zipFile "${{ inputs.caminho }}\*"
+        # Obter o nome da pasta e o diretório pai
+        $pastaPath = Get-Item "${{ inputs.caminho }}"
+        $nomePasta = $pastaPath.Name
+        $diretorioPai = $pastaPath.Parent.FullName
+        
+        # Mudar para o diretório pai e compactar apenas o conteúdo da pasta
+        Push-Location $diretorioPai
+        try {
+          7z a -tzip "$(Get-Location)\$zipFile" "$nomePasta\*"
+        } finally {
+          Pop-Location
+        }
         
         if ($LASTEXITCODE -eq 0) {
           Write-Host "✅ Arquivo criado com sucesso: $zipFile"
