@@ -27,7 +27,7 @@ Esta action personalizada realiza o checkout do repositório principal e do repo
 
 ```yaml
 - name: Fazer checkout dos repositórios
-  uses: ./.github/actions/checkout
+  uses: ColibriAgile/build-tools/.github/actions/checkout@master
   with:
     pasta-base: 'MeuProjeto'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -49,7 +49,7 @@ jobs:
     
     steps:
     - name: Fazer checkout dos repositórios
-      uses: ./.github/actions/checkout
+      uses: ColibriAgile/build-tools/.github/actions/checkout@master
       with:
         pasta-base: 'MeuApp'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}

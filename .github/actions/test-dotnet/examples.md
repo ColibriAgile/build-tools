@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
-    - uses: ./.github/actions/test-dotnet
+    - uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
 ```
 
 **O que faz:**
@@ -34,7 +34,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - name: Unit Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         project-suffix: '.UnitTests'
 
@@ -44,7 +44,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - name: Integration Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         project-suffix: '.IntegrationTests'
 
@@ -54,7 +54,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - name: E2E Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         project-suffix: '.E2ETests'
 ```
@@ -76,7 +76,7 @@ jobs:
     
     steps:
     - uses: actions/checkout@v5
-    - uses: ./.github/actions/test-dotnet
+    - uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         dotnet-version: ${{ matrix.dotnet-version }}
         upload-codecov: ${{ matrix.os == 'ubuntu-latest' && matrix.dotnet-version == '8.0.x' }}
@@ -97,7 +97,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - name: API Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         working-directory: './src/api'
         project-suffix: '.Tests'
@@ -107,7 +107,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - name: Web Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         working-directory: './src/web'
         project-suffix: '.Tests'
@@ -117,7 +117,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - name: Shared Library Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         working-directory: './src/shared'
         project-suffix: '.Tests'
@@ -153,7 +153,7 @@ jobs:
         echo "DATABASE_CONNECTION_STRING=Host=localhost;Database=testdb;Username=postgres;Password=password" >> $GITHUB_ENV
     
     - name: Run Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         project-suffix: '.IntegrationTests'
         verbosity: 'detailed'
@@ -180,7 +180,7 @@ jobs:
     - uses: actions/checkout@v5
     
     - name: Run Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         upload-codecov: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         codecov-token: ${{ secrets.CODECOV_TOKEN }}
@@ -210,7 +210,7 @@ jobs:
           ${{ runner.os }}-nuget-
     
     - name: Run Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         verbosity: 'minimal'
         upload-codecov: 'true'
@@ -240,7 +240,7 @@ jobs:
     
     - name: Run Tests
       id: tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         upload-codecov: 'true'
         codecov-token: ${{ secrets.CODECOV_TOKEN }}

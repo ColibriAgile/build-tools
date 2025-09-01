@@ -16,7 +16,7 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
 
 ```yaml
 - name: Deploy para S3
-  uses: ./.github/actions/deploy-s3
+  uses: ColibriAgile/build-tools/.github/actions/deploy-s3@master
   with:
     aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
     aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -27,7 +27,7 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
 
 ```yaml
 - name: Deploy para S3
-  uses: ./.github/actions/deploy-s3
+  uses: ColibriAgile/build-tools/.github/actions/deploy-s3@master
   with:
     aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
     aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -98,7 +98,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy para S3
-        uses: ./.github/actions/deploy-s3
+        uses: ColibriAgile/build-tools/.github/actions/deploy-s3@master
         with:
           aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

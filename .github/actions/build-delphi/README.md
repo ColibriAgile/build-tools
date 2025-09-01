@@ -85,7 +85,7 @@ jobs:
         echo "DELPHI_EXE=C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\dcc32.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
     
     - name: Build projeto Delphi
-      uses: ./.github/actions/build-delphi
+      uses: ColibriAgile/build-tools/.github/actions/build-delphi@master
       with:
         arquivo-dpr: './src/MeuProjeto.dpr'
         pasta-base: './'

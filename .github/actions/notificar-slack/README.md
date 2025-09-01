@@ -40,7 +40,7 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 
 ```yaml
 - name: Notificar sucesso no Slack
-  uses: ./.github/actions/notificar-slack
+  uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
   with:
     webhook: ${{ secrets.SLACK_WEBHOOK }}
     titulo_commit: ${{ github.event.head_commit.message }}
@@ -63,7 +63,7 @@ jobs:
         uses: actions/checkout@v4
         
       - name: Notificar resultado
-        uses: ./.github/actions/notificar-slack
+        uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_DEPLOY }}
           titulo_commit: "Deploy realizado com sucesso"
@@ -73,7 +73,7 @@ jobs:
 
 ```yaml
 - name: Notificar release
-  uses: ./.github/actions/notificar-slack  
+  uses: ColibriAgile/build-tools/.github/actions/notificar-slack  @master
   with:
     webhook: ${{ secrets.SLACK_WEBHOOK }}
     titulo_commit: "Nova versão ${{ github.event.release.tag_name }} publicada"

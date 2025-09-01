@@ -46,7 +46,7 @@ jobs:
     - uses: actions/checkout@v5
     
     - name: Run .NET Tests
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
@@ -70,7 +70,7 @@ jobs:
     - uses: actions/checkout@v5
     
     - name: Run .NET Tests with Coverage
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         project-suffix: '.Testes'
         working-directory: './src'
@@ -87,7 +87,7 @@ jobs:
 ```yaml
 # Para projetos terminados em .Tests
 - name: Run Unit Tests
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     project-suffix: '.Tests'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -95,7 +95,7 @@ jobs:
 
 # Para projetos terminados em .IntegrationTests
 - name: Run Integration Tests
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     project-suffix: '.IntegrationTests'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -107,7 +107,7 @@ jobs:
 ```yaml
 # Excluir uma pasta específica
 - name: Run Tests (excluindo submódulos)
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     exclude-paths: 'submodules'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -115,7 +115,7 @@ jobs:
 
 # Excluir múltiplas pastas
 - name: Run Tests (excluindo várias pastas)
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     exclude-paths: 'submodules, vendors, third-party'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -123,7 +123,7 @@ jobs:
 
 # Excluir padrões específicos
 - name: Run Tests (excluindo padrões)
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     exclude-paths: 'external/, *submodule*, legacy'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -131,7 +131,7 @@ jobs:
 
 # Combinando com outros parâmetros
 - name: Run Tests Completo
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     project-suffix: '.Testes'
     exclude-paths: 'submodules, legacy, external'
@@ -146,7 +146,7 @@ jobs:
 ```yaml
 # Testar para Windows x64
 - name: Run Tests (Windows x64)
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     additional-test-args: '--property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -154,7 +154,7 @@ jobs:
 
 # Testar para Linux x64
 - name: Run Tests (Linux x64)
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     additional-test-args: '--property:RuntimeIdentifier=linux-x64 --property:PlatformTarget=x64'
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -162,7 +162,7 @@ jobs:
 
 # Argumentos múltiplos com quebra de linha (YAML)
 - name: Run Tests (argumentos complexos)
-  uses: ./.github/actions/test-dotnet
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     additional-test-args: >
       --property:RuntimeIdentifier=win-x64
@@ -192,7 +192,7 @@ jobs:
     - uses: actions/checkout@v5
     
     - name: Run Tests for ${{ matrix.runtime }}
-      uses: ./.github/actions/test-dotnet
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         additional-test-args: '--property:RuntimeIdentifier=${{ matrix.runtime }} --property:PlatformTarget=${{ matrix.platform }}'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}

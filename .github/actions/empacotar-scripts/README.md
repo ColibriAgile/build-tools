@@ -17,7 +17,7 @@ Esta action empacota scripts utilizando o BuildTools, criando arquivos `.zip` ot
 
 ```yaml
 - name: Empacotar scripts
-  uses: ./.github/actions/empacotar-scripts
+  uses: ColibriAgile/build-tools/.github/actions/empacotar-scripts@master
   with:
     pasta-scripts: "./database/scripts"
     pasta-saida: "./dist/scripts"
@@ -28,7 +28,7 @@ Esta action empacota scripts utilizando o BuildTools, criando arquivos `.zip` ot
 
 ```yaml
 - name: Empacotar scripts com opções
-  uses: ./.github/actions/empacotar-scripts
+  uses: ColibriAgile/build-tools/.github/actions/empacotar-scripts@master
   with:
     pasta-scripts: "./database/migration"
     pasta-saida: "./dist/migration"
@@ -81,7 +81,7 @@ Esta action é ideal para empacotar diferentes tipos de scripts:
 
 ```yaml
 - name: Empacotar scripts de banco
-  uses: ./.github/actions/empacotar-scripts
+  uses: ColibriAgile/build-tools/.github/actions/empacotar-scripts@master
   with:
     pasta-scripts: "./sql/procedures"
     pasta-saida: "./dist/database"
@@ -114,7 +114,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Empacotar scripts - ${{ matrix.script-type.nome }}
-        uses: ./.github/actions/empacotar-scripts
+        uses: ColibriAgile/build-tools/.github/actions/empacotar-scripts@master
         with:
           pasta-scripts: ${{ matrix.script-type.pasta }}
           pasta-saida: ${{ matrix.script-type.saida }}
@@ -132,7 +132,7 @@ jobs:
 
 ```yaml
 - name: Empacotar scripts para release
-  uses: ./.github/actions/empacotar-scripts
+  uses: ColibriAgile/build-tools/.github/actions/empacotar-scripts@master
   with:
     pasta-scripts: "./database/release-scripts"
     pasta-saida: "./release/scripts"

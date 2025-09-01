@@ -56,7 +56,7 @@ jobs:
     
     - name: Obter versão
       id: versao
-      uses: ./.github/actions/versao-ini
+      uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
       with:
         caminho-versao-ini: './versao.ini'
     

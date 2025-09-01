@@ -25,7 +25,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 ```yaml
 - name: Limpar workspace
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       dist
@@ -37,7 +37,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 ```yaml
 - name: Limpar arquivos temporários
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: "temp, logs, cache, .tmp"
 ```
@@ -46,7 +46,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 ```yaml
 - name: Limpar workspace anterior
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       ${{ env.PASTA_ORIGEM }}
@@ -60,7 +60,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 ```yaml
 - name: Limpeza completa do ambiente
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       dist
@@ -77,7 +77,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 ```yaml
 - name: Limpar pastas específicas
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       D:\temp\projeto
@@ -115,7 +115,7 @@ Ao final da execução, a action sempre exibe:
 
 ```yaml
 - name: Limpar artifacts de build anteriores
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       dist
@@ -128,7 +128,7 @@ Ao final da execução, a action sempre exibe:
 
 ```yaml
 - name: Limpar dependências para instalação limpa
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       node_modules
@@ -140,7 +140,7 @@ Ao final da execução, a action sempre exibe:
 
 ```yaml
 - name: Limpar arquivos temporários
-  uses: ./.github/actions/limpar-ambiente
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     pastas: |
       logs

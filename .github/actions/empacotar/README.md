@@ -18,7 +18,7 @@ Esta action empacota arquivos utilizando o BuildTools, gerando arquivos `.cmpkg`
 
 ```yaml
 - name: Empacotar arquivos
-  uses: ./.github/actions/empacotar
+  uses: ColibriAgile/build-tools/.github/actions/empacotar@master
   with:
     pasta-origem: "./src"
     pasta-destino: "./dist"
@@ -31,7 +31,7 @@ Esta action empacota arquivos utilizando o BuildTools, gerando arquivos `.cmpkg`
 
 ```yaml
 - name: Empacotar arquivos com scripts
-  uses: ./.github/actions/empacotar
+  uses: ColibriAgile/build-tools/.github/actions/empacotar@master
   with:
     pasta-origem: "./src"
     pasta-destino: "./dist"
@@ -47,7 +47,7 @@ Esta action empacota arquivos utilizando o BuildTools, gerando arquivos `.cmpkg`
 ```yaml
 - name: Empacotar arquivos
   id: empacotar
-  uses: ./.github/actions/empacotar
+  uses: ColibriAgile/build-tools/.github/actions/empacotar@master
   with:
     pasta-origem: "./src"
     pasta-destino: "./dist"
@@ -146,7 +146,7 @@ jobs:
 
       - name: Empacotar arquivos
         id: empacotar
-        uses: ./.github/actions/empacotar
+        uses: ColibriAgile/build-tools/.github/actions/empacotar@master
         with:
           pasta-origem: "./dist"
           pasta-destino: "./packages"

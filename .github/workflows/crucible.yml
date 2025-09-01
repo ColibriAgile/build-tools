@@ -4,6 +4,7 @@ on:
   workflow_call:
     inputs:
       repo_key:
+        description: 'Chave do repositório no Crucible'
         required: true
         type: string
 
