@@ -27,6 +27,8 @@ Uma GitHub Action personalizada para compilar aplicações Python em executávei
 | `onefile` | Gerar um único arquivo executável | ❌ Não | `false` |
 | `extra-files` | Arquivos extras (um por linha) | ❌ Não | - |
 | `hidden-imports` | Imports ocultos (um por linha) | ❌ Não | - |
+| `disable-version-info` | Desabilitar geração do arquivo de versão | ❌ Não | `false` |
+| `company-name` | Nome da empresa nas informações do executável | ❌ Não | `Colibri Sistemas` |
 
 ## ✨ Versionamento Automático
 
@@ -39,7 +41,7 @@ A action inclui automaticamente informações de versão no executável gerado:
   - Versão do arquivo e produto
   - Nome original do executável
   - Descrição e copyright
-  - Informações da empresa (ColibriAgile)
+  - Informações da empresa (configurável via `company-name`)
 
 ### Visualizando a versão
 
@@ -93,6 +95,7 @@ jobs:
           exe-name: minha-aplicacao
           script: src/main.py
           exe-version: '1.5.2'  # Resultado: 1.5.2.{build_number}
+          company-name: 'Minha Empresa'
           python-version: '3.11'
           output-folder: build/dist
           virtual-env: myenv
@@ -187,7 +190,7 @@ A action implementa versionamento automático usando:
   - Nome do produto e arquivo
   - Versões de arquivo e produto
   - Copyright com ano atual
-  - Informações da empresa (ColibriAgile)
+  - Informações da empresa (configurável via `company-name`)
 
 ### Virtual Environment
 

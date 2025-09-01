@@ -41,6 +41,10 @@ inputs:
     description: Se deve desabilitar a geração do arquivo de informações de versão
     default: 'false'
     required: false
+  company-name:
+    description: Nome da empresa que aparecerá nas informações do executável
+    default: 'Colibri Sistemas'
+    required: false
 
 runs:
   using: composite
@@ -237,8 +241,8 @@ runs:
           echo "          StringStruct('OriginalFilename', '${{ inputs.exe-name }}.exe'),"
           echo "          StringStruct('ProductName', '${{ inputs.exe-name }}'),"
           echo "          StringStruct('ProductVersion', '$FULL_VERSION'),"
-          echo "          StringStruct('CompanyName', 'ColibriAgile'),"
-          echo "          StringStruct('LegalCopyright', 'Copyright (c) $(date +%Y) ColibriAgile'),"
+          echo "          StringStruct('CompanyName', '${{ inputs.company-name }}'),"
+          echo "          StringStruct('LegalCopyright', 'Copyright (c) $(date +%Y) ${{ inputs.company-name }}'),"
           echo "        ]"
           echo "      )"
           echo "    ]),"
