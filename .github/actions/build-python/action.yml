@@ -98,11 +98,11 @@ runs:
     - name: Preparar argumentos do PyInstaller
       shell: bash
       run: |
-        ARGS="--name \"${{ inputs.exe-name }}\" --distpath \"${{ inputs.output-folder }}\""
+        ARGS="--name=\"${{ inputs.exe-name }}\" --distpath=\"${{ inputs.output-folder }}\""
         
         # Adicionar ícone se especificado
         if [[ -n "${{ inputs.icon }}" ]]; then
-          ARGS="$ARGS --icon \"${{ inputs.icon }}\""
+          ARGS="$ARGS --icon=\"${{ inputs.icon }}\""
         fi
         
         # Adicionar opção onefile se habilitada
@@ -136,10 +136,10 @@ runs:
                 if [[ "$RUNNER_OS" == "Windows" ]]; then
                   file_entry="${file_entry//:/$SEPARATOR}"
                 fi
-                CURRENT_ARGS="$CURRENT_ARGS --add-data=\"$file_entry\""
+                CURRENT_ARGS="$CURRENT_ARGS --add-data=$file_entry"
               else
                 # Se não contém separador, usar o arquivo como SOURCE e colocar na raiz
-                CURRENT_ARGS="$CURRENT_ARGS --add-data=\"$file_entry${SEPARATOR}.\""
+                CURRENT_ARGS="$CURRENT_ARGS --add-data=$file_entry${SEPARATOR}."
               fi
             fi
           done <<< "${{ inputs.extra-files }}"
@@ -156,7 +156,7 @@ runs:
           while IFS= read -r import; do
             import=$(echo "$import" | xargs)  # Remove espaços em excesso
             if [[ -n "$import" ]]; then
-              CURRENT_ARGS="$CURRENT_ARGS --hidden-import=\"$import\""
+              CURRENT_ARGS="$CURRENT_ARGS --hidden-import=$import"
             fi
           done <<< "${{ inputs.hidden-imports }}"
         fi
@@ -166,9 +166,25 @@ runs:
     - name: Gerar versão completa com build number
       shell: bash
       run: |
-        # Usar o build number do GitHub Actions (GITHUB_RUN_NUMBER)
-        FULL_VERSION="${{ inputs.exe-version }}.${GITHUB_RUN_NUMBER:-0}"
+        # Processar a versão base e adicionar build number se necessário
+        BASE_VERSION="${{ inputs.exe-version }}"
+        BUILD_NUMBER="${GITHUB_RUN_NUMBER:-0}"
+        
+        # Contar quantos componentes já existem na versão base
+        IFS='.' read -ra BASE_PARTS <<< "$BASE_VERSION"
+        COMPONENT_COUNT=${#BASE_PARTS[@]}
+        
+        if [[ $COMPONENT_COUNT -lt 4 ]]; then
+          # Se tem menos de 4 componentes, adicionar o build number
+          FULL_VERSION="$BASE_VERSION.$BUILD_NUMBER"
+        else
+          # Se já tem 4 ou mais componentes, usar a versão como está
+          FULL_VERSION="$BASE_VERSION"
+        fi
+        
         echo "FULL_VERSION=$FULL_VERSION" >> $GITHUB_ENV
+        echo "Versão base: $BASE_VERSION"
+        echo "Build number: $BUILD_NUMBER"
         echo "Versão completa gerada: $FULL_VERSION"
 
     - name: Criar arquivo de informações de versão
@@ -246,7 +262,7 @@ runs:
         
         # Adicionar o argumento --version-file ao PyInstaller
         CURRENT_ARGS="$PYINSTALLER_ARGS"
-        CURRENT_ARGS="$CURRENT_ARGS --version-file file_version_info.txt"
+        CURRENT_ARGS="$CURRENT_ARGS --version-file=file_version_info.txt"
         echo "PYINSTALLER_ARGS=$CURRENT_ARGS" >> $GITHUB_ENV
 
     - name: Pular arquivo de versão
@@ -279,7 +295,7 @@ runs:
           echo "AVISO: Erro durante o build com arquivo de versão. Tentando sem arquivo de versão..."
           
           # Remove o argumento --version-file e tenta novamente
-          PYINSTALLER_ARGS_NO_VERSION=$(echo "$PYINSTALLER_ARGS" | sed 's/--version-file file_version_info\.txt//g')
+          PYINSTALLER_ARGS_NO_VERSION=$(echo "$PYINSTALLER_ARGS" | sed 's/--version-file=file_version_info\.txt//g')
           FALLBACK_COMMAND="pyinstaller $PYINSTALLER_ARGS_NO_VERSION \"${{ inputs.script }}\""
           echo "Comando de fallback: $FALLBACK_COMMAND"
           
