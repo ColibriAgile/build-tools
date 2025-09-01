@@ -5,7 +5,9 @@ Uma GitHub Action personalizada para compilar aplicações Python em executávei
 ## 🚀 Funcionalidades
 
 - **Compilação automática** de scripts Python em executáveis
+- **Compatibilidade multiplataforma** (Windows, Linux, macOS)
 - **Virtual environment** isolado para dependências
+- **Versionamento automático** com build number do GitHub
 - **Configuração flexível** do PyInstaller
 - **Suporte a arquivos extras** e imports ocultos
 - **Validação de arquivos** antes da compilação
@@ -190,6 +192,11 @@ A action implementa versionamento automático usando:
 ### Virtual Environment
 
 A action cria automaticamente um virtual environment para isolar as dependências, evitando conflitos com outras aplicações.
+
+**Compatibilidade multiplataforma**: A action detecta automaticamente o sistema operacional e usa a estrutura correta do virtual environment:
+
+- **Windows**: `venv/Scripts/activate`
+- **Linux/macOS**: `venv/bin/activate`
 
 ### Arquivos extras
 

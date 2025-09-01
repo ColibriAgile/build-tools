@@ -65,7 +65,12 @@ runs:
     - name: Ativar virtual environment e instalar PyInstaller
       shell: bash
       run: |
-        source ${{ inputs.virtual-env }}/bin/activate
+        # Ativar virtual environment (compatível com Windows e Linux/macOS)
+        if [[ -f "${{ inputs.virtual-env }}/Scripts/activate" ]]; then
+          source ${{ inputs.virtual-env }}/Scripts/activate
+        else
+          source ${{ inputs.virtual-env }}/bin/activate
+        fi
         python -m pip install --upgrade pip
         python -m pip install pyinstaller
         echo "PyInstaller instalado"
@@ -73,7 +78,12 @@ runs:
     - name: Instalar dependências do projeto
       shell: bash
       run: |
-        source ${{ inputs.virtual-env }}/bin/activate
+        # Ativar virtual environment (compatível com Windows e Linux/macOS)
+        if [[ -f "${{ inputs.virtual-env }}/Scripts/activate" ]]; then
+          source ${{ inputs.virtual-env }}/Scripts/activate
+        else
+          source ${{ inputs.virtual-env }}/bin/activate
+        fi
         if [[ -f "requirements.txt" ]]; then
           python -m pip install -r requirements.txt
           echo "Dependências instaladas a partir de requirements.txt"
@@ -173,7 +183,12 @@ runs:
     - name: Executar PyInstaller
       shell: bash
       run: |
-        source ${{ inputs.virtual-env }}/bin/activate
+        # Ativar virtual environment (compatível com Windows e Linux/macOS)
+        if [[ -f "${{ inputs.virtual-env }}/Scripts/activate" ]]; then
+          source ${{ inputs.virtual-env }}/Scripts/activate
+        else
+          source ${{ inputs.virtual-env }}/bin/activate
+        fi
         echo "Executando PyInstaller com argumentos: $PYINSTALLER_ARGS"
         eval "pyinstaller $PYINSTALLER_ARGS \"${{ inputs.script }}\""
         
