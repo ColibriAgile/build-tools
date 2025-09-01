@@ -109,9 +109,11 @@ runs:
           ARGS="$ARGS --icon=\"${{ inputs.icon }}\""
         fi
         
-        # Adicionar opção onefile se habilitada
+        # Adicionar opção onefile se habilitada, se não, adicionar onedir
         if [[ "${{ inputs.onefile }}" == "true" ]]; then
           ARGS="$ARGS --onefile"
+        else
+          ARGS="$ARGS --onedir"
         fi
         
         echo "PYINSTALLER_ARGS=$ARGS" >> $GITHUB_ENV
