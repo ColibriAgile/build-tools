@@ -110,9 +110,26 @@ runs:
       shell: bash
       run: |
         if [[ -n "${{ inputs.extra-files }}" ]]; then
-          echo "${{ inputs.extra-files }}" | while IFS= read -r file; do
-            if [[ -n "$file" ]]; then
-              echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file\"" >> $GITHUB_ENV
+          # Detectar separador baseado no sistema operacional
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            SEPARATOR=";"
+          else
+            SEPARATOR=":"
+          fi
+          
+          echo "${{ inputs.extra-files }}" | while IFS= read -r file_entry; do
+            if [[ -n "$file_entry" ]]; then
+              # Se contém ':', usar como SOURCE:DEST ou SOURCE;DEST
+              if [[ "$file_entry" == *":"* ]] || [[ "$file_entry" == *";"* ]]; then
+                # Substituir : por ; no Windows
+                if [[ "$RUNNER_OS" == "Windows" ]]; then
+                  file_entry="${file_entry//:/$SEPARATOR}"
+                fi
+                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry\"" >> $GITHUB_ENV
+              else
+                # Se não contém separador, usar o arquivo como SOURCE e colocar na raiz
+                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry${SEPARATOR}.\"" >> $GITHUB_ENV
+              fi
             fi
           done
         fi

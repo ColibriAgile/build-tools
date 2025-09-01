@@ -99,9 +99,9 @@ jobs:
           icon: assets/icon.ico
           onefile: true
           extra-files: |
-            config/settings.json
-            assets/logo.png
-            templates/*.html
+            config/settings.json:config/settings.json
+            assets/logo.png:.
+            templates/*.html:templates/
           hidden-imports: |
             requests
             pandas
@@ -200,14 +200,24 @@ A action cria automaticamente um virtual environment para isolar as dependência
 
 ### Arquivos extras
 
-Para incluir arquivos adicionais no executável, use o parâmetro `extra-files`:
+Para incluir arquivos adicionais no executável, use o parâmetro `extra-files`.
+
+**Formato**: `ORIGEM:DESTINO` ou apenas `ORIGEM` (será colocado na raiz)
 
 ```yaml
 extra-files: |
-  config/app.json
-  assets/*.png
-  data/database.db
+  config/settings.json:config/settings.json
+  assets/logo.png:.
+  data/database.db:data/database.db
+  templates/
 ```
+
+**Observações importantes**:
+
+- Use `:` como separador entre origem e destino
+- A action converte automaticamente para `;` no Windows
+- Se não especificar destino, o arquivo vai para a raiz do executável
+- Wildcards (`*`) podem funcionar dependendo do shell
 
 ### Imports ocultos
 
@@ -237,6 +247,15 @@ hidden-imports: |
 - Teste localmente com PyInstaller
 - Adicione imports ocultos se necessário
 - Inclua arquivos de configuração em `extra-files`
+
+### Erro: "Wrong syntax, should be --add-data=SOURCE:DEST"
+
+Este erro indica problema na sintaxe dos arquivos extras:
+
+- **Formato correto**: Use `ORIGEM:DESTINO` no input `extra-files`
+- **Exemplo**: `config/app.json:config/app.json`
+- **Para raiz**: Use `arquivo.txt:.` para colocar na raiz do executável
+- **A action converte automaticamente** `:` para `;` no Windows
 
 ### Problemas de permissão (Linux/macOS)
 
