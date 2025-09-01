@@ -117,6 +117,9 @@ runs:
             SEPARATOR=":"
           fi
           
+          # Inicializar variável temporária
+          EXTRA_ARGS=""
+          
           echo "${{ inputs.extra-files }}" | while IFS= read -r file_entry; do
             if [[ -n "$file_entry" ]]; then
               # Se contém ':', usar como SOURCE:DEST ou SOURCE;DEST
@@ -125,24 +128,33 @@ runs:
                 if [[ "$RUNNER_OS" == "Windows" ]]; then
                   file_entry="${file_entry//:/$SEPARATOR}"
                 fi
-                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry\"" >> $GITHUB_ENV
+                EXTRA_ARGS="$EXTRA_ARGS --add-data \"$file_entry\""
               else
                 # Se não contém separador, usar o arquivo como SOURCE e colocar na raiz
-                echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --add-data \"$file_entry${SEPARATOR}.\"" >> $GITHUB_ENV
+                EXTRA_ARGS="$EXTRA_ARGS --add-data \"$file_entry${SEPARATOR}.\""
               fi
             fi
           done
+          
+          # Adicionar argumentos extras ao final
+          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS$EXTRA_ARGS" >> $GITHUB_ENV
         fi
 
     - name: Processar imports ocultos
       shell: bash
       run: |
         if [[ -n "${{ inputs.hidden-imports }}" ]]; then
+          # Inicializar variável temporária
+          IMPORT_ARGS=""
+          
           echo "${{ inputs.hidden-imports }}" | while IFS= read -r import; do
             if [[ -n "$import" ]]; then
-              echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS --hidden-import \"$import\"" >> $GITHUB_ENV
+              IMPORT_ARGS="$IMPORT_ARGS --hidden-import \"$import\""
             fi
           done
+          
+          # Adicionar argumentos de imports ao final
+          echo "PYINSTALLER_ARGS=$PYINSTALLER_ARGS$IMPORT_ARGS" >> $GITHUB_ENV
         fi
 
     - name: Gerar versão completa com build number
