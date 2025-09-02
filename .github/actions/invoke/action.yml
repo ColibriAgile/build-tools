@@ -140,7 +140,7 @@ runs:
           Write-Host "🚀 Executando a tarefa: $line"
           # Divide a linha em tokens para o PowerShell passar parâmetros corretamente ao invoke
           $args = $line -split '\s+'
-          & python -m invoke @args
+          & inv @args
           if ($LASTEXITCODE -ne 0) {
             Write-Error "Falha ao executar a tarefa: $line"
             exit $LASTEXITCODE
