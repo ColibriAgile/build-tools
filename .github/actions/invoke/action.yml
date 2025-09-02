@@ -100,9 +100,6 @@ runs:
         Write-Host "Tarefas disponíveis no Invoke:"
         Write-Host $tasksList
 
-        # Converte a saída em uma única string para busca
-        $tasksString = $tasksList -join ' '
-        
         # Extrai apenas os nomes das tarefas disponíveis (primeira palavra de cada linha após "Available tasks:")
         $availableTasks = @()
         $foundTasks = $false
@@ -111,10 +108,12 @@ runs:
             $foundTasks = $true
             continue
           }
-          if ($foundTasks -and $line.Trim() -ne '') {
-            # Extrai o primeiro nome de tarefa da linha (pode ter múltiplas tarefas separadas por espaços)
-            $lineTaskNames = ($line.Trim() -split '\s+') | Where-Object { $_ -match '^[a-zA-Z]' }
-            $availableTasks += $lineTaskNames
+          if ($foundTasks -and $line.Trim() -ne '' -and -not $line.Trim().StartsWith(' ')) {
+            # Extrai apenas a primeira palavra da linha (nome da tarefa)
+            $taskName = ($line.Trim() -split '\s+')[0]
+            if ($taskName -match '^[a-zA-Z]') {
+              $availableTasks += $taskName
+            }
           }
         }
 
@@ -142,6 +141,12 @@ runs:
         Set-Location -Path "${{ inputs.working-dir }}"
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
+
+        # Imprime o conteúdo da variável de ambiente WORKON_HOME
+        Write-Host "🌍 WORKON_HOME: $env:WORKON_HOME"
+        # Executa python -c "import platform; print(platform.architecture()[0])" e imprime saida para confirmar a arquitetura
+        $arquitetura = & python -c "import platform; print(platform.architecture()[0])"
+        Write-Host "🖥️ Arquitetura do Python: $arquitetura"
 
         # Percorre a lista de tasks informadas (uma por linha ou vírgulas) e executa com os parâmetros
         $rawTasks = @("${{ inputs.tasks }}") -join "`n"
