@@ -98,7 +98,15 @@ runs:
         $tasksList = & python -m invoke -l
 
         Write-Host "Tarefas disponíveis no Invoke:"
-        Write-Host $tasksList
+        # Ignora as 4 primeiras linhas e imprime a lista de tasks
+        # Se estiver vazio, imprime um aviso que não teve retorno
+        if ($tasksList.Count -gt 4) {
+          $tasksList = $tasksList[4..$tasksList.Count]
+          Write-Host $tasksList
+        } else {
+          Write-Error "⚠️ Nenhuma tarefa encontrada."
+          exit 1
+        }
 
         foreach ($t in $taskNames) {
           $pattern = '(^|\s)' + [regex]::Escape($t) + '(\s|$)'
