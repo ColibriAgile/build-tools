@@ -89,6 +89,7 @@ runs:
     uses: ColibriAgile/build-tools/.github/actions/release-github@master
     with:
       versao: ${{ steps.obter-versao.outputs.versao }}
+      arquivo-iss: *
       tag-prefix: ${{ inputs.tag-prefix }}
       pasta-origem: ${{ env.PASTA_ORIGEM }}
       pasta-destino: ${{ env.PASTA_DESTINO }}

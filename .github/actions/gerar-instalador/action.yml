@@ -20,6 +20,13 @@ runs:
     shell: pwsh
     run: |
       $arquivoIss = "${{ inputs.arquivo-iss }}"
+      
+      # Se o arquivoIss é * então busca todos os arquivos .iss na pasta atual
+      if ($arquivoIss -eq '*') { 
+        Write-Host ">> Buscando arquivos .iss na pasta atual"
+        $arquivoIss = Get-Location 
+      }
+
       $pastaSaida = "${{ inputs.pasta-saida }}"
       $versao = "${{ inputs.versao }}"
       
