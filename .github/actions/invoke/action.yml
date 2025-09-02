@@ -75,6 +75,7 @@ runs:
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'
+        Write-Host "Atribuindo o diretório de trabalho: ${{ inputs.working-dir }}"
         Set-Location -Path "${{ inputs.working-dir }}"
 
         # Normaliza a lista de tarefas: aceita separação por nova linha e/ou vírgula
@@ -91,6 +92,9 @@ runs:
 
         # Lista tarefas disponíveis via Invoke
         $tasksList = & python -m invoke -l
+
+        Write-Host "Tarefas disponíveis no Invoke:"
+        Write-Host $tasksList
 
         foreach ($t in $taskNames) {
           $pattern = '(^|\s)' + [regex]::Escape($t) + '(\s|$)'
