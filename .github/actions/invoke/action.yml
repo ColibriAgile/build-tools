@@ -98,20 +98,38 @@ runs:
         $tasksList = & python -m invoke -l
 
         Write-Host "Tarefas disponíveis no Invoke:"
-        # Ignora as 4 primeiras linhas e imprime a lista de tasks
-        # Se estiver vazio, imprime um aviso que não teve retorno
-        if ($tasksList.Count -gt 4) {
-          $tasksList = $tasksList[4..$tasksList.Count]
-          Write-Host $tasksList
-        } else {
+        Write-Host $tasksList
+
+        # Converte a saída em uma única string para busca
+        $tasksString = $tasksList -join ' '
+        
+        # Extrai apenas os nomes das tarefas disponíveis (primeira palavra de cada linha após "Available tasks:")
+        $availableTasks = @()
+        $foundTasks = $false
+        foreach ($line in $tasksList) {
+          if ($line -match "Available tasks:") {
+            $foundTasks = $true
+            continue
+          }
+          if ($foundTasks -and $line.Trim() -ne '') {
+            # Extrai o primeiro nome de tarefa da linha (pode ter múltiplas tarefas separadas por espaços)
+            $lineTaskNames = ($line.Trim() -split '\s+') | Where-Object { $_ -match '^[a-zA-Z]' }
+            $availableTasks += $lineTaskNames
+          }
+        }
+
+        if ($availableTasks.Count -eq 0) {
           Write-Error "⚠️ Nenhuma tarefa encontrada."
           exit 1
         }
 
+        Write-Host "Tarefas extraídas:"
+        $availableTasks | ForEach-Object { Write-Host "  - $_" }
+
         foreach ($t in $taskNames) {
-          $pattern = '(^|\s)' + [regex]::Escape($t) + '(\s|$)'
-          if ($tasksList -notmatch $pattern) {
+          if ($availableTasks -notcontains $t) {
             Write-Error "A tarefa '$t' não foi encontrada nas tasks do Invoke."
+            Write-Host "Tarefas disponíveis: $($availableTasks -join ', ')"
             exit 1
           }
         }
