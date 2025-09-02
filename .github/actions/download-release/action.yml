@@ -13,7 +13,7 @@ inputs:
     required: false
     default: ''
   repository:
-    description: Nome do repositório (formato: 'owner/repo')
+    description: Nome do repositório (formato 'owner/repo')
     required: true
   output-path:
     description: Caminho de saída para os artefatos baixados
