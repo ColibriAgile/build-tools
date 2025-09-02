@@ -37,7 +37,8 @@ runs:
         foreach ($line in $taskLines) {
           Write-Host "  - $line"
         }
-
+        
+    # Garante que o path do Python informado seja o primeiro no PATH
     - name: Adicionar Python ao PATH
       shell: pwsh
       run: |

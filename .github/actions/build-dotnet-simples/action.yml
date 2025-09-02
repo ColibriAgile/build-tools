@@ -51,6 +51,8 @@ runs:
   - name: Configurar caminhos adicionais
     shell: pwsh
     run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
       Write-Output "ARQUIVO_VERSAO_INI=${{ inputs.pasta-build }}/versao.ini" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       Write-Output "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       Write-Output "PASTA_DESTINO=${{ inputs.pasta-build }}/saída" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -59,14 +61,16 @@ runs:
 
   # Obtém a versão do build a partir do arquivo versao.ini
   - name: Obter versão
-    id: obter-versao
+    id: obter-versao    
     uses: ColibriAgile/build-tools/.github/actions/versao-ini@production
-    with:
+    with:          
       caminho-versao-ini: ${{ env.ARQUIVO_VERSAO_INI }}
 
   - name: Criar diretórios auxiliares
     shell: pwsh
     run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
       New-Item -ItemType Directory -Force -Path "${{ env.PASTA_TEMP }}"
       New-Item -ItemType Directory -Force -Path "${{ env.PASTA_ORIGEM }}"
       New-Item -ItemType Directory -Force -Path "${{ env.PASTA_DESTINO }}"

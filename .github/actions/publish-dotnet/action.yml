@@ -23,6 +23,8 @@ runs:
     - name: Publicar aplicação .NET
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Write-Host ">> Publicando projeto: ${{ inputs.arquivo-csproj }}"
         
         # Prepara argumentos base
