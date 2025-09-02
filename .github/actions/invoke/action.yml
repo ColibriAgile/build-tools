@@ -17,6 +17,20 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Imprime informações iniciais
+      shell: pwsh
+      run: |
+        # Imprime inputs.working-dir usando caminho absoluto
+        $workingDir = Convert-Path "${{ inputs.working-dir }}"
+        Write-Host "📁 Diretório de trabalho: $workingDir"
+        Write-Host "🐍 Diretório do Python: ${{ inputs.python-dir }}"
+        Write-Host "🛠️ Tarefas a executar:"
+        $rawTasks = @("${{ inputs.tasks }}") -join "`n"
+        $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+        foreach ($line in $taskLines) {
+          Write-Host "  - $line"
+        }
+
     - name: Adicionar Python ao PATH
       shell: pwsh
       run: |
