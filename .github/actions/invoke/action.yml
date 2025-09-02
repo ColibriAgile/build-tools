@@ -21,8 +21,9 @@ runs:
       shell: pwsh
       run: |
         # Imprime inputs.working-dir usando caminho absoluto
-        $workingDir = Convert-Path "${{ inputs.working-dir }}"
-        Write-Host "📁 Diretório de trabalho: $workingDir"
+        Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Write-Host "🐍 Diretório do Python: ${{ inputs.python-dir }}"
         Write-Host "🛠️ Tarefas a executar:"
         $rawTasks = @("${{ inputs.tasks }}") -join "`n"
@@ -65,6 +66,8 @@ runs:
       run: |
         $ErrorActionPreference = 'Stop'
         Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         if (-Not (Test-Path -Path "tasks.py")) {
           Write-Error "O arquivo tasks.py não foi encontrado no diretório de trabalho."
           exit 1
@@ -74,9 +77,10 @@ runs:
     - name: Verifica se existem as tarefas informadas via inputs
       shell: pwsh
       run: |
-        $ErrorActionPreference = 'Stop'
-        Write-Host "Atribuindo o diretório de trabalho: ${{ inputs.working-dir }}"
+        $ErrorActionPreference = 'Stop'        
         Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
 
         # Normaliza a lista de tarefas: aceita separação por nova linha e/ou vírgula
         $rawTasks = @("${{ inputs.tasks }}") -join "`n"
@@ -110,6 +114,8 @@ runs:
       run: |
         $ErrorActionPreference = 'Stop'
         Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
 
         # Percorre a lista de tasks informadas (uma por linha ou vírgulas) e executa com os parâmetros
         $rawTasks = @("${{ inputs.tasks }}") -join "`n"
