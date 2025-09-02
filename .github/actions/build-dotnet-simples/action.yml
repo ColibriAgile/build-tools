@@ -57,7 +57,6 @@ runs:
       Write-Output "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       Write-Output "PASTA_DESTINO=${{ inputs.pasta-build }}/saída" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       Write-Output "PASTA_TEMP=${{ inputs.pasta-build }}/temp/${{ inputs.nome-pasta-temp }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      Write-Output "ARQUIVO_ISS=${{ inputs.pasta-build }}/${{ env.PASTA_BASE }}.iss" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
   # Obtém a versão do build a partir do arquivo versao.ini
   - name: Obter versão
@@ -90,7 +89,6 @@ runs:
     uses: ColibriAgile/build-tools/.github/actions/release-github@master
     with:
       versao: ${{ steps.obter-versao.outputs.versao }}
-      arquivo-iss: ${{ env.ARQUIVO_ISS }}
       tag-prefix: ${{ inputs.tag-prefix }}
       pasta-origem: ${{ env.PASTA_ORIGEM }}
       pasta-destino: ${{ env.PASTA_DESTINO }}
