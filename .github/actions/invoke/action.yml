@@ -1,0 +1,111 @@
+name: Empacotar com o Invoke + cxFreeze
+description: Executa o empacotamento com o Invoke e cxFreeze
+
+inputs:
+  working-dir:
+    description: Diretório de trabalho onde as tarefas serão executadas
+    default: '.'
+    required: true
+  python-dir:
+    description: Diretório onde o Python está instalado (raiz contendo python.exe)
+    default: 'C:/Python311-32'
+    required: true
+  tasks:
+    description: Lista de tarefas com parâmetros (uma por linha ou separadas por vírgula)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Adicionar Python ao PATH
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $pythonDir = "${{ inputs.python-dir }}"
+        if (-Not (Test-Path -Path $pythonDir -PathType Container)) {
+          Write-Error "O diretório do Python especificado não existe: $pythonDir"
+          exit 1
+        }
+
+        $scriptsDir = Join-Path $pythonDir 'Scripts'
+        if (-Not (Test-Path -Path $scriptsDir -PathType Container)) {
+          Write-Host "⚠ Diretório Scripts não encontrado: $scriptsDir (seguindo mesmo assim)"
+        }
+
+        # Persistir no PATH do job via GITHUB_PATH
+        [IO.File]::AppendAllText($env:GITHUB_PATH, "$pythonDir`n")
+        if (Test-Path $scriptsDir) { [IO.File]::AppendAllText($env:GITHUB_PATH, "$scriptsDir`n") }
+
+        Write-Host "✅ Python adicionado ao PATH: $pythonDir"
+
+    - name: Instala o Invoke, virtualenv e virtualenvwrapper-win
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Write-Host "📦 Instalando Invoke, virtualenv e virtualenvwrapper-win"
+        python -m pip install --upgrade pip
+        python -m pip install invoke virtualenv virtualenvwrapper-win
+
+    - name: Verifica se existe o arquivo tasks.py
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Set-Location -Path "${{ inputs.working-dir }}"
+        if (-Not (Test-Path -Path "tasks.py")) {
+          Write-Error "O arquivo tasks.py não foi encontrado no diretório de trabalho."
+          exit 1
+        }
+        Write-Host "✅ Arquivo tasks.py encontrado."
+
+    - name: Verifica se existem as tarefas informadas via inputs
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Set-Location -Path "${{ inputs.working-dir }}"
+
+        # Normaliza a lista de tarefas: aceita separação por nova linha e/ou vírgula
+        $rawTasks = @("${{ inputs.tasks }}") -join "`n"
+        $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+
+        # Extrai apenas o nome da tarefa (remove parâmetros)
+        $taskNames = @()
+        foreach ($line in $taskLines) {
+          # Remove tudo a partir do primeiro espaço, ex.: "empacotar --build-number=666" -> "empacotar"
+          $name = ($line -replace '^\s*([^\s]+).*$', '$1')
+          $taskNames += $name
+        }
+
+        # Lista tarefas disponíveis via Invoke
+        $tasksList = & python -m invoke -l
+
+        foreach ($t in $taskNames) {
+          $pattern = '(^|\s)' + [regex]::Escape($t) + '(\s|$)'
+          if ($tasksList -notmatch $pattern) {
+            Write-Error "A tarefa '$t' não foi encontrada nas tasks do Invoke."
+            exit 1
+          }
+        }
+        Write-Host "✅ Todas as tarefas informadas foram encontradas."
+
+    - name: Executa as tarefas informadas via inputs
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Set-Location -Path "${{ inputs.working-dir }}"
+
+        # Percorre a lista de tasks informadas (uma por linha ou vírgulas) e executa com os parâmetros
+        $rawTasks = @("${{ inputs.tasks }}") -join "`n"
+        $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+
+        foreach ($line in $taskLines) {
+          Write-Host "🚀 Executando a tarefa: $line"
+          # Divide a linha em tokens para o PowerShell passar parâmetros corretamente ao invoke
+          $args = $line -split '\s+'
+          & python -m invoke @args
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Falha ao executar a tarefa: $line"
+            exit $LASTEXITCODE
+          }
+        }
+        Write-Host "✅ Todas as tarefas foram executadas com sucesso."
+
