@@ -1,0 +1,154 @@
+name: Download Release Artifacts
+
+description: >-
+  Esta ação faz o download dos artefatos de um release do GitHub, permitindo
+  que você especifique um prefixo de tag para filtrar os releases ou baixe o último release.
+
+inputs:
+  token:
+    description: Token de autenticação do GitHub
+    required: true
+  tag-prefix:
+    description: Prefixo da tag do release (opcional - se não informado, será baixado o latest release)
+    required: false
+    default: ''
+  output-path:
+    description: Caminho de saída para os artefatos baixados
+    default: './pacote'
+    required: false
+
+outputs:
+  tag:
+    description: Tag do release que foi baixado
+    value: ${{ steps.get-tag.outputs.tag || 'latest' }}
+  files-count:
+    description: Número de arquivos baixados
+    value: ${{ steps.list-files.outputs.count }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validar diretório de saída
+      shell: pwsh
+      run: |
+        $outputPath = "${{ inputs.output-path }}"
+        if (-Not (Test-Path -Path $outputPath)) {
+          Write-Host "🗂️ Criando diretório de saída: $outputPath"
+          New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
+        } else {
+          Write-Host "✅ Diretório de saída já existe: $outputPath"
+        }
+
+    - name: Buscar tag mais recente com prefixo
+      id: get-tag
+      if: ${{ inputs.tag-prefix != '' }}
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = "Stop"
+        $prefix = "${{ inputs.tag-prefix }}"
+        Write-Host "🔍 Buscando releases com prefixo: $prefix"
+        
+        try {
+          # Busca os releases via API do GitHub
+          $releases = gh api repos/${{ github.repository }}/releases --paginate | ConvertFrom-Json
+          
+          # Filtra as tags que começam com o prefixo e ordena pela data de publicação (mais recente primeiro)
+          $filteredReleases = $releases | Where-Object { $_.tag_name -like "$prefix*" }
+          
+          if (-not $filteredReleases) {
+            Write-Error "❌ Nenhuma tag encontrada com prefixo '$prefix'"
+            exit 1
+          }
+          
+          $latestRelease = $filteredReleases | Sort-Object published_at -Descending | Select-Object -First 1
+          $tagName = $latestRelease.tag_name
+          
+          Write-Host "✅ Tag encontrada: $tagName (publicado em $($latestRelease.published_at))"
+          
+          # Exporta a tag encontrada para ser usada nos próximos passos
+          "tag=$tagName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        }
+        catch {
+          Write-Error "❌ Erro ao buscar releases: $($_.Exception.Message)"
+          exit 1
+        }
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+
+    - name: Baixar artefatos do release específico
+      id: download_with_tag
+      if: ${{ inputs.tag-prefix != '' }}
+      uses: robinraju/release-downloader@v1
+      with:
+        tag: ${{ steps.get-tag.outputs.tag }}
+        fileName: "*"
+        tarBall: false
+        zipBall: false
+        out-file-path: ${{ inputs.output-path }}
+        token: ${{ inputs.token }}
+
+    - name: Baixar artefatos do último release
+      id: download_latest
+      if: ${{ inputs.tag-prefix == '' }}
+      uses: robinraju/release-downloader@v1
+      with:
+        latest: true
+        fileName: "*"
+        tarBall: false
+        zipBall: false
+        out-file-path: ${{ inputs.output-path }}
+        token: ${{ inputs.token }}
+
+    - name: Listar arquivos baixados
+      id: list-files
+      shell: pwsh
+      run: |
+        $outputPath = "${{ inputs.output-path }}"
+        Write-Host ""
+        Write-Host "📋 Arquivos baixados em '$outputPath':"
+        Write-Host "=" * 50
+        
+        if (Test-Path -Path $outputPath) {
+          $files = Get-ChildItem -Path $outputPath -File -Recurse
+          $totalSize = 0
+          $fileCount = $files.Count
+          
+          if ($fileCount -eq 0) {
+            Write-Host "⚠️ Nenhum arquivo encontrado no diretório"
+          } else {
+            foreach ($file in $files) {
+              $size = $file.Length
+              $totalSize += $size
+              
+              $sizeFormatted = if ($size -gt 1MB) { 
+                "$([math]::Round($size / 1MB, 2)) MB" 
+              } elseif ($size -gt 1KB) { 
+                "$([math]::Round($size / 1KB, 2)) KB" 
+              } else { 
+                "$size B" 
+              }
+              
+              $relativePath = $file.FullName.Replace("$((Get-Item $outputPath).FullName)\", "")
+              Write-Host "📄 $relativePath ($sizeFormatted)" -ForegroundColor Gray
+            }
+            
+            $totalSizeFormatted = if ($totalSize -gt 1MB) { 
+              "$([math]::Round($totalSize / 1MB, 2)) MB" 
+            } elseif ($totalSize -gt 1KB) { 
+              "$([math]::Round($totalSize / 1KB, 2)) KB" 
+            } else { 
+              "$totalSize B" 
+            }
+            
+            Write-Host "=" * 50
+            Write-Host "✅ Total: $fileCount arquivo(s) - $totalSizeFormatted" -ForegroundColor Green
+          }
+          
+          # Exportar contagem de arquivos
+          "count=$fileCount" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        } else {
+          Write-Host "❌ Diretório de saída não encontrado: $outputPath"
+          "count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        }
+        
+        Write-Host ""  
