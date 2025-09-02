@@ -13,6 +13,10 @@ inputs:
   tasks:
     description: Lista de tarefas com parâmetros (uma por linha ou separadas por vírgula)
     required: true
+  workon_home:
+    description: Diretório onde os ambientes virtuais serão criados
+    default: 'D:/virtualenv'
+    required: false
 
 runs:
   using: composite
@@ -22,6 +26,8 @@ runs:
       run: |
         # Imprime inputs.working-dir usando caminho absoluto
         Set-Location -Path "${{ inputs.working-dir }}"
+        # Atribuir workon_home a variável de ambiente WORKON_HOME
+        "WORKON_HOME=${{ inputs.workon_home }}" | Out-File -FilePath $env:GITHUB_ENV -Append
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
         Write-Host "🐍 Diretório do Python: ${{ inputs.python-dir }}"
