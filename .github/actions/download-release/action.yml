@@ -12,6 +12,9 @@ inputs:
     description: Prefixo da tag do release (opcional - se não informado, será baixado o latest release)
     required: false
     default: ''
+  repository:
+    description: Nome do repositório (formato: 'owner/repo')
+    required: true
   output-path:
     description: Caminho de saída para os artefatos baixados
     default: './pacote'
@@ -50,8 +53,8 @@ runs:
         
         try {
           # Busca os releases via API do GitHub
-          $releases = gh api repos/${{ github.repository }}/releases --paginate | ConvertFrom-Json
-          
+          $releases = gh api repos/${{ inputs.repository }}/releases --paginate | ConvertFrom-Json
+
           # Filtra as tags que começam com o prefixo e ordena pela data de publicação (mais recente primeiro)
           $filteredReleases = $releases | Where-Object { $_.tag_name -like "$prefix*" }
           
@@ -80,6 +83,7 @@ runs:
       if: ${{ inputs.tag-prefix != '' }}
       uses: robinraju/release-downloader@v1
       with:
+        repository: ${{ inputs.repository }}
         tag: ${{ steps.get-tag.outputs.tag }}
         fileName: "*"
         tarBall: false
@@ -92,6 +96,7 @@ runs:
       if: ${{ inputs.tag-prefix == '' }}
       uses: robinraju/release-downloader@v1
       with:
+        repository: ${{ inputs.repository }}
         latest: true
         fileName: "*"
         tarBall: false

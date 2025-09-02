@@ -1,10 +1,11 @@
 # Download Release Action
 
-Esta action GitHub permite fazer download de artefatos de releases do GitHub, com opção de filtrar por prefixo de tag ou baixar o último release publicado.
+Esta action GitHub permite fazer download de artefatos de releases de qualquer repositório GitHub, com opção de filtrar por prefixo de tag ou baixar o último release publicado.
 
 ## Características
 
 - ✅ Download do último release ou filtrado por prefixo de tag
+- ✅ Suporte a qualquer repositório público ou privado (com token adequado)
 - ✅ Busca otimizada usando a API do GitHub (sem necessidade de clone)
 - ✅ Suporte a múltiplos arquivos por release
 - ✅ Configuração flexível do diretório de saída
@@ -18,6 +19,7 @@ Esta action GitHub permite fazer download de artefatos de releases do GitHub, co
 | Parâmetro | Descrição | Obrigatório | Padrão |
 |-----------|-----------|-------------|--------|
 | `token` | Token de autenticação do GitHub | ✅ | - |
+| `repository` | Nome do repositório (formato: 'owner/repo') | ✅ | - |
 | `tag-prefix` | Prefixo da tag do release para filtrar | ❌ | '' |
 | `output-path` | Caminho de saída para os artefatos | ❌ | './pacote' |
 
@@ -51,6 +53,7 @@ Esta action GitHub permite fazer download de artefatos de releases do GitHub, co
   uses: ./.github/actions/download-release
   with:
     token: ${{ secrets.GITHUB_TOKEN }}
+    repository: 'ColibriAgile/ColibriLock'
     output-path: './downloads'
 ```
 
@@ -61,6 +64,7 @@ Esta action GitHub permite fazer download de artefatos de releases do GitHub, co
   uses: ./.github/actions/download-release
   with:
     token: ${{ secrets.GITHUB_TOKEN }}
+    repository: 'ColibriAgile/ColibriLock'
     tag-prefix: 'v2.'
     output-path: './releases/v2'
 ```
@@ -73,6 +77,7 @@ Esta action GitHub permite fazer download de artefatos de releases do GitHub, co
   uses: ./.github/actions/download-release
   with:
     token: ${{ secrets.GITHUB_TOKEN }}
+    repository: 'ColibriAgile/ColibriLock'
     tag-prefix: 'v1.'
     output-path: './artifacts'
 
@@ -119,6 +124,10 @@ name: Deploy com Download de Release
 on:
   workflow_dispatch:
     inputs:
+      repository:
+        description: 'Repositório (owner/repo)'
+        required: true
+        default: 'ColibriAgile/ColibriLock'
       version_prefix:
         description: 'Prefixo da versão (ex: v1.0)'
         required: false
@@ -134,6 +143,7 @@ jobs:
         uses: ./.github/actions/download-release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.event.inputs.repository }}
           tag-prefix: ${{ github.event.inputs.version_prefix }}
           output-path: './build-artifacts'
 
@@ -146,6 +156,25 @@ jobs:
         run: |
           # Seus comandos de deploy aqui
           echo "Executando deploy..."
+```
+
+### Exemplo 5: Download de múltiplos repositórios
+
+```yaml
+- name: Baixar ColibriLock
+  uses: ./.github/actions/download-release
+  with:
+    token: ${{ secrets.GITHUB_TOKEN }}
+    repository: 'ColibriAgile/ColibriLock'
+    tag-prefix: 'v6.'
+    output-path: './artifacts/lock'
+
+- name: Baixar ColibriDB
+  uses: ./.github/actions/download-release
+  with:
+    token: ${{ secrets.GITHUB_TOKEN }}
+    repository: 'ColibriAgile/ColibriDB'
+    output-path: './artifacts/db'
 ```
 
 ## Como a Action Funciona
@@ -237,31 +266,3 @@ A action falha nos seguintes casos:
 - Requer permissões de leitura no repositório
 - Downloads grandes podem atingir limites de timeout
 - Filtro por prefixo usa correspondência simples (não regex)
-
-## Contribuindo
-
-Para contribuir com melhorias:
-
-1. Fork o repositório
-2. Crie uma branch para sua feature
-3. Teste a action em diferentes cenários
-4. Envie um Pull Request
-
-## Changelog
-
-### v2.0.0
-
-- ✨ Adicionados outputs para tag e contagem de arquivos
-- ✨ Criação automática do diretório de saída
-- ✨ Listagem detalhada com tamanhos dos arquivos
-- ✨ Melhor tratamento de erros com mensagens informativas
-- ✨ Validação do diretório de saída
-- 🔧 Alterado padrão do output-path para './downloads'
-- 🔧 Melhoria nos logs com emojis e formatação
-
-### v1.0.0
-
-- Implementação inicial
-- Suporte a filtro por prefixo
-- Download do último release
-- Listagem automática de arquivos
