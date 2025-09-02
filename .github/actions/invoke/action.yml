@@ -6,10 +6,6 @@ inputs:
     description: Diretório de trabalho onde as tarefas serão executadas
     default: '.'
     required: true
-  python-dir:
-    description: Diretório onde o Python está instalado (raiz contendo python.exe)
-    default: 'C:/Python311-32'
-    required: true
   tasks:
     description: Lista de tarefas com parâmetros (uma por linha ou separadas por vírgula)
     required: true
@@ -30,35 +26,16 @@ runs:
         "WORKON_HOME=${{ inputs.workon_home }}" | Out-File -FilePath $env:GITHUB_ENV -Append
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
-        Write-Host "🐍 Diretório do Python: ${{ inputs.python-dir }}"
+        $pythonDir = & where.exe python | Select-Object -First 1
+        $pythonVersion = & python --version
+        Write-Host "🐍 Diretório do Python: $pythonDir"
+        Write-Host "🐍 Versão do Python: $pythonVersion"
         Write-Host "🛠️ Tarefas a executar:"
         $rawTasks = @("${{ inputs.tasks }}") -join "`n"
         $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
         foreach ($line in $taskLines) {
           Write-Host "  - $line"
         }
-        
-    # Garante que o path do Python informado seja o primeiro no PATH
-    - name: Adicionar Python ao PATH
-      shell: pwsh
-      run: |
-        $ErrorActionPreference = 'Stop'
-        $pythonDir = "${{ inputs.python-dir }}"
-        if (-Not (Test-Path -Path $pythonDir -PathType Container)) {
-          Write-Error "O diretório do Python especificado não existe: $pythonDir"
-          exit 1
-        }
-
-        $scriptsDir = Join-Path $pythonDir 'Scripts'
-        if (-Not (Test-Path -Path $scriptsDir -PathType Container)) {
-          Write-Host "⚠ Diretório Scripts não encontrado: $scriptsDir (seguindo mesmo assim)"
-        }
-
-        # Persistir no PATH do job via GITHUB_PATH
-        [IO.File]::AppendAllText($env:GITHUB_PATH, "$pythonDir`n")
-        if (Test-Path $scriptsDir) { [IO.File]::AppendAllText($env:GITHUB_PATH, "$scriptsDir`n") }
-
-        Write-Host "✅ Python adicionado ao PATH: $pythonDir"
 
     - name: Instala o Invoke, virtualenv e virtualenvwrapper-win
       shell: pwsh
