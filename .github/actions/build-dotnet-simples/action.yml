@@ -2,6 +2,10 @@ name: Build .NET Simples
 description: 'Build simplificado para projetos .NET com apenas 1 arquivo .csproj'
 
 inputs:
+  pasta-base:
+    description: 'Pasta base onde o respositório principal será clonado.'
+    default: ''
+    required: false
   pasta-build:
     description: 'Pasta onde os arquivos .iss e versao.ini estão localizados.'
     required: true
@@ -44,7 +48,8 @@ runs:
   # Faz checkout dos repositórios usando a action personalizada
   - name: Fazer checkout dos repositórios
     uses: ColibriAgile/build-tools/.github/actions/checkout@master
-    with:      
+    with:   
+      pasta-base: ${{ inputs.pasta-base }}   
       ssh-private-key: ${{ inputs.ssh-private-key }}
       repo-key: ${{ inputs.repo-key }}
 
