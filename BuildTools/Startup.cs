@@ -45,6 +45,10 @@ public static class Startup
         services.AddSingleton<DeployCommand>();
         services.AddSingleton<NotificarMarketCommand>();
 
+        // Serviços de Assinatura
+        services.AddSingleton<IAssinadorArquivo, AssinadorArquivo>();
+        services.AddSingleton<AssinaturaArquivoCommand>();
+
         var silenciosoOption = new Option<bool>("--silencioso", "-sl")
         {
             Description = "Executa o comando de forma silenciosa, exibindo apenas erros. (global)",
@@ -98,11 +102,13 @@ public static class Startup
         var empacotarScriptsCommand = serviceProvider.GetRequiredService<EmpacotarScriptsCommand>();
         var deployCommand = serviceProvider.GetRequiredService<DeployCommand>();
         var notificarMarketCommand = serviceProvider.GetRequiredService<NotificarMarketCommand>();
+        var assinaturaArquivoCommand = serviceProvider.GetRequiredService<AssinaturaArquivoCommand>();
 
         rootCommand.Add(empacotarCommand);
         rootCommand.Add(empacotarScriptsCommand);
         rootCommand.Add(deployCommand);
         rootCommand.Add(notificarMarketCommand);
+        rootCommand.Add(assinaturaArquivoCommand);
 
         return rootCommand;
     }
