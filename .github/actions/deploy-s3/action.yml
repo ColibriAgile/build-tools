@@ -86,6 +86,8 @@ runs:
       id: deploy
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         echo " "
         ./BuildTools.exe deploy ./pacote `
           --ambiente producao `

@@ -1,0 +1,139 @@
+name: Release Diretório
+description: Cria um release do diretório especificado.
+
+inputs:
+  version:
+    description: Versão do release
+    required: true
+  folder-path:
+    description: folder-path do diretório a ser liberado
+    required: true
+  tag-prefix:
+    description: Prefixo da tag a ser criada
+    required: false
+    default: ''
+  keep-latest:
+    description: Número de releases a manter (releases mais antigas serão removidas)
+    required: false
+    default: '5'
+  repo-key:
+    description: Token de acesso ao repositório
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Verificar pasta
+      shell: pwsh
+      run: |
+        if (-Not (Test-Path -Path "${{ inputs.folder-path }}" -PathType Container)) {
+          Write-Error "A pasta especificada não existe: ${{ inputs.folder-path }}"
+          exit 1
+        }
+        Write-Host "✅ Pasta encontrada: ${{ inputs.folder-path }}"
+
+    - name: Zipar o conteúdo da pasta com 7z adicionando a versão ao nome do arquivo
+      id: zip-step
+      if: github.ref == 'refs/heads/production' && success()
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        if (-Not (Get-Command 7z -ErrorAction SilentlyContinue)) {
+          Write-Host "⬇️ 7z não está instalado. Instalando..."
+          winget install --id 7zip.7zip --silent --accept-package-agreements --accept-source-agreements
+          # Aguardar a instalação e atualizar o PATH
+          $env:PATH += ";$env:ProgramFiles\7-Zip"
+        }
+        
+        Write-Host "📦 Compactando pasta ${{ inputs.folder-path }} para versão ${{ inputs.version }}"
+        
+        # Obter o nome da pasta e o diretório pai
+        $pastaPath = Get-Item "${{ inputs.folder-path }}"
+        $nomePasta = $pastaPath.Name
+        $diretorioPai = $pastaPath.Parent.FullName
+        $zipFile = "${nomePasta}_${{ inputs.version }}.zip"
+        $zipFullPath = Join-Path $diretorioPai $zipFile
+        
+        # Remover arquivo zip existente se houver
+        if (Test-Path $zipFullPath) {
+          Remove-Item $zipFullPath -Force
+        }
+        
+        # Mudar para o diretório pai e compactar apenas o conteúdo da pasta
+        Push-Location $diretorioPai
+        try {
+          7z a -tzip $zipFile "$nomePasta\*"
+        } finally {
+          Pop-Location
+        }
+        
+        if ($LASTEXITCODE -eq 0) {
+          Write-Host "✅ Arquivo criado com sucesso: $zipFullPath"
+          $fileSize = (Get-Item $zipFullPath).Length / 1MB
+          Write-Host "📏 Tamanho do arquivo: $([math]::Round($fileSize, 2)) MB"
+          
+          # Salvar o folder-path do zip para usar nos próximos steps
+          "zip-path=$zipFullPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          
+          # Copiar o zip para o workspace root para facilitar o upload
+          $workspaceZip = "${{ github.workspace }}\${nomePasta}_${{ inputs.version }}.zip"
+          Copy-Item $zipFullPath $workspaceZip -Force
+          "workspace-zip=$workspaceZip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        } else {
+          Write-Error "❌ Erro ao criar o arquivo zip"
+          exit 1
+        }
+
+    - name: Upload da pasta como artefato (somente branch master)
+      if: github.ref == 'refs/heads/master' && success()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ github.event.repository.name }}_${{ inputs.version }}
+        path: ${{ inputs.folder-path }}/**
+        if-no-files-found: error
+        retention-days: 2
+
+    - name: Criar um release no Github (somente branch production)
+      if: github.ref == 'refs/heads/production' && success()
+      uses: softprops/action-gh-release@v2
+      with:
+        name: ${{ github.event.repository.name }} v${{ inputs.version }}
+        tag_name: ${{ inputs.tag-prefix }}${{ inputs.version }}
+        target_commitish: production
+        files: ${{ steps.zip-step.outputs.zip-path }}
+        generate_release_notes: true
+        make_latest: true
+      env:
+        GITHUB_TOKEN: ${{ inputs.repo-key }}
+
+    - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
+      if: github.ref == 'refs/heads/production' && success()
+      uses: dev-drprasad/delete-older-releases@v0.3.4
+      with:
+        repo: ${{ github.repository }}
+        keep_latest: ${{ inputs.keep-latest }}
+        delete_tags: false
+        delete_tag_pattern: ${{ inputs.tag-prefix != '' && format('{0}*', inputs.tag-prefix) || '.*' }}
+      env:
+        GITHUB_TOKEN: ${{ inputs.repo-key }}
+
+    - name: Listar conteúdo da pasta destino
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host "📋 Conteúdo da pasta ${{ inputs.folder-path }}:"
+        Write-Host "=" * 50
+        Get-ChildItem -Path "${{ inputs.folder-path }}" -Recurse | ForEach-Object {
+          $relativePath = $_.FullName.Replace("$(Get-Location)\${{ inputs.folder-path }}\", "")
+          if ($_.PSIsContainer) {
+            Write-Host "📁 $relativePath/" -ForegroundColor Blue
+          } else {
+            $size = if ($_.Length -gt 1MB) { "$([math]::Round($_.Length / 1MB, 2)) MB" } 
+                    elseif ($_.Length -gt 1KB) { "$([math]::Round($_.Length / 1KB, 2)) KB" }
+                    else { "$($_.Length) B" }
+            Write-Host "📄 $relativePath ($size)" -ForegroundColor Gray
+          }
+        }
+        Write-Host "=" * 50

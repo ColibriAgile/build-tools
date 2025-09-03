@@ -41,7 +41,14 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
 
             var json = fileSystem.File.ReadAllText(caminho);
 
-            return JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.Manifesto) ?? throw new InvalidOperationException($"Manifesto inválido: {caminho}");
+            try
+            {
+                return JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.Manifesto) ?? throw new InvalidOperationException($"Manifesto inválido: {caminho}");
+            }
+            catch (JsonException ex) when (ex.Message.Contains("required properties"))
+            {
+                throw new InvalidOperationException($"O arquivo de manifesto '{caminho}' está incompleto. Propriedades obrigatórias estão faltando: {ex.Message}", ex);
+            }
         }
 
         throw new FileNotFoundException("Nenhum manifesto encontrado na pasta.", string.Join(", ", caminhos));

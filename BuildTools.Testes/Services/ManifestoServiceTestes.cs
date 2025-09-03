@@ -61,13 +61,28 @@ public sealed class ManifestoServiceTestes
     }
 
     [Fact]
-    public void LerManifesto_QuandoJsonInvalido_DeveLancarInvalidOperationException()
+    public void LerManifesto_QuandoJsonInvalido_DeveLancarJsonException()
     {
         // Arrange
         _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData("{invalido}"));
 
         // Act & Assert
         Should.Throw<JsonException>(() => _service.LerManifesto(PASTA_TESTE));
+    }
+
+    [Fact]
+    public void LerManifesto_QuandoPropriedadeObrigatoriaMissing_DeveLancarInvalidOperationException()
+    {
+        // Arrange
+        var jsonIncompleto = """{"nome": "PacoteIncompleto", "arquivos": []}""";
+        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(jsonIncompleto));
+
+        // Act & Assert
+        var exception = Should.Throw<InvalidOperationException>(() => _service.LerManifesto(PASTA_TESTE));
+
+        exception.Message.ShouldContain("está incompleto");
+        exception.Message.ShouldContain("Propriedades obrigatórias estão faltando");
+        exception.InnerException.ShouldBeOfType<JsonException>();
     }
 
     [Fact]

@@ -1,0 +1,121 @@
+name: List Folder Contents
+description: Lista o conteúdo de uma pasta com filtros e formatação em tabela
+
+inputs:
+  path:
+    description: Caminho da pasta para listar (relativo ao working directory)
+    required: true
+    default: '.'
+  include:
+    description: Máscara de inclusão (wildcards aceitos, ex. *.txt, *.dll)
+    required: false
+    default: '*'
+  exclude:
+    description: Máscara de exclusão (wildcards aceitos, ex. *.tmp, *.log)
+    required: false
+    default: ''
+  recursive:
+    description: Se deve buscar recursivamente em subpastas
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+  - name: Listar conteúdo da pasta
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      $path = "${{ inputs.path }}"
+      $include = "${{ inputs.include }}"
+      $exclude = "${{ inputs.exclude }}"
+      $recursive = "${{ inputs.recursive }}" -eq 'true'
+
+      Write-Host "📁 Listando conteúdo da pasta: $path"
+      Write-Host "🔍 Filtro de inclusão: $include"
+      if ($exclude -ne '') {
+          Write-Host "❌ Filtro de exclusão: $exclude"
+      }
+      Write-Host "🔄 Recursivo: $recursive"
+      Write-Host ""
+
+      # Verifica se o caminho existe
+      if (-not (Test-Path $path)) {
+          Write-Host "❌ Erro: O caminho '$path' não existe" -ForegroundColor Red
+          exit 1
+      }
+
+      # Define parâmetros para Get-ChildItem
+      $getChildItemParams = @{
+          Path = $path
+          File = $true
+          Force = $true
+      }
+
+      # Adiciona recursão se solicitado
+      if ($recursive) {
+          $getChildItemParams.Recurse = $true
+      }
+
+      # Adiciona filtros se especificados
+      if ($include -ne '' -and $include -ne '*') {
+          $getChildItemParams.Include = $include
+      }
+
+      if ($exclude -ne '') {
+          $getChildItemParams.Exclude = $exclude
+      }
+
+      try {
+          # Obtém os arquivos
+          $files = Get-ChildItem @getChildItemParams
+
+          if ($files.Count -eq 0) {
+              Write-Host "ℹ️ Nenhum arquivo encontrado com os critérios especificados" -ForegroundColor Yellow
+              return
+          }
+
+          # Calcula o diretório de trabalho atual para caminhos relativos
+          $workingDir = Get-Location
+
+          # Processa os arquivos para criar a tabela
+          $tableData = $files | ForEach-Object {
+              # Calcula o caminho relativo ao working directory
+              $relativePath = if ($_.FullName.StartsWith($workingDir.Path)) {
+                  $_.FullName.Substring($workingDir.Path.Length + 1)
+              } else {
+                  # Se não está dentro do working dir, usa caminho relativo simples
+                  [System.IO.Path]::GetRelativePath($workingDir.Path, $_.FullName)
+              }
+
+              # Calcula o tamanho em MB
+              $sizeInMB = [math]::Round($_.Length / 1MB, 2)
+
+              [PSCustomObject]@{
+                  'Caminho Relativo' = $relativePath
+                  'Tamanho (MB)' = $sizeInMB
+              }
+          }
+
+          # Ordena por caminho relativo
+          $tableData = $tableData | Sort-Object 'Caminho Relativo'
+
+          Write-Host "📋 Arquivos encontrados: $($files.Count)"
+          Write-Host ""
+
+          # Exibe a tabela formatada
+          $tableData | Format-Table -AutoSize
+
+          # Calcula estatísticas
+          $totalFiles = $files.Count
+          $totalSizeMB = [math]::Round(($files | Measure-Object -Property Length -Sum).Sum / 1MB, 2)
+
+          Write-Host "📊 Resumo:"
+          Write-Host "   Total de arquivos: $totalFiles"
+          Write-Host "   Tamanho total: $totalSizeMB MB"
+
+      } catch {
+          Write-Host "❌ Erro ao listar arquivos: $($_.Exception.Message)" -ForegroundColor Red
+          exit 1
+      }

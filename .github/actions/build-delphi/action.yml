@@ -1,0 +1,196 @@
+name: Build Delphi XE2
+description: Executa o build de um projeto delphi
+
+inputs:
+  dpr-file:
+    description: Caminho completo para o arquivo .dpr do projeto
+    required: true
+  base-folder:
+    description: Pasta raiz do repositório
+    required: true
+  exe-folder:
+    description: Pasta onde o executável será gerado
+    required: true
+
+runs:
+  using: composite
+  steps:
+  - name: Configurar ambiente Delphi
+    shell: cmd
+    run: |
+      call "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
+
+  - name: Compilar projeto
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      $arquivoDprRelativo = "${{ inputs.dpr-file }}"
+      $pastaExeRelativa = "${{ inputs.exe-folder }}"
+      $pastaBaseRelativa = "${{ inputs.base-folder }}"
+
+      # Converter caminhos relativos para absolutos
+      $arquivoDpr = [System.IO.Path]::GetFullPath($arquivoDprRelativo)
+      $pastaExe = [System.IO.Path]::GetFullPath($pastaExeRelativa)
+      $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
+      $pastaDcu = Join-Path $pastaBase dcu
+      $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
+      $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
+            
+      # Adiciona as pastas de UI das bibliotecas
+      $agileLibUi = Join-Path $pastaBase "\_agile-lib\src\ui"
+      $colibriLibUi = Join-Path $pastaBase "\_colibri-lib\src\ui"
+
+      # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu + ';' + $pastaExe + pastas UI
+      $delphiPath = "$env:DELPHI_PATH;$pastaDcu;$pastaExe;$agileLibUi;$colibriLibUi"
+            
+      # Adiciona os paths do delphiPath ao PATH do processo atual
+      $env:PATH = "$delphiPath;$env:PATH"
+
+      #Imprime o PATH do processo, um path por linha
+      Write-Host "PATH do processo:"
+      $env:PATH.Split(';') | ForEach-Object { Write-Host "  $_" }
+
+      $scopeNames = $env:DELPHI_SCOPE_NAMES
+      $delphiExe = $env:DELPHI_EXE      
+      $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
+      $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
+      $aliases = "Generics.Collections=System.Generics.Collections;Generics.Defaults=System.Generics.Defaults;WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE"
+      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`" -A`"$aliases`""
+
+      # Função para dividir parâmetros respeitando aspas
+      function Split-CommandLineArgs {
+          param([string]$CommandLine)
+          $args = @()
+          $current = ""
+          $inQuotes = $false
+          $i = 0
+              
+          while ($i -lt $CommandLine.Length) {
+              $char = $CommandLine[$i]
+              if ($char -eq '"' -and ($i -eq 0 -or $CommandLine[$i - 1] -ne '`')) {
+                  $inQuotes = -not $inQuotes
+                  $current += $char
+              }
+              elseif ($char -eq ' ' -and -not $inQuotes) {
+                  if ($current -ne "") {
+                      $args += $current
+                      $current = ""
+                  }
+              }
+              else {
+                  $current += $char
+              }
+              $i++
+          }
+          if ($current -ne "") {
+              $args += $current
+          }
+          return $args
+      }
+
+      # Função para executar o compilador Delphi
+      function Invoke-DelphiCompiler {
+          param(
+              [string]$DelphiExe,
+              [string]$ProjectFile,
+              [string]$Options
+          )
+          
+          # Monta o comando completo como string
+          $fullCommand = "`"$ProjectFile`" $Options"
+          
+          # Executa usando Start-Process para melhor controle dos argumentos
+          $process = Start-Process -FilePath $DelphiExe -ArgumentList $fullCommand -Wait -PassThru -NoNewWindow
+          
+          # Atualiza a variável global LASTEXITCODE
+          $global:LASTEXITCODE = $process.ExitCode
+      }
+
+      # Força a criação da pasta dcu
+      New-Item -ItemType Directory -Path $pastaDcu -Force
+      # Força a criação da pasta exe
+      New-Item -ItemType Directory -Path $pastaExe -Force
+
+      if (Test-Path $agileLibDpk) {
+          # mudo o current dir para a pasta do arquivo dpk
+          Set-Location (Split-Path $agileLibDpk)
+          Write-Host "======================================================================="
+          Write-Host "Compilando $agileLibDpk"
+          Write-Host "Executável: $delphiExe"
+          Write-Host "Arquivo: $agileLibDpk"
+          Write-Host "Opções:"
+          Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
+          Write-Host "======================================================================="
+          Invoke-DelphiCompiler -DelphiExe $delphiExe -ProjectFile $agileLibDpk -Options $dccOptions
+              
+          if ($LASTEXITCODE -ne 0) {
+              throw "Falha na compilação da biblioteca $agileLibDpk"
+          }
+          
+          # Copia o arquivo .dcp para a pasta de saída
+          $dcpFile = [System.IO.Path]::ChangeExtension($agileLibDpk, ".dcp")
+          if (Test-Path $dcpFile) {
+              Copy-Item $dcpFile $pastaExe -Force
+              Write-Host "Arquivo $dcpFile copiado para $pastaExe"
+          }
+      }
+
+      Write-Host ""
+
+      if (Test-Path $colibriLibDpk) {
+          # mudo o current dir para a pasta do arquivo dpk
+          Set-Location (Split-Path $colibriLibDpk)
+          Write-Host "======================================================================="
+          Write-Host "Compilando $colibriLibDpk"
+          Write-Host "Executável: $delphiExe"
+          Write-Host "Arquivo: $colibriLibDpk"
+          Write-Host "Opções:"
+          Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
+          Write-Host "======================================================================="
+          Invoke-DelphiCompiler -DelphiExe $delphiExe -ProjectFile $colibriLibDpk -Options $dccOptions
+              
+          if ($LASTEXITCODE -ne 0) {
+              throw "Falha na compilação da biblioteca $colibriLibDpk"
+          }
+          
+          # Copia o arquivo .dcp para a pasta de saída
+          $dcpFile = [System.IO.Path]::ChangeExtension($colibriLibDpk, ".dcp")
+          if (Test-Path $dcpFile) {
+              Copy-Item $dcpFile $pastaExe -Force
+              Write-Host "Arquivo $dcpFile copiado para $pastaExe"
+          }
+      }
+
+      Write-Host ""
+
+      Write-Host "======================================================================="
+      Write-Host "Compilando $arquivoDpr"
+      Write-Host "Executável: $delphiExe"
+      Write-Host "Arquivo: $arquivoDpr"
+      Write-Host "Opções:"
+      Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
+      Write-Host "======================================================================="
+            
+      if (Test-Path $resourceFile) {
+          & "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\brcc32.exe" "$resourceFile" -fo"$resourceFileRes"
+              
+          if ($LASTEXITCODE -ne 0) {
+              throw "Falha na compilação do arquivo de recursos $resourceFile"
+          }
+      }
+
+      Set-Location (Split-Path $arquivoDpr)
+      Invoke-DelphiCompiler -DelphiExe $delphiExe -ProjectFile $arquivoDpr -Options $dccOptions
+
+      if ($LASTEXITCODE -ne 0) {
+          throw "Falha na compilação do projeto principal $arquivoDpr"
+      }
+            
+      # Copiar arquivo de configuração de log
+      # O arquivo de configuração de log fica na pasta do dpr com a extensão .log.config      
+      $logConfig = [System.IO.Path]::ChangeExtension($arquivoDpr, ".log.config")
+
+      if (Test-Path $logConfig) {
+          Copy-Item $logConfig $pastaExe -Force
+      }

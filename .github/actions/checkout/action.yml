@@ -1,0 +1,90 @@
+name: Checkout repositório principal/comum
+description: 'Faz o checkout do repositório principal e do repositório comum para acesso aos arquivos necessários.'
+
+inputs:
+  base-folder:
+    description: 'Pasta onde o repositório será clonado. Se omitido, será usado o diretório de trabalho atual.'
+    default: ''
+    required: false  
+  ssh-private-key:
+    description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
+    required: true
+  repo-key:
+    description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
+    required: true  
+
+runs:
+  using: 'composite'
+  steps:      
+  - name: Configurar caminhos
+    id: extrair
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      $caminho = "${{ inputs.base-folder }}"
+
+      # Se a base-folder não tiver sido informada, vai usar a pasta atual
+
+      if ([string]::IsNullOrEmpty($caminho)) {
+        $caminho = Get-Location
+      }
+
+      Write-Host "BASE_FOLDER=$caminho"
+      Write-Output "BASE_FOLDER=$caminho" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+  - name: Pre-clean (RUNNER_WORKSPACE e RUNNER_TEMP)
+    shell: pwsh
+    run: |
+      $ErrorActionPreference = 'Stop'
+
+      $ws   = $env:RUNNER_WORKSPACE   # normalmente: C:\actions-runner\_work
+      $temp = $env:RUNNER_TEMP
+
+      if (-not $ws -or -not (Test-Path $ws)) {
+        throw "RUNNER_WORKSPACE não encontrado: $ws"
+      }
+
+      Write-Host "Limpando conteúdo de $ws ..."
+      # Preserve o _tool (cache de actions/setup-*) se você usa toolcache
+      Get-ChildItem -Force $ws |
+        Where-Object { $_.Name -ne '_tool' } |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+      if ($temp -and (Test-Path $temp)) {
+        Write-Host "Limpando conteúdo de $temp ..."
+        Get-ChildItem -Force $temp |
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+      }
+
+  # Faz checkout do repositório principal para branch production
+  - name: Checkout (production)
+    if: github.ref == 'refs/heads/production'
+    uses: actions/checkout@v5
+    with:
+      path: repo
+      ref: production
+      submodules: true
+      token: ${{ inputs.repo-key }}
+      ssh-key: ${{ inputs.ssh-private-key }}
+      fetch-depth: 0
+
+  # Faz checkout do repositório principal para outras branches
+  - name: Checkout (other branches)
+    if: github.ref != 'refs/heads/production'
+    uses: actions/checkout@v5
+    with:
+      path: repo
+      ref: ${{ github.ref_name }}
+      submodules: true
+      token: ${{ inputs.repo-key }}
+      ssh-key: ${{ inputs.ssh-private-key }}
+
+  # Faz checkout do repositório comum compartilhado
+  - name: Checkout (comum)
+    uses: actions/checkout@v5
+    with:
+      repository: ColibriAgile/comum
+      path: comum
+      ref: master
+      ssh-key: ${{ inputs.ssh-private-key }}

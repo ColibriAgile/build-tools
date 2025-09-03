@@ -4,6 +4,7 @@ on:
   workflow_call:
     inputs:
       repo_key:
+        description: 'Chave do repositório no Crucible'
         required: true
         type: string
 
@@ -11,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      CRUCIBLE_HOST: https://code.ncrcolibri.com.br
+      CRUCIBLE_HOST: https://code.colibricloud.com
       RULE_PORT: 443
 
     steps:
@@ -61,5 +62,6 @@ jobs:
         run: |
           curl --location \
                --request PUT \
+               --insecure \
                --header 'x-api-key: ${{ secrets.CRUCIBLE_API_KEY }}' \
                '${{ env.CRUCIBLE_HOST }}/rest-service-fecru/admin/repositories/${{ inputs.repo_key }}/incremental-index'

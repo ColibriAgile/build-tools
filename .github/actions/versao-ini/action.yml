@@ -2,14 +2,14 @@ name: 'Obter versão do arquivo .INI'
 description: 'Extrai versão do arquivo ini, com defaults para 0 se chaves estiverem ausentes.'
 
 inputs:
-  caminho-versao-ini:
+  ini-version-path:
     description: 'Caminho para o arquivo versao.ini'
     required: true
     
 outputs:
-  versao:
+  version:
     description: 'String de versão gerada a partir do versao.ini'
-    value: ${{ steps.ler-versao.outputs.versao }}
+    value: ${{ steps.ler-versao.outputs.version }}
     
 runs:
   using: 'composite'
@@ -19,10 +19,12 @@ runs:
       id: ler-versao
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Set-StrictMode -Version Latest
         $ErrorActionPreference = "Stop"
 
-        $filePath = "${{ inputs.caminho-versao-ini }}"
+        $filePath = "${{ inputs.ini-version-path }}"
         
         # Interrompe com erro se o arquivo não existe.
         if (-not (Test-Path $filePath)) {
@@ -55,12 +57,12 @@ runs:
         
         $build = "${{ github.run_number }}"
         
-        $versao = "$major.$minor.$release.$build"
+        $version = "$major.$minor.$release.$build"
         
-        echo "versao=$versao" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        echo "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
     
     # Exibe a versão gerada no log para conferência
     - name: Exibir versão gerada
       shell: pwsh
       run: |
-        echo "Versão gerada: ${{ steps.ler-versao.outputs.versao }}"
+        echo "Versão gerada: ${{ steps.ler-versao.outputs.version }}"

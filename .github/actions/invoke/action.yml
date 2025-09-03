@@ -1,0 +1,150 @@
+name: Empacotar com o Invoke + cxFreeze
+description: Executa o empacotamento com o Invoke e cxFreeze
+
+inputs:
+  working-dir:
+    description: Diretório de trabalho onde as tarefas serão executadas
+    default: '.'
+    required: true
+  tasks:
+    description: Lista de tarefas com parâmetros (uma por linha ou separadas por vírgula)
+    required: true
+  workon_home:
+    description: Diretório onde os ambientes virtuais serão criados
+    default: 'D:/virtualenv'
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Imprime informações iniciais
+      shell: pwsh
+      run: |
+        # Imprime inputs.working-dir usando caminho absoluto
+        Set-Location -Path "${{ inputs.working-dir }}"
+        # Atribuir workon_home a variável de ambiente WORKON_HOME
+        "WORKON_HOME=${{ inputs.workon_home }}" | Out-File -FilePath $env:GITHUB_ENV -Append
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        $pythonDir = & where.exe python | Select-Object -First 1
+        $pythonVersion = & python --version
+        Write-Host "🐍 Diretório do Python: $pythonDir"
+        Write-Host "🐍 Versão do Python: $pythonVersion"
+        Write-Host "🛠️ Tarefas a executar:"
+        $rawTasks = @("${{ inputs.tasks }}") -join "`n"
+        $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+        foreach ($line in $taskLines) {
+          Write-Host "  - $line"
+        }
+
+    - name: Instala o Invoke, virtualenv e virtualenvwrapper-win
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Write-Host "📦 Instalando Invoke, virtualenv e virtualenvwrapper-win"
+        python -m pip install --upgrade pip
+        python -m pip install invoke virtualenv virtualenvwrapper-win
+
+    - name: Verifica se existe o arquivo tasks.py
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        if (-Not (Test-Path -Path "tasks.py")) {
+          Write-Error "O arquivo tasks.py não foi encontrado no diretório de trabalho."
+          exit 1
+        }
+        Write-Host "✅ Arquivo tasks.py encontrado."
+
+    - name: Verifica se existem as tarefas informadas via inputs
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'        
+        Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+
+        # Normaliza a lista de tarefas: aceita separação por nova linha e/ou vírgula
+        $rawTasks = @("${{ inputs.tasks }}") -join "`n"
+        $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+
+        # Extrai apenas o nome da tarefa (remove parâmetros)
+        $taskNames = @()
+        foreach ($line in $taskLines) {
+          # Remove tudo a partir do primeiro espaço, ex.: "empacotar --build-number=666" -> "empacotar"
+          $name = ($line -replace '^\s*([^\s]+).*$', '$1')
+          $taskNames += $name
+        }
+
+        # Lista tarefas disponíveis via Invoke
+        $tasksList = & python -m invoke -l
+
+        Write-Host "Tarefas disponíveis no Invoke:"
+        Write-Host $tasksList
+
+        # Extrai apenas os nomes das tarefas disponíveis (primeira palavra de cada linha após "Available tasks:")
+        $availableTasks = @()
+        $foundTasks = $false
+        foreach ($line in $tasksList) {
+          if ($line -match "Available tasks:") {
+            $foundTasks = $true
+            continue
+          }
+          if ($foundTasks -and $line.Trim() -ne '' -and -not $line.Trim().StartsWith(' ')) {
+            # Extrai apenas a primeira palavra da linha (nome da tarefa)
+            $taskName = ($line.Trim() -split '\s+')[0]
+            if ($taskName -match '^[a-zA-Z]') {
+              $availableTasks += $taskName
+            }
+          }
+        }
+
+        if ($availableTasks.Count -eq 0) {
+          Write-Error "⚠️ Nenhuma tarefa encontrada."
+          exit 1
+        }
+
+        Write-Host "Tarefas extraídas:"
+        $availableTasks | ForEach-Object { Write-Host "  - $_" }
+
+        foreach ($t in $taskNames) {
+          if ($availableTasks -notcontains $t) {
+            Write-Error "A tarefa '$t' não foi encontrada nas tasks do Invoke."
+            Write-Host "Tarefas disponíveis: $($availableTasks -join ', ')"
+            exit 1
+          }
+        }
+        Write-Host "✅ Todas as tarefas informadas foram encontradas."
+
+    - name: Executa as tarefas informadas via inputs
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Set-Location -Path "${{ inputs.working-dir }}"
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+
+        # Imprime o conteúdo da variável de ambiente WORKON_HOME
+        Write-Host "🌍 WORKON_HOME: $env:WORKON_HOME"
+        # Executa python -c "import platform; print(platform.architecture()[0])" e imprime saida para confirmar a arquitetura
+        $arquitetura = & python -c "import platform; print(platform.architecture()[0])"
+        Write-Host "🖥️ Arquitetura do Python: $arquitetura"
+
+        # Percorre a lista de tasks informadas (uma por linha ou vírgulas) e executa com os parâmetros
+        $rawTasks = @("${{ inputs.tasks }}") -join "`n"
+        $taskLines = $rawTasks -split "[`r`n,]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+
+        foreach ($line in $taskLines) {
+          Write-Host "🚀 Executando a tarefa: $line"
+          # Divide a linha em tokens para o PowerShell passar parâmetros corretamente ao invoke
+          $args = $line -split '\s+'
+          & inv @args
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Falha ao executar a tarefa: $line"
+            exit $LASTEXITCODE
+          }
+        }
+        Write-Host "✅ Todas as tarefas foram executadas com sucesso."
+

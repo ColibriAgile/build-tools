@@ -5,7 +5,7 @@ inputs:
   webhook:
     required: true
     description: "Slack Webhook URL"
-  titulo_commit:
+  commit-title:
     required: true
     description: "Título do commit para exibir na notificação"
 
@@ -45,7 +45,7 @@ runs:
 
         # Define o título e rodapé conforme o tipo de evento
         if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-          RUN_TITLE="$(echo "${{ inputs.titulo_commit }}" | head -n1 | sed 's/^ *//;s/ *$//')"
+          RUN_TITLE="$(echo "${{ inputs.commit-title }}" | head -n1 | sed 's/^ *//;s/ *$//')"
           FOOTER_TEXT="Publicado por:"          
 
         elif [ "$EVENT_NAME" = "schedule" ]; then

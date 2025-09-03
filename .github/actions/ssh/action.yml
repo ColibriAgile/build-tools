@@ -12,6 +12,8 @@ runs:
     - name: Configurar SSH
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         # Criar diretório .ssh no perfil do usuário
         $sshPath = "$env:USERPROFILE\.ssh"
         New-Item -ItemType Directory -Path $sshPath -Force | Out-Null

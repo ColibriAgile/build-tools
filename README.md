@@ -10,6 +10,7 @@
 - [Funcionalidades](#funcionalidades)
 - [Como usar](#como-usar)
 - [Parâmetros dos comandos](#parâmetros-dos-comandos)
+- [GitHub Actions](#github-actions)
 - [Estrutura do Projeto](#estrutura-do-projeto)
 - [Requisitos](#requisitos)
 
@@ -29,6 +30,47 @@ O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 9 para empacotamen
 - Estrutura modular e testável
 - Saída colorida e amigável via Spectre.Console
 - Suporte a execução silenciosa e sem cor
+
+## Formato do Manifesto
+
+O BuildTools utiliza arquivos de manifesto para definir quais arquivos devem ser incluídos no pacote. O manifesto deve estar em formato JSON com as seguintes propriedades obrigatórias:
+
+### Exemplo de manifesto.server ou manifesto.local
+
+```json
+{
+  "nome": "MeuPacote",
+  "versao": "1.0.0",
+  "sigla_empresa": "MINHA_EMPRESA",
+  "arquivos": [
+    {
+      "nome": "*.dll",
+      "destino": "bin"
+    },
+    {
+      "nome": "config.xml",
+      "destino": "config"
+    }
+  ]
+}
+```
+
+### Propriedades do manifesto
+
+- **nome** (obrigatório): Nome do pacote
+- **versao** (obrigatório): Versão do pacote (pode ser sobrescrita pelo parâmetro `--versao`)
+- **sigla_empresa** (opcional): Sigla da empresa responsável pelo pacote
+- **arquivos** (opcional): Lista de arquivos/padrões para incluir no pacote
+  - **nome**: Nome do arquivo ou padrão regex (ex: `*.dll`, `dados_*.csv`)
+  - **destino** (opcional): Pasta de destino no pacote
+  - **_pattern_nome** (opcional): Padrão regex para nome de arquivo (usado apenas na leitura)
+
+### Arquivos de manifesto suportados
+
+1. `manifesto.server` - Primeiro arquivo procurado
+2. `manifesto.local` - Arquivo alternativo se o server não existir
+
+**Nota**: Se nenhuma propriedade obrigatória estiver presente, o BuildTools exibirá uma mensagem de erro clara indicando quais propriedades estão faltando.
 
 ## Como usar
 
@@ -240,6 +282,46 @@ Use o comando dedicado se você quer:
 - Visualizar o resumo específico de scripts (markdown/console) antes de gerar o pacote principal
 - Controlar `--padronizar_nomes` (no fluxo automático ele sempre padroniza)
 - Gerar scripts para reutilizar em múltiplos empacotamentos subsequentes sem regenerar
+
+## GitHub Actions
+
+Este repositório fornece **GitHub Actions reutilizáveis** para automação de builds de projetos .NET:
+
+### 🚀 [Build .NET Action](/.github/actions/build.net)
+
+Action **simplificada** para build, empacotamento e distribuição completa de aplicações .NET:
+
+```yaml
+- uses: ColibriAgile/build-tools/.github/actions/build.net@production
+  with:
+    pasta-build: 'src'
+    arquivo-csproj: 'src/MeuProjeto/MeuProjeto.csproj'
+    additional-publish-args: '--property:PublishSingleFile=true'
+    submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}    
+```
+
+**✨ Características:**
+
+- ✅ **40% menos configuração** - apenas 9 parâmetros vs 15 da versão anterior
+- ✅ **Convenções padronizadas** - uma `pasta-build` define toda a estrutura
+- ✅ **Auto-descoberta** - localiza `versao.ini` e arquivos `.iss` automaticamente
+- ✅ **Build + Inno Setup + .cmpkg** - processo completo automatizado
+- ✅ **Upload para GitHub** (master) e **releases** (production)
+
+### 🧪 [Test .NET Action](/.github/actions/test-dotnet)
+
+Action para execução de testes com cobertura de código:
+
+```yaml
+- uses: ColibriAgile/build-tools/.github/actions/test-dotnet@production
+  with:
+    solution-path: './MinhaSolution.sln'
+    codecov-token: ${{ secrets.CODECOV_TOKEN }}
+```
+
+**Documentação completa**: [README das Actions](/.github/actions)
 
 ## Estrutura do Projeto
 

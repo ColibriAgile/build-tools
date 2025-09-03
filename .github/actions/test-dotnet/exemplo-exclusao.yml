@@ -1,0 +1,101 @@
+# Exemplo de uso da action com exclusão de submódulos e pastas específicas
+
+name: Exemplo - Testes com Exclusões
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-main-projects:
+    name: Testes dos Projetos Principais
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        # Não baixar submódulos para os testes principais
+        submodules: false
+    
+    - name: Executar Testes (excluindo submódulos)
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.Testes'
+        # Excluir submódulos, pastas de terceiros e projetos legados
+        exclude-paths: 'submodules, vendors, third-party, legacy, external'
+        upload-codecov: 'true'
+        codecov-token: ${{ secrets.CODECOV_TOKEN }}
+        repository-slug: ${{ github.repository }}
+        verbosity: 'normal'
+
+  test-integration:
+    name: Testes de Integração
+    runs-on: ubuntu-latest
+    needs: test-main-projects
+    
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        submodules: false
+    
+    - name: Executar Testes de Integração
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.IntegrationTests'
+        # Apenas excluir submódulos, mas incluir outras pastas para integração
+        exclude-paths: 'submodules'
+        upload-codecov: 'false'  # Não enviar cobertura de testes de integração
+        verbosity: 'detailed'
+
+  test-submodules:
+    name: Testes dos Submódulos
+    runs-on: ubuntu-latest
+    # Executar apenas quando há mudanças nos submódulos
+    if: contains(github.event.head_commit.modified, 'submodules/') || github.event_name == 'workflow_dispatch'
+    
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        submodules: recursive
+    
+    - name: Executar Testes dos Submódulos
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: '.Testes'
+        working-directory: './submodules'
+        # Dentro dos submódulos, não excluir nada
+        exclude-paths: ''
+        upload-codecov: 'false'  # Cobertura dos submódulos é separada
+        verbosity: 'minimal'
+
+  # Exemplo de testes por categoria
+  test-by-category:
+    strategy:
+      matrix:
+        category:
+          - name: "Unit Tests"
+            suffix: ".UnitTests"
+            exclude: "integration, e2e, performance"
+          - name: "Integration Tests"
+            suffix: ".IntegrationTests"  
+            exclude: "submodules, legacy"
+          - name: "E2E Tests"
+            suffix: ".E2ETests"
+            exclude: "submodules, vendors, third-party"
+    
+    name: ${{ matrix.category.name }}
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v5
+    
+    - name: Executar ${{ matrix.category.name }}
+      uses: ./.github/actions/test-dotnet
+      with:
+        project-suffix: ${{ matrix.category.suffix }}
+        exclude-paths: ${{ matrix.category.exclude }}
+        upload-codecov: ${{ matrix.category.name == 'Unit Tests' }}
+        codecov-token: ${{ secrets.CODECOV_TOKEN }}
+        repository-slug: ${{ github.repository }}

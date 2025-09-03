@@ -8,17 +8,11 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: [self-hosted, colibri]
     steps:
       # Faz o checkout do código-fonte do repositório
       - name: Checkout code
-        uses: actions/checkout@v5
-        
-      # Configura o ambiente .NET 9.0.x
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '9.0.x'
+        uses: actions/checkout@v5        
           
       # Restaura as dependências do projeto
       - name: Restore dependencies
