@@ -67,7 +67,7 @@ runs:
   # Obtém a versão do build a partir do arquivo versao.ini
   - name: Obter versão
     id: obter-versao    
-    uses: ColibriAgile/build-tools/.github/actions/versao-ini@production
+    uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
     with:          
       ini-version-path: ${{ env.ARQUIVO_VERSAO_INI }}
 
