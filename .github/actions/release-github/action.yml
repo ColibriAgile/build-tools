@@ -64,7 +64,7 @@ runs:
   # Empacota os artefatos
   - name: Empacotar artefatos
     id: empacotar
-    uses: ColibriAgile/build-tools/.github/actions/empacotar@production
+    uses: ColibriAgile/build-tools/.github/actions/empacotar@master
     with:
       source-folder: ${{ inputs.source-folder }}
       target-folder: ${{ inputs.target-folder }}
