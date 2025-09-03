@@ -31,6 +31,30 @@ runs:
       Write-Host "PASTA_BASE=$caminho"
       Write-Output "PASTA_BASE=$caminho" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+  - name: Pre-clean (RUNNER_WORKSPACE e RUNNER_TEMP)
+    shell: pwsh
+    run: |
+      $ErrorActionPreference = 'Stop'
+
+      $ws   = $env:RUNNER_WORKSPACE   # normalmente: C:\actions-runner\_work
+      $temp = $env:RUNNER_TEMP
+
+      if (-not $ws -or -not (Test-Path $ws)) {
+        throw "RUNNER_WORKSPACE não encontrado: $ws"
+      }
+
+      Write-Host "Limpando conteúdo de $ws ..."
+      # Preserve o _tool (cache de actions/setup-*) se você usa toolcache
+      Get-ChildItem -Force $ws |
+        Where-Object { $_.Name -ne '_tool' } |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+      if ($temp -and (Test-Path $temp)) {
+        Write-Host "Limpando conteúdo de $temp ..."
+        Get-ChildItem -Force $temp |
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+      }
+
   # Faz checkout do repositório principal para branch production
   - name: Checkout (production)
     if: github.ref == 'refs/heads/production'
