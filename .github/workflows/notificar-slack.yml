@@ -16,7 +16,7 @@ jobs:
     if: ${{ github.event.workflow.name != 'Notificar Slack' }}
     steps:
       - name: Notificar Slack
-        uses: ColibriAgile/build-tools/.github/actions/notificar-slack
+        uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK }}
           commit-title: ${{ github.event.workflow_run.head_commit.message }}
