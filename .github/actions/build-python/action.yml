@@ -49,6 +49,12 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Imprime o diretório atual
+      shell: bash
+      run: |
+        currentDir=$(pwd)
+        echo "📁 Diretório atual: $currentDir"
+
     - name: Setup Python
       if: inputs.python-version != ''
       uses: actions/setup-python@v5
