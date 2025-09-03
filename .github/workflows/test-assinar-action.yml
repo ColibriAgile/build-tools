@@ -30,7 +30,7 @@ jobs:
     
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
     
     - name: Criar arquivo de teste
       if: ${{ !contains(github.event.inputs.file-path, '/') }}
