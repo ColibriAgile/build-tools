@@ -101,6 +101,7 @@ runs:
     if: github.ref == 'refs/heads/production' && success()
     uses: dev-drprasad/delete-older-releases@v0.3.4
     with:
+      repo: ${{ github.repository }}
       keep_latest: ${{ inputs.keep-latest }}
       delete_tags: false
       delete_tag_pattern: ${{ inputs.tag-prefix }}*
