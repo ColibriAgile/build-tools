@@ -1,0 +1,357 @@
+# Actions do Build Tools
+
+Este diretório contém actions customizados reutilizáveis para automatizar processos de build, teste, empacotamento e deploy de aplicações.
+
+## Índice
+
+- [Visão Geral](#visão-geral)
+- [Diagrama de Dependências](#diagrama-de-dependências)
+- [Actions Disponíveis](#actions-disponíveis)
+- [Workflows Típicos](#workflows-típicos)
+- [Dependências Externas](#dependências-externas)
+
+## Visão Geral
+
+Os actions estão organizados em categorias funcionais:
+
+- **🔧 Build**: Compilação de diferentes tecnologias (Delphi, .NET, Python)
+- **📦 Empacotamento**: Geração de pacotes e instaladores
+- **🚀 Deploy**: Publicação e distribuição
+- **🧪 Testes**: Execução de testes e cobertura
+- **⚙️ Utilitários**: Funções auxiliares e configuração
+
+## Diagrama de Dependências
+
+O diagrama abaixo mostra a **ordem de execução** dos actions e suas dependências:
+
+```mermaid
+graph TD
+    %% Workflow principal build-dotnet-simples
+    Start([🚀 build-dotnet-simples])
+    
+    %% Sequência de execução
+    Step1(1️⃣ checkout<br/>📥 Clone repositórios)
+    Step2(2️⃣ versao-ini<br/>📋 Ler versão)
+    Step3(3️⃣ publish-dotnet<br/>🔧 Publicar .NET)
+    Step4(4️⃣ release-github<br/>🚀 Release completo)
+    
+    %% Sub-steps do release-github
+    Step4a(4a️⃣ gerar-instalador<br/>📦 Criar instalador)
+    Step4b(4b️⃣ empacotar<br/>📦 Gerar .cmpkg)
+    
+    %% Actions independentes
+    test-workflow([🧪 test-dotnet])
+    test-step1(1️⃣ checkout<br/>📥 Clone repositórios)
+    
+    %% Actions utilitários independentes
+    deploy-workflow([🚀 deploy-s3])
+    download-workflow([📥 download-release])
+    notification([📢 notificar-slack])
+    cleanup([🧹 limpar-ambiente])
+    ssh-config([🔐 ssh])
+    
+    %% Build específicos independentes
+    build-delphi-workflow([🔧 build-delphi])
+    build-python-workflow([🔧 build-python])
+    invoke-workflow([📦 invoke])
+    release-dir-workflow([🚀 release-dir])
+    empacotar-scripts-workflow([📦 empacotar-scripts])
+    
+    %% Fluxo principal build-dotnet-simples
+    Start --> Step1
+    Step1 --> Step2
+    Step2 --> Step3
+    Step3 --> Step4
+    Step4 --> Step4a
+    Step4a --> Step4b
+    
+    %% Fluxo test-dotnet
+    test-workflow --> test-step1
+    
+    %% Dependencies externas (BuildTools.exe)
+    BuildTools{{BuildTools.exe<br/>Auto-download}}
+    Step4b -.-> BuildTools
+    deploy-workflow -.-> BuildTools
+    empacotar-scripts-workflow -.-> BuildTools
+    
+    %% Estilos por categoria
+    classDef mainWorkflow fill:#e1f5fe,stroke:#01579b,stroke-width:3px
+    classDef sequentialStep fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
+    classDef subStep fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef independent fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef buildTool fill:#ffebee,stroke:#c62828,stroke-width:2px
+    classDef external fill:#fafafa,stroke:#616161,stroke-width:1px,stroke-dasharray: 5 5
+    
+    %% Aplicar estilos
+    class Start mainWorkflow
+    class Step1,Step2,Step3,Step4,test-step1 sequentialStep
+    class Step4a,Step4b subStep
+    class test-workflow,deploy-workflow,download-workflow,notification,cleanup,ssh-config independent
+    class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,empacotar-scripts-workflow buildTool
+    class BuildTools external
+```
+
+### 🔄 Ordem de Execução Detalhada
+
+#### Workflow Principal: `build-dotnet-simples`
+
+1. **🚀 build-dotnet-simples** - Action principal que orquestra todo o processo
+2. **1️⃣ checkout** - Clone dos repositórios (principal + comum)
+3. **2️⃣ versao-ini** - Leitura da versão do arquivo `versao.ini`
+4. **3️⃣ publish-dotnet** - Compilação e publicação da aplicação .NET
+5. **4️⃣ release-github** - Processo completo de release que inclui:
+   - **4a️⃣ gerar-instalador** - Criação do instalador (se configurado)
+   - **4b️⃣ empacotar** - Geração do arquivo `.cmpkg`
+
+#### Workflow de Testes: `test-dotnet`
+
+1. **🧪 test-dotnet** - Action principal de testes
+2. **1️⃣ checkout** - Clone dos repositórios com submódulos
+
+#### Actions Independentes
+
+- **🔧 build-delphi** - Compilação Delphi (standalone)
+- **🔧 build-python** - Build Python com PyInstaller (standalone)
+- **🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
+- **📥 download-release** - Download de artefatos (standalone)
+- **📦 invoke** - Empacotamento com Invoke+cxFreeze (standalone)
+- **🚀 release-dir** - Release de diretório (standalone)
+- **📦 empacotar-scripts** - Empacotamento de scripts (standalone)
+- **📢 notificar-slack** - Notificações (standalone)
+- **🧹 limpar-ambiente** - Limpeza (standalone)
+- **🔐 ssh** - Configuração SSH (standalone)
+
+### 📦 Dependências Externas Automáticas
+
+Alguns actions fazem download automático do `BuildTools.exe`:
+
+- `empacotar` (usado por `release-github`)
+- `empacotar-scripts`
+- `deploy-s3`
+
+## Actions Disponíveis
+
+### 🔧 Build e Compilação
+
+#### build-delphi
+
+- **Função**: Compila projetos Delphi XE2
+- **Inputs**: `arquivo-dpr`, `pasta-base`, `pasta-exe`
+- **Características**: Suporte a bibliotecas Agile e Colibri, compilação de recursos
+
+#### build-dotnet-simples
+
+- **Função**: Workflow completo para projetos .NET simples
+- **Inputs**: `pasta-build`, `arquivo-csproj`, `ssh-private-key`, `repo-key`
+- **Outputs**: `versao`, `caminho-cmpkg`, `nome-cmpkg`
+- **Dependências**: checkout → versao-ini → publish-dotnet → release-github
+
+#### build-python
+
+- **Função**: Gera executáveis Python com PyInstaller
+- **Inputs**: `exe-name`, `script`, `python-version`, `onefile`
+- **Características**: Suporte a virtual environments, informações de versão, arquivos extras
+
+#### publish-dotnet
+
+- **Função**: Publica aplicações .NET
+- **Inputs**: `arquivo-csproj`, `pasta-destino`, `versao`
+- **Características**: Configurações customizáveis, argumentos adicionais
+
+### 📦 Empacotamento
+
+#### empacotar
+
+- **Função**: Empacota arquivos usando BuildTools
+- **Inputs**: `pasta-origem`, `pasta-destino`, `versao`, `develop`
+- **Outputs**: `caminho-cmpkg`, `nome-cmpkg`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+
+#### empacotar-scripts
+
+- **Função**: Empacota scripts SQL
+- **Inputs**: `pasta-scripts`, `pasta-saida`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+
+#### gerar-instalador
+
+- **Função**: Gera instaladores com Inno Setup
+- **Inputs**: `pasta-saida`, `versao`, `arquivo-iss`
+- **Características**: Suporte a múltiplos arquivos .iss
+
+#### invoke
+
+- **Função**: Executa empacotamento com Invoke e cxFreeze
+- **Inputs**: `working-dir`, `tasks`, `workon_home`
+- **Características**: Suporte a ambientes virtuais Python, múltiplas tarefas
+
+### 🚀 Deploy e Release
+
+#### release-github
+
+- **Função**: Workflow completo de release no GitHub
+- **Inputs**: `versao`, `pasta-origem`, `pasta-destino`, `repo-key`
+- **Outputs**: `caminho-cmpkg`, `nome-cmpkg`
+- **Dependências**: gerar-instalador → empacotar
+- **Características**: Upload de artefatos (master), releases (production), limpeza automática
+
+#### release-dir
+
+- **Função**: Cria release de diretório
+- **Inputs**: `versao`, `caminho`, `tag-prefix`, `repo-key`
+- **Características**: Compactação com 7z, branches master/production
+
+#### deploy-s3
+
+- **Função**: Deploy para bucket S3
+- **Inputs**: `aws_access_key_id`, `aws_secret_access_key`, `token`
+- **Dependência Externa**: Downloads BuildTools.exe e releases do repositório
+
+#### download-release
+
+- **Função**: Download de artefatos de releases
+- **Inputs**: `token`, `repository`, `tag-prefix`
+- **Outputs**: `tag`, `files-count`
+- **Características**: Filtros por prefixo, descompactação opcional
+
+### 🧪 Testes
+
+#### test-dotnet
+
+- **Função**: Executa testes .NET com cobertura
+- **Inputs**: `project-suffix`, `codecov-token`, `ssh-private-key`
+- **Dependências**: checkout
+- **Características**: Descoberta automática de projetos, upload Codecov, exclusões
+
+### ⚙️ Utilitários
+
+#### checkout
+
+- **Função**: Checkout de repositório principal e comum
+- **Inputs**: `pasta-base`, `ssh-private-key`, `repo-key`
+- **Características**: Suporte a branches production/outras, submódulos
+
+#### versao-ini
+
+- **Função**: Extrai versão de arquivo .ini
+- **Inputs**: `caminho-versao-ini`
+- **Outputs**: `versao`
+- **Características**: Valores default para chaves ausentes
+
+#### ssh
+
+- **Função**: Configura ambiente SSH no Windows
+- **Inputs**: `ssh-private-key`
+- **Características**: Configuração completa SSH, known_hosts, testes de conectividade
+
+#### notificar-slack
+
+- **Função**: Envia notificações para Slack
+- **Inputs**: `webhook`, `titulo_commit`
+- **Características**: Suporte a workflow_run, formatação rica
+
+#### limpar-ambiente
+
+- **Função**: Remove pastas recursivamente
+- **Inputs**: `pastas`, `continuar-erro`, `verbose`
+- **Características**: Múltiplas pastas, tolerância a erros
+
+## Workflows Típicos
+
+### 1. Projeto .NET Simples
+
+```yaml
+- name: Build e Release .NET
+  uses: ColibriAgile/build-tools/.github/actions/build-dotnet-simples@master
+  with:
+    pasta-build: ./
+    arquivo-csproj: ./MeuApp/MeuApp.csproj
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+```
+
+### 2. Projeto Delphi Complexo
+
+```yaml
+- name: Build Delphi
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi@master
+  with:
+    arquivo-dpr: ./src/MeuApp.dpr
+    pasta-base: ./
+    pasta-exe: ./bin
+
+- name: Gerar Instalador
+  uses: ColibriAgile/build-tools/.github/actions/gerar-instalador@master
+  with:
+    pasta-saida: ./dist
+    versao: ${{ steps.version.outputs.versao }}
+    arquivo-iss: ./setup.iss
+```
+
+### 3. Deploy para S3
+
+```yaml
+- name: Deploy para S3
+  uses: ColibriAgile/build-tools/.github/actions/deploy-s3@master
+  with:
+    aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    token: ${{ secrets.GITHUB_TOKEN }}
+    tag-prefix: "app-"
+```
+
+### 4. Testes com Cobertura
+
+```yaml
+- name: Executar Testes
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
+  with:
+    project-suffix: .Testes
+    codecov-token: ${{ secrets.CODECOV_TOKEN }}
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+```
+
+## Dependências Externas
+
+### GitHub Actions Utilizados
+
+- `actions/checkout@v5` - Checkout de repositórios
+- `actions/setup-python@v5` - Configuração Python
+- `actions/upload-artifact@v4` - Upload de artefatos
+- `robinraju/release-downloader@v1` - Download de releases
+- `softprops/action-gh-release@v2` - Criação de releases
+- `dev-drprasad/delete-older-releases@v0.3.4` - Limpeza de releases
+- `codecov/codecov-action@v5` - Upload de cobertura
+- `dorny/test-reporter@v2` - Relatórios de teste
+
+### Ferramentas e Executáveis
+
+- **BuildTools.exe** - Ferramenta principal de empacotamento (ColibriAgile/build-tools)
+- **7z** - Compactação de arquivos
+- **PyInstaller** - Geração de executáveis Python
+- **Inno Setup (ISCC.exe)** - Geração de instaladores
+- **Delphi XE2** - Compilador Delphi
+- **.NET SDK** - Compilação e publicação .NET
+
+### Repositórios Dependentes
+
+- `ColibriAgile/build-tools` - Source do BuildTools.exe
+- `ColibriAgile/comum` - Repositório comum compartilhado
+
+---
+
+## Notas de Versionamento
+
+- Actions de **produção estável**: `@production`
+- Actions em **desenvolvimento**: `@master`
+- Para mudanças críticas, sempre teste em branch antes de fazer merge
+
+## Contribuição
+
+Ao modificar actions:
+
+1. Teste em repositório de exemplo primeiro
+2. Mantenha compatibilidade com versões anteriores quando possível
+3. Atualize este README.md com as mudanças
+4. Use tags semânticas para releases importantes

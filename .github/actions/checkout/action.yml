@@ -36,7 +36,7 @@ runs:
     if: github.ref == 'refs/heads/production'
     uses: actions/checkout@v5
     with:
-      path: ${{ env.PASTA_BASE }}
+      #path: ${{ env.PASTA_BASE }}
       ref: production
       submodules: true
       token: ${{ inputs.repo-key }}
@@ -48,7 +48,7 @@ runs:
     if: github.ref != 'refs/heads/production'
     uses: actions/checkout@v5
     with:
-      path: ${{ env.PASTA_BASE }}
+      #path: ${{ env.PASTA_BASE }}
       ref: ${{ github.ref_name }}
       submodules: true
       token: ${{ inputs.repo-key }}
@@ -59,6 +59,6 @@ runs:
     uses: actions/checkout@v5
     with:
       repository: ColibriAgile/comum
-      path: comum
+      #path: comum
       ref: master
       ssh-key: ${{ inputs.ssh-private-key }}
