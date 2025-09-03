@@ -59,6 +59,6 @@ runs:
     uses: actions/checkout@v5
     with:
       repository: ColibriAgile/comum
-      path: comum
+      path: ../comum
       ref: master
       ssh-key: ${{ inputs.ssh-private-key }}
