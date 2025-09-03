@@ -8,7 +8,8 @@ inputs:
     required: false
   pasta-build:
     description: 'Pasta onde os arquivos .iss e versao.ini estão localizados.'
-    required: true
+    default: 'repo/_build'
+    required: false
   nome-pasta-temp:
     description: 'Nome da pasta a ser criada dentro da pasta temp. Deixe vazio para usar temp.'
     default: ''
@@ -60,7 +61,7 @@ runs:
       Write-Host "📁 Diretório atual: $currentDir"
       Write-Output "ARQUIVO_VERSAO_INI=${{ inputs.pasta-build }}/versao.ini" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       Write-Output "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      Write-Output "PASTA_DESTINO=${{ inputs.pasta-build }}/saída" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_DESTINO=${{ inputs.pasta-build }}/saida" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       Write-Output "PASTA_TEMP=${{ inputs.pasta-build }}/temp/${{ inputs.nome-pasta-temp }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
   # Obtém a versão do build a partir do arquivo versao.ini
