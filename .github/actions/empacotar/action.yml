@@ -49,6 +49,8 @@ runs:
     - name: Executar buildTools.exe (empacotar)
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         try {
           $args = @(
             "empacotar",
@@ -81,6 +83,8 @@ runs:
       id: arquivo-gerado
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         $arquivos = Get-ChildItem -Path "${{ inputs.target-folder }}" -Filter *.cmpkg | Sort-Object LastWriteTime -Descending
         if ($arquivos.Count -eq 0) {
           Write-Error "Nenhum arquivo .cmpkg encontrado na pasta de destino."

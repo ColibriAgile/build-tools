@@ -21,6 +21,8 @@ runs:
     - name: Limpar folders especificadas
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         $folders = "${{ inputs.folders }}"
         $continuarErro = "${{ inputs.continue-on-error }}" -eq "true"
         $verbose = "${{ inputs.verbose }}" -eq "true"

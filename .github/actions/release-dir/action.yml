@@ -37,6 +37,8 @@ runs:
       if: github.ref == 'refs/heads/production' && success()
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         if (-Not (Get-Command 7z -ErrorAction SilentlyContinue)) {
           Write-Host "⬇️ 7z não está instalado. Instalando..."
           winget install --id 7zip.7zip --silent --accept-package-agreements --accept-source-agreements
@@ -119,6 +121,8 @@ runs:
     - name: Listar conteúdo da pasta destino
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Write-Host "📋 Conteúdo da pasta ${{ inputs.folder-path }}:"
         Write-Host "=" * 50
         Get-ChildItem -Path "${{ inputs.folder-path }}" -Recurse | ForEach-Object {

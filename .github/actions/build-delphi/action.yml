@@ -23,6 +23,8 @@ runs:
   - name: Compilar projeto
     shell: pwsh
     run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
       $arquivoDprRelativo = "${{ inputs.dpr-file }}"
       $pastaExeRelativa = "${{ inputs.exe-folder }}"
       $pastaBaseRelativa = "${{ inputs.base-folder }}"

@@ -19,6 +19,8 @@ runs:
       id: ler-versao
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Set-StrictMode -Version Latest
         $ErrorActionPreference = "Stop"
 

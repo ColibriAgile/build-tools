@@ -5,7 +5,7 @@ inputs:
   base-folder:
     description: 'Pasta onde o repositório será clonado. Se omitido, será usado o diretório de trabalho atual.'
     default: ''
-    required: false
+    required: false  
   ssh-private-key:
     description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
     required: true
@@ -20,6 +20,8 @@ runs:
     id: extrair
     shell: pwsh
     run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
       $caminho = "${{ inputs.base-folder }}"
 
       # Se a base-folder não tiver sido informada, vai usar a pasta atual

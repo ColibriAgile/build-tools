@@ -19,6 +19,8 @@ runs:
   - name: Gerar instalador da aplicação
     shell: pwsh
     run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
       $arquivoIss = "${{ inputs.iss-file }}"
       
       # Se o arquivoIss é * então busca todos os arquivos .iss na pasta atual

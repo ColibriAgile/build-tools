@@ -66,6 +66,8 @@ runs:
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         $suffix = "${{ inputs.project-suffix }}"
         $excludePaths = "${{ inputs.exclude-paths }}"
         Write-Host "🔍 Procurando por projetos terminados em '$suffix.csproj'..."
@@ -125,6 +127,8 @@ runs:
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Write-Host "🔄 Restaurando dependências..."
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
         
@@ -156,6 +160,8 @@ runs:
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Write-Host "🧪 Executando testes com cobertura de código..."
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
         
@@ -252,6 +258,8 @@ runs:
       shell: pwsh
       working-directory: ${{ inputs.working-directory }}
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         Write-Host "📋 Conteúdo do diretório TestResults:"
         if (Test-Path "TestResults") {
             Get-ChildItem "TestResults" -Recurse | Select-Object FullName, Length | Format-Table

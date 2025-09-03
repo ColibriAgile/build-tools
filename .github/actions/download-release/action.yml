@@ -38,6 +38,8 @@ runs:
     - name: Validar diretório de saída
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         $outputPath = "${{ inputs.output-path }}"
         if (-Not (Test-Path -Path $outputPath)) {
           Write-Host "🗂️ Criando diretório de saída: $outputPath"
@@ -112,6 +114,8 @@ runs:
       id: list-files
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         $outputPath = "${{ inputs.output-path }}"
         Write-Host ""
         Write-Host "📋 Arquivos baixados em '$outputPath':"
@@ -166,6 +170,8 @@ runs:
       if: ${{ inputs.unzip }}
       shell: pwsh
       run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
         $outputPath = "${{ inputs.output-path }}"
         Write-Host "📦 Descompactando artefatos em '$outputPath'..."
         # Descompacta arquivos .zip, .7z ou .cmpkg
