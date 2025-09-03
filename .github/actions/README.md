@@ -55,6 +55,7 @@ graph TD
     build-python-workflow([🔧 build-python])
     invoke-workflow([📦 invoke])
     release-dir-workflow([🚀 release-dir])
+    assinar-workflow([🔐 assinar])
     empacotar-scripts-workflow([📦 empacotar-scripts])
     
     %% Fluxo principal build-dotnet-simples
@@ -72,6 +73,7 @@ graph TD
     BuildTools{{BuildTools.exe<br/>Auto-download}}
     Step4b -.-> BuildTools
     deploy-workflow -.-> BuildTools
+    assinar-workflow -.-> BuildTools
     empacotar-scripts-workflow -.-> BuildTools
     
     %% Estilos por categoria
@@ -87,7 +89,7 @@ graph TD
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b subStep
     class test-workflow,deploy-workflow,download-workflow,notification,cleanup,ssh-config independent
-    class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,empacotar-scripts-workflow buildTool
+    class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
 
@@ -112,7 +114,8 @@ graph TD
 
 - **🔧 build-delphi** - Compilação Delphi (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
-- **🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
+- **� assinar** - Assinatura de arquivos .exe (standalone)
+- **�🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
 - **📥 download-release** - Download de artefatos (standalone)
 - **📦 invoke** - Empacotamento com Invoke+cxFreeze (standalone)
 - **🚀 release-dir** - Release de diretório (standalone)
@@ -125,6 +128,7 @@ graph TD
 
 Alguns actions fazem download automático do `BuildTools.exe`:
 
+- `assinar` (assinatura de arquivos .exe)
 - `empacotar` (usado por `release-github`)
 - `empacotar-scripts`
 - `deploy-s3`
@@ -159,6 +163,14 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Características**: Configurações customizáveis, argumentos adicionais
 
 ### 📦 Empacotamento
+
+#### assinar
+
+- **Função**: Assina ou valida assinatura de arquivos .exe usando BuildTools
+- **Inputs**: `file-path`, `validate`, `force`, `extras`, `token`
+- **Outputs**: `success`, `message`, `file-size`, `execution-time`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+- **Características**: Suporte a validação, re-assinatura forçada, logging detalhado
 
 #### empacotar
 
@@ -300,7 +312,27 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     tag-prefix: "app-"
 ```
 
-### 4. Testes com Cobertura
+### 4. Workflow com Assinatura de Arquivo
+
+```yaml
+- name: Build aplicação
+  run: dotnet publish -c Release -o ./dist
+
+- name: Assinar executável
+  uses: ColibriAgile/build-tools/.github/actions/assinar@master
+  with:
+    file-path: ./dist/MeuApp.exe
+    token: ${{ secrets.GITHUB_TOKEN }}
+
+- name: Validar assinatura
+  uses: ColibriAgile/build-tools/.github/actions/assinar@master
+  with:
+    file-path: ./dist/MeuApp.exe
+    validate: true
+    token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+### 5. Testes com Cobertura
 
 ```yaml
 - name: Executar Testes

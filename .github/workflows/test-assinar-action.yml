@@ -1,0 +1,65 @@
+name: Testar Action Assinar
+
+on:
+  workflow_dispatch:
+    inputs:
+      file-path:
+        description: 'Caminho do arquivo .exe para testar'
+        required: true
+        default: './teste.exe'
+      validate:
+        description: 'Validar ao invés de assinar (true/false)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+        - 'false'
+        - 'true'
+      force:
+        description: 'Forçar re-assinatura (true/false)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+        - 'false'
+        - 'true'
+
+jobs:
+  test-sign:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    
+    - name: Criar arquivo de teste
+      if: ${{ !contains(github.event.inputs.file-path, '/') }}
+      run: |
+        $content = "Este é um arquivo de teste para assinatura" * 50
+        [IO.File]::WriteAllText("./teste.exe", $content)
+        Write-Host "Arquivo de teste criado: $(Get-Item ./teste.exe | Select-Object Name, Length)"
+    
+    - name: Testar Action Assinar
+      id: test-sign
+      uses: ./.github/actions/assinar
+      with:
+        file-path: ${{ github.event.inputs.file-path }}
+        validate: ${{ github.event.inputs.validate }}
+        force: ${{ github.event.inputs.force }}
+        token: ${{ secrets.GITHUB_TOKEN }}
+    
+    - name: Mostrar resultados
+      run: |
+        Write-Host "🔍 Resultados da operação:"
+        Write-Host "✅ Sucesso: ${{ steps.test-sign.outputs.success }}"
+        Write-Host "💬 Mensagem: ${{ steps.test-sign.outputs.message }}"
+        Write-Host "📁 Tamanho do arquivo: ${{ steps.test-sign.outputs.file-size }} bytes"
+        Write-Host "⏱️ Tempo de execução: ${{ steps.test-sign.outputs.execution-time }}ms"
+    
+    - name: Upload arquivo (se sucesso)
+      if: steps.test-sign.outputs.success == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: arquivo-processado
+        path: ${{ github.event.inputs.file-path }}
+        retention-days: 1
