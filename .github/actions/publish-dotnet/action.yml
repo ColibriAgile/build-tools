@@ -2,13 +2,13 @@ name: Publish .NET Application
 description: 'Publica aplicação .NET com configurações customizáveis'
 
 inputs:
-  arquivo-csproj:
+  csproj-file:
     description: 'Caminho do arquivo .csproj a ser construído.'
     required: true
-  pasta-destino:
+  target-folder:
     description: 'Pasta de destino para a publicação.'
     required: true
-  versao:
+  version:
     description: 'Versão do projeto para ser aplicada durante a publicação.'
     required: false
     default: ''
@@ -25,7 +25,7 @@ runs:
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
-        Write-Host ">> Publicando projeto: ${{ inputs.arquivo-csproj }}"
+        Write-Host ">> Publicando projeto: ${{ inputs.csproj-file }}"
         
         # Prepara argumentos base
         $publishArgs = [System.Collections.Generic.List[string]]::new()
@@ -34,9 +34,9 @@ runs:
         $publishArgs.Add("--configuration")
         $publishArgs.Add("Release")
         $publishArgs.Add("--output")
-        $publishArgs.Add("${{ inputs.pasta-destino }}")
+        $publishArgs.Add("${{ inputs.target-folder }}")
 
-        $version = "${{ inputs.versao }}"
+        $version = "${{ inputs.version }}"
         if (-not [string]::IsNullOrWhiteSpace($version)) {
           $publishArgs.Add("--property:Version=$version")
           $publishArgs.Add("--property:FileVersion=$version")
@@ -58,13 +58,13 @@ runs:
         $publishArgsArray = $publishArgs.ToArray()
         
         # Monta string final para log
-        $commandLine = "dotnet publish ${{ inputs.arquivo-csproj }} " + ($publishArgsArray -join " ")
+        $commandLine = "dotnet publish ${{ inputs.csproj-file }} " + ($publishArgsArray -join " ")
         Write-Host ">> Comando: $commandLine"
 
-        dotnet publish "${{ inputs.arquivo-csproj }}" @publishArgsArray
+        dotnet publish "${{ inputs.csproj-file }}" @publishArgsArray
         
         if ($LASTEXITCODE -ne 0) {
-          Write-Error "Falha ao publicar o projeto: ${{ inputs.arquivo-csproj }}"
+          Write-Error "Falha ao publicar o projeto: ${{ inputs.csproj-file }}"
           exit $LASTEXITCODE
         }
         
@@ -74,4 +74,4 @@ runs:
       shell: pwsh
       run: |
         Write-Host ">> Conteúdo da pasta de publicação:"
-        Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Recurse
+        Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse

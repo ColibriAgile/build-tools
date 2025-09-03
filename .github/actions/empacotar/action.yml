@@ -3,19 +3,19 @@ description: >-
   Empacota arquivos utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa o empacotamento de arquivos, recebendo como parâmetros a pasta de origem, a pasta de destino, versão, develop, pasta de scripts e opções extras. Ideal para automatizar o empacotamento de arquivos em pipelines CI/CD.
 
 inputs:
-  pasta-origem:
+  source-folder:
     description: Caminho da pasta de origem dos arquivos a serem empacotados
     required: true
-  pasta-destino:
+  target-folder:
     description: Caminho da pasta de destino dos arquivos empacotados
     required: true
-  versao:
+  version:
     description: Versão do pacote a ser empacotado
     required: true
   develop:
     description: Indica se é ambiente de desenvolvimento (true/false)
     required: true
-  pasta-scripts:
+  scripts-folder:
     description: Pasta contendo arquivos de scripts no padrão *scripts*.zip (opcional)
     required: false
   extras:
@@ -26,10 +26,10 @@ inputs:
     required: true
 
 outputs:
-  caminho-cmpkg:
+  cmpkg-path:
     description: Caminho completo do arquivo .cmpkg gerado
     value: ${{ steps.arquivo-gerado.outputs.caminho }}
-  nome-cmpkg:
+  cmpkg-name:
     description: Nome do arquivo .cmpkg gerado
     value: ${{ steps.arquivo-gerado.outputs.nome }}
 
@@ -52,17 +52,17 @@ runs:
         try {
           $args = @(
             "empacotar",
-            "--pasta", "${{ inputs.pasta-origem }}",
-            "--saida", "${{ inputs.pasta-destino }}",
-            "--versao", "${{ inputs.versao }}",
+            "--pasta", "${{ inputs.source-folder }}",
+            "--saida", "${{ inputs.target-folder }}",
+            "--versao", "${{ inputs.version }}",
             "--develop", "${{ inputs.develop }}",
             "--resumo", "console"
           )
           
           # Adiciona parâmetro scripts se fornecido
-          if ("${{ inputs.pasta-scripts }}" -ne "") {
+          if ("${{ inputs.scripts-folder }}" -ne "") {
             $args += "--scripts"
-            $args += "${{ inputs.pasta-scripts }}"
+            $args += "${{ inputs.scripts-folder }}"
           }
           
           # Adiciona parâmetros extras se fornecidos
@@ -81,7 +81,7 @@ runs:
       id: arquivo-gerado
       shell: pwsh
       run: |
-        $arquivos = Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Filter *.cmpkg | Sort-Object LastWriteTime -Descending
+        $arquivos = Get-ChildItem -Path "${{ inputs.target-folder }}" -Filter *.cmpkg | Sort-Object LastWriteTime -Descending
         if ($arquivos.Count -eq 0) {
           Write-Error "Nenhum arquivo .cmpkg encontrado na pasta de destino."
           exit 1

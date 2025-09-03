@@ -22,7 +22,7 @@ inputs:
   unzip:
     description: Descompactar os artefatos baixados
     required: false
-    default: false
+    default: 'false'
 
 outputs:
   tag:

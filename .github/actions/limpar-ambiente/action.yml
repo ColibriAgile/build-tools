@@ -1,12 +1,12 @@
 name: 'Limpar Ambiente'
-description: 'Remove recursivamente todos os arquivos e pastas especificadas para limpar o ambiente'
+description: 'Remove recursivamente todos os arquivos e folders especificadas para limpar o ambiente'
 author: 'ColibriAgile'
 
 inputs:
-  pastas:
+  folders:
     description: 'Lista de pastas para limpar (separadas por vírgula ou nova linha)'
     required: true
-  continuar-erro:
+  continue-on-error:
     description: 'Continuar execução mesmo se ocorrer erro ao limpar alguma pasta'
     required: false
     default: 'true'
@@ -18,11 +18,11 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Limpar pastas especificadas
+    - name: Limpar folders especificadas
       shell: pwsh
       run: |
-        $pastas = "${{ inputs.pastas }}"
-        $continuarErro = "${{ inputs.continuar-erro }}" -eq "true"
+        $folders = "${{ inputs.folders }}"
+        $continuarErro = "${{ inputs.continue-on-error }}" -eq "true"
         $verbose = "${{ inputs.verbose }}" -eq "true"
         
         if ($verbose) {
@@ -33,27 +33,27 @@ runs:
           Write-Host ""
         }
         
-        # Processar lista de pastas (suporta vírgula ou nova linha como separador)
-        $listaPastas = $pastas -split '[,\n\r]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
+        # Processar lista de folders (suporta vírgula ou nova linha como separador)
+        $listafolders = $folders -split '[,\n\r]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
         
-        if ($listaPastas.Count -eq 0) {
+        if ($listafolders.Count -eq 0) {
           Write-Host "⚠️  Nenhuma pasta foi especificada para limpeza" -ForegroundColor Yellow
           exit 0
         }
         
         if ($verbose) {
-          Write-Host "Pastas a serem limpas:" -ForegroundColor Yellow
-          foreach ($pasta in $listaPastas) {
+          Write-Host "folders a serem limpas:" -ForegroundColor Yellow
+          foreach ($pasta in $listafolders) {
             Write-Host "  - $pasta" -ForegroundColor Gray
           }
           Write-Host ""
         }
         
-        $totalPastas = $listaPastas.Count
-        $pastasLimpas = 0
-        $pastasComErro = 0
+        $totalfolders = $listafolders.Count
+        $foldersLimpas = 0
+        $foldersComErro = 0
         
-        foreach ($pasta in $listaPastas) {
+        foreach ($pasta in $listafolders) {
           try {
             if (Test-Path $pasta) {
               if ($verbose) {
@@ -69,7 +69,7 @@ runs:
                 Write-Host "✅ Pasta '$pasta' limpa com sucesso" -ForegroundColor Green
               }
               
-              $pastasLimpas++
+              $foldersLimpas++
             } else {
               if ($verbose) {
                 Write-Host "ℹ️  Pasta '$pasta' não existe, pulando..." -ForegroundColor Gray
@@ -77,15 +77,15 @@ runs:
             }
           }
           catch {
-            $pastasComErro++
+            $foldersComErro++
             $mensagemErro = $_.Exception.Message
             
             if ($continuarErro) {
               Write-Host "❌ Erro ao limpar pasta '$pasta': $mensagemErro" -ForegroundColor Red
-              Write-Host "⚠️  Continuando execução devido ao parâmetro 'continuar-erro=true'" -ForegroundColor Yellow
+              Write-Host "⚠️  Continuando execução devido ao parâmetro 'continue-on-error=true'" -ForegroundColor Yellow
             } else {
               Write-Host "❌ Erro ao limpar pasta '$pasta': $mensagemErro" -ForegroundColor Red
-              Write-Host "💥 Interrompendo execução devido ao parâmetro 'continuar-erro=false'" -ForegroundColor Red
+              Write-Host "💥 Interrompendo execução devido ao parâmetro 'continue-on-error=false'" -ForegroundColor Red
               exit 1
             }
           }
@@ -94,13 +94,13 @@ runs:
         # Resumo final
         Write-Host ""
         Write-Host "=== Resumo da limpeza ===" -ForegroundColor Cyan
-        Write-Host "Total de pastas processadas: $totalPastas" -ForegroundColor White
-        Write-Host "Pastas limpas com sucesso: $pastasLimpas" -ForegroundColor Green
-        if ($pastasComErro -gt 0) {
-          Write-Host "Pastas com erro: $pastasComErro" -ForegroundColor Red
+        Write-Host "Total de folders processadas: $totalfolders" -ForegroundColor White
+        Write-Host "folders limpas com sucesso: $foldersLimpas" -ForegroundColor Green
+        if ($foldersComErro -gt 0) {
+          Write-Host "folders com erro: $foldersComErro" -ForegroundColor Red
         }
         
-        if ($pastasComErro -gt 0 -and -not $continuarErro) {
+        if ($foldersComErro -gt 0 -and -not $continuarErro) {
           exit 1
         } else {
           Write-Host "✅ Limpeza do ambiente concluída!" -ForegroundColor Green

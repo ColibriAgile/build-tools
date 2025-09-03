@@ -2,7 +2,7 @@ name: Checkout repositório principal/comum
 description: 'Faz o checkout do repositório principal e do repositório comum para acesso aos arquivos necessários.'
 
 inputs:
-  pasta-base:
+  base-folder:
     description: 'Pasta onde o repositório será clonado. Se omitido, será usado o diretório de trabalho atual.'
     default: ''
     required: false
@@ -20,16 +20,16 @@ runs:
     id: extrair
     shell: pwsh
     run: |
-      $caminho = "${{ inputs.pasta-base }}"
+      $caminho = "${{ inputs.base-folder }}"
 
-      # Se a pasta-base não tiver sido informada, vai usar o diretório atual
+      # Se a base-folder não tiver sido informada, vai usar a pasta atual
 
       if ([string]::IsNullOrEmpty($caminho)) {
         $caminho = Get-Location
       }
 
-      Write-Host "PASTA_BASE=$caminho"
-      Write-Output "PASTA_BASE=$caminho" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Host "BASE_FOLDER=$caminho"
+      Write-Output "BASE_FOLDER=$caminho" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
   - name: Pre-clean (RUNNER_WORKSPACE e RUNNER_TEMP)
     shell: pwsh

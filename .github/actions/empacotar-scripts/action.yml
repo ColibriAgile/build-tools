@@ -4,15 +4,15 @@ description: >-
   Empacota scripts utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa o empacotamento de scripts, recebendo como parâmetros a pasta de origem, a pasta de destino e opções extras. Ideal para automatizar o empacotamento de scripts em pipelines CI/CD.
 
 inputs:
-  pasta-scripts:
+  scripts-folder:
+    description: Caminho da pasta contendo os scripts a serem empacotados
     required: true
-    type: string
-  pasta-saida:
+  target-folder:
+    description: Caminho da pasta de destino para os scripts empacotados
     required: true
-    type: string
   extras:
+    description: Parâmetros extras para o BuildTools (opcional)
     required: false
-    type: string
   token:
     description: PAT para acessar o repositorio
     required: true
@@ -35,8 +35,8 @@ runs:
       run: |
         try {
           .\buildTools.exe empacotar_scripts `
-            --pasta "${{ inputs.pasta-scripts }}" `
-            --saida "${{ inputs.pasta-saida }}" `
+            --pasta "${{ inputs.scripts-folder }}" `
+            --saida "${{ inputs.target-folder }}" `
             --resumo console `
             --sem-cor `              
             ${{ inputs.extras }}

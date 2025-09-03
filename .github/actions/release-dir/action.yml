@@ -2,11 +2,11 @@ name: Release Diretório
 description: Cria um release do diretório especificado.
 
 inputs:
-  versao:
+  version:
     description: Versão do release
     required: true
-  caminho:
-    description: Caminho do diretório a ser liberado
+  folder-path:
+    description: folder-path do diretório a ser liberado
     required: true
   tag-prefix:
     description: Prefixo da tag a ser criada
@@ -26,11 +26,11 @@ runs:
     - name: Verificar pasta
       shell: pwsh
       run: |
-        if (-Not (Test-Path -Path "${{ inputs.caminho }}" -PathType Container)) {
-          Write-Error "A pasta especificada não existe: ${{ inputs.caminho }}"
+        if (-Not (Test-Path -Path "${{ inputs.folder-path }}" -PathType Container)) {
+          Write-Error "A pasta especificada não existe: ${{ inputs.folder-path }}"
           exit 1
         }
-        Write-Host "✅ Pasta encontrada: ${{ inputs.caminho }}"
+        Write-Host "✅ Pasta encontrada: ${{ inputs.folder-path }}"
 
     - name: Zipar o conteúdo da pasta com 7z adicionando a versão ao nome do arquivo
       id: zip-step
@@ -44,13 +44,13 @@ runs:
           $env:PATH += ";$env:ProgramFiles\7-Zip"
         }
         
-        Write-Host "📦 Compactando pasta ${{ inputs.caminho }} para versão ${{ inputs.versao }}"
+        Write-Host "📦 Compactando pasta ${{ inputs.folder-path }} para versão ${{ inputs.version }}"
         
         # Obter o nome da pasta e o diretório pai
-        $pastaPath = Get-Item "${{ inputs.caminho }}"
+        $pastaPath = Get-Item "${{ inputs.folder-path }}"
         $nomePasta = $pastaPath.Name
         $diretorioPai = $pastaPath.Parent.FullName
-        $zipFile = "${nomePasta}_${{ inputs.versao }}.zip"
+        $zipFile = "${nomePasta}_${{ inputs.version }}.zip"
         $zipFullPath = Join-Path $diretorioPai $zipFile
         
         # Remover arquivo zip existente se houver
@@ -71,11 +71,11 @@ runs:
           $fileSize = (Get-Item $zipFullPath).Length / 1MB
           Write-Host "📏 Tamanho do arquivo: $([math]::Round($fileSize, 2)) MB"
           
-          # Salvar o caminho do zip para usar nos próximos steps
+          # Salvar o folder-path do zip para usar nos próximos steps
           "zip-path=$zipFullPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           
           # Copiar o zip para o workspace root para facilitar o upload
-          $workspaceZip = "${{ github.workspace }}\${nomePasta}_${{ inputs.versao }}.zip"
+          $workspaceZip = "${{ github.workspace }}\${nomePasta}_${{ inputs.version }}.zip"
           Copy-Item $zipFullPath $workspaceZip -Force
           "workspace-zip=$workspaceZip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         } else {
@@ -87,8 +87,8 @@ runs:
       if: github.ref == 'refs/heads/master' && success()
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ github.event.repository.name }}_${{ inputs.versao }}
-        path: ${{ inputs.caminho }}/**
+        name: ${{ github.event.repository.name }}_${{ inputs.version }}
+        path: ${{ inputs.folder-path }}/**
         if-no-files-found: error
         retention-days: 2
 
@@ -96,8 +96,8 @@ runs:
       if: github.ref == 'refs/heads/production' && success()
       uses: softprops/action-gh-release@v2
       with:
-        name: ${{ github.event.repository.name }} v${{ inputs.versao }}
-        tag_name: ${{ inputs.tag-prefix }}${{ inputs.versao }}
+        name: ${{ github.event.repository.name }} v${{ inputs.version }}
+        tag_name: ${{ inputs.tag-prefix }}${{ inputs.version }}
         target_commitish: production
         files: ${{ steps.zip-step.outputs.zip-path }}
         generate_release_notes: true
@@ -119,10 +119,10 @@ runs:
     - name: Listar conteúdo da pasta destino
       shell: pwsh
       run: |
-        Write-Host "📋 Conteúdo da pasta ${{ inputs.caminho }}:"
+        Write-Host "📋 Conteúdo da pasta ${{ inputs.folder-path }}:"
         Write-Host "=" * 50
-        Get-ChildItem -Path "${{ inputs.caminho }}" -Recurse | ForEach-Object {
-          $relativePath = $_.FullName.Replace("$(Get-Location)\${{ inputs.caminho }}\", "")
+        Get-ChildItem -Path "${{ inputs.folder-path }}" -Recurse | ForEach-Object {
+          $relativePath = $_.FullName.Replace("$(Get-Location)\${{ inputs.folder-path }}\", "")
           if ($_.PSIsContainer) {
             Write-Host "📁 $relativePath/" -ForegroundColor Blue
           } else {

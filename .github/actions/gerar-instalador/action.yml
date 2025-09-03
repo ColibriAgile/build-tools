@@ -2,13 +2,13 @@ name: Gerar Instalador
 description: 'Gera instalador da aplicação usando Inno Setup'
 
 inputs:
-  pasta-saida:
+  output-folder:
     description: 'Pasta onde o instalador será gerado'
     required: true
-  versao:
+  version:
     description: 'Versão da aplicação para AppVersion e FileVersion'
     required: true
-  arquivo-iss:
+  iss-file:
     description: 'Caminho do arquivo .iss ou pasta contendo arquivos .iss. Se omitido, busca na pasta atual'
     required: false
     default: '.'
@@ -19,7 +19,7 @@ runs:
   - name: Gerar instalador da aplicação
     shell: pwsh
     run: |
-      $arquivoIss = "${{ inputs.arquivo-iss }}"
+      $arquivoIss = "${{ inputs.iss-file }}"
       
       # Se o arquivoIss é * então busca todos os arquivos .iss na pasta atual
       if ($arquivoIss -eq '*') { 
@@ -27,12 +27,12 @@ runs:
         $arquivoIss = Get-Location 
       }
 
-      $pastaSaida = "${{ inputs.pasta-saida }}"
-      $versao = "${{ inputs.versao }}"
+      $pastaSaida = "${{ inputs.output-folder }}"
+      $version = "${{ inputs.version }}"
       
       Write-Host ">> Processando arquivo/pasta: $arquivoIss"
       Write-Host ">> Pasta de saída: $pastaSaida"
-      Write-Host ">> Versão: $versao"
+      Write-Host ">> Versão: $version"
       
       $arquivosIss = @()
       
@@ -76,8 +76,8 @@ runs:
               & ISCC.exe `
                   "$arquivo" `
                   /O$pastaSaida `
-                  /dAppVersion=$versao `
-                  /dFileVersion=$versao
+                  /dAppVersion=$version `
+                  /dFileVersion=$version
               
               if ($LASTEXITCODE -eq 0) {
                   Write-Host ">> Instalador gerado com sucesso para: $arquivo"

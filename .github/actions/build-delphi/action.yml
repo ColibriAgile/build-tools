@@ -2,13 +2,13 @@ name: Build Delphi XE2
 description: Executa o build de um projeto delphi
 
 inputs:
-  arquivo-dpr:
+  dpr-file:
     description: Caminho completo para o arquivo .dpr do projeto
     required: true
-  pasta-base:
+  base-folder:
     description: Pasta raiz do repositório
     required: true
-  pasta-exe:
+  exe-folder:
     description: Pasta onde o executável será gerado
     required: true
 
@@ -23,9 +23,9 @@ runs:
   - name: Compilar projeto
     shell: pwsh
     run: |
-      $arquivoDprRelativo = "${{ inputs.arquivo-dpr }}"
-      $pastaExeRelativa = "${{ inputs.pasta-exe }}"
-      $pastaBaseRelativa = "${{ inputs.pasta-base }}"
+      $arquivoDprRelativo = "${{ inputs.dpr-file }}"
+      $pastaExeRelativa = "${{ inputs.exe-folder }}"
+      $pastaBaseRelativa = "${{ inputs.base-folder }}"
 
       # Converter caminhos relativos para absolutos
       $arquivoDpr = [System.IO.Path]::GetFullPath($arquivoDprRelativo)

@@ -2,19 +2,19 @@ name: Build .NET Simples
 description: 'Build simplificado para projetos .NET com apenas 1 arquivo .csproj'
 
 inputs:
-  pasta-base:
+  base-folder:
     description: 'Pasta base onde o respositório principal será clonado.'
     default: ''
     required: false
-  pasta-build:
+  build-folder:
     description: 'Pasta onde os arquivos .iss e versao.ini estão localizados.'
     default: 'repo/_build'
     required: false
-  nome-pasta-temp:
+  temp-folder-name:
     description: 'Nome da pasta a ser criada dentro da pasta temp. Deixe vazio para usar temp.'
     default: ''
     required: false
-  arquivo-csproj:
+  csproj-file:
     description: 'Caminho do arquivo .csproj a ser construído.'
     required: true
   additional-publish-args:
@@ -33,15 +33,15 @@ inputs:
     required: true
 
 outputs:
-  versao:
+  version:
     description: 'Versão do projeto obtida do arquivo versao.ini'
-    value: ${{ steps.obter-versao.outputs.versao }}
-  caminho-cmpkg:
+    value: ${{ steps.obter-versao.outputs.version }}
+  cmpkg-path:
     description: 'Caminho completo do arquivo .cmpkg gerado'
-    value: ${{ steps.release.outputs.caminho-cmpkg }}
-  nome-cmpkg:
+    value: ${{ steps.release.outputs.cmpkg-path }}
+  cmpkg-name:
     description: 'Nome do arquivo .cmpkg gerado'
-    value: ${{ steps.release.outputs.nome-cmpkg }}
+    value: ${{ steps.release.outputs.cmpkg-name }}
 
 runs:
   using: 'composite'
@@ -50,7 +50,7 @@ runs:
   - name: Fazer checkout dos repositórios
     uses: ColibriAgile/build-tools/.github/actions/checkout@master
     with:   
-      pasta-base: ${{ inputs.pasta-base }}   
+      base-folder: ${{ inputs.base-folder }}   
       ssh-private-key: ${{ inputs.ssh-private-key }}
       repo-key: ${{ inputs.repo-key }}
 
@@ -59,17 +59,17 @@ runs:
     run: |
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
-      Write-Output "ARQUIVO_VERSAO_INI=${{ inputs.pasta-build }}/versao.ini" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      Write-Output "PASTA_ORIGEM=${{ inputs.pasta-build }}/pacote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      Write-Output "PASTA_DESTINO=${{ inputs.pasta-build }}/saida" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      Write-Output "PASTA_TEMP=${{ inputs.pasta-build }}/temp/${{ inputs.nome-pasta-temp }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "ARQUIVO_VERSAO_INI=${{ inputs.build-folder }}/versao.ini" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_ORIGEM=${{ inputs.build-folder }}/pacote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_DESTINO=${{ inputs.build-folder }}/saida" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      Write-Output "PASTA_TEMP=${{ inputs.build-folder }}/temp/${{ inputs.temp-folder-name }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
   # Obtém a versão do build a partir do arquivo versao.ini
   - name: Obter versão
     id: obter-versao    
     uses: ColibriAgile/build-tools/.github/actions/versao-ini@production
     with:          
-      caminho-versao-ini: ${{ env.ARQUIVO_VERSAO_INI }}
+      ini-version-path: ${{ env.ARQUIVO_VERSAO_INI }}
 
   - name: Criar diretórios auxiliares
     shell: pwsh
@@ -84,9 +84,9 @@ runs:
   - name: Publicar aplicação .NET
     uses: ColibriAgile/build-tools/.github/actions/publish-dotnet@master
     with:
-      arquivo-csproj: ${{ inputs.arquivo-csproj }}
-      pasta-destino: ${{ env.PASTA_TEMP }}
-      versao: ${{ steps.obter-versao.outputs.versao }}
+      csproj-file: ${{ inputs.csproj-file }}
+      target-folder: ${{ env.PASTA_TEMP }}
+      version: ${{ steps.obter-versao.outputs.version }}
       additional-publish-args: ${{ inputs.additional-publish-args }}
 
   # Empacota artefatos, publica release no GitHub e apaga releases antigos
@@ -94,10 +94,10 @@ runs:
     id: release
     uses: ColibriAgile/build-tools/.github/actions/release-github@master
     with:
-      versao: ${{ steps.obter-versao.outputs.versao }}
-      arquivo-iss: ${{ inputs.pasta-build }}
+      version: ${{ steps.obter-versao.outputs.version }}
+      iss-file: ${{ inputs.build-folder }}
       tag-prefix: ${{ inputs.tag-prefix }}
-      pasta-origem: ${{ env.PASTA_ORIGEM }}
-      pasta-destino: ${{ env.PASTA_DESTINO }}
+      source-folder: ${{ env.PASTA_ORIGEM }}
+      target-folder: ${{ env.PASTA_DESTINO }}
       repo-key: ${{ inputs.repo-key }}
       develop: ${{ github.ref == 'refs/heads/master' }}

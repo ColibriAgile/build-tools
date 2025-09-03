@@ -2,14 +2,14 @@ name: Release GitHub
 description: 'Empacota artefatos, publica release no GitHub e apaga releases antigos'
 
 inputs:
-  versao:
+  version:
     description: 'Versão do projeto para o release'
     required: true
-  arquivo-iss:
+  iss-file:
     description: 'Caminho do arquivo .iss a ser usado na geração do instalador'
     required: false
     default: ''
-  pasta-scripts:
+  scripts-folder:
     description: 'Pasta opcional de scripts sql para serem empacotados'
     required: false
     default: ''
@@ -17,10 +17,10 @@ inputs:
     description: 'Prefixo da tag a ser usada no release'
     required: false
     default: ''
-  pasta-origem:
+  source-folder:
     description: 'Pasta onde estão os arquivos a serem empacotados'
     required: true
-  pasta-destino:
+  target-folder:
     description: 'Pasta onde serão gerados os artefatos empacotados'
     required: true
   repo-key:
@@ -36,40 +36,40 @@ inputs:
     default: 'false'
 
 outputs:
-  caminho-cmpkg:
+  cmpkg-path:
     description: 'Caminho completo do arquivo .cmpkg gerado'
-    value: ${{ steps.empacotar.outputs.caminho-cmpkg }}
-  nome-cmpkg:
+    value: ${{ steps.empacotar.outputs.cmpkg-path }}
+  cmpkg-name:
     description: 'Nome do arquivo .cmpkg gerado'
-    value: ${{ steps.empacotar.outputs.nome-cmpkg }}
+    value: ${{ steps.empacotar.outputs.cmpkg-name }}
 
 runs:
   using: 'composite'
   steps:
   # Gera o instalador da aplicação usando o script do Inno Setup
   - name: Gerar instalador da aplicação
-    if: ${{ inputs.arquivo-iss != '' }}
+    if: ${{ inputs.iss-file != '' }}
     uses: ColibriAgile/build-tools/.github/actions/gerar-instalador@master
     with:
-      pasta-saida: ${{ inputs.pasta-origem }}
-      versao: ${{ inputs.versao }}
-      arquivo-iss: ${{ inputs.arquivo-iss }}
+      output-folder: ${{ inputs.source-folder }}
+      version: ${{ inputs.version }}
+      iss-file: ${{ inputs.iss-file }}
 
   - name: Listar conteúdo da pasta origem
-    if: ${{ inputs.arquivo-iss != '' }}
+    if: ${{ inputs.iss-file != '' }}
     shell: pwsh
     run: |
-      Get-ChildItem -Path "${{ inputs.pasta-origem }}" -Recurse
+      Get-ChildItem -Path "${{ inputs.source-folder }}" -Recurse
 
   # Empacota os artefatos
   - name: Empacotar artefatos
     id: empacotar
     uses: ColibriAgile/build-tools/.github/actions/empacotar@production
     with:
-      pasta-origem: ${{ inputs.pasta-origem }}
-      pasta-destino: ${{ inputs.pasta-destino }}
-      pasta-scripts: ${{ inputs.pasta-scripts }}
-      versao: ${{ inputs.versao }}
+      source-folder: ${{ inputs.source-folder }}
+      target-folder: ${{ inputs.target-folder }}
+      scripts-folder: ${{ inputs.scripts-folder }}
+      version: ${{ inputs.version }}
       develop: ${{ inputs.develop }}
       token: ${{ inputs.repo-key }}
 
@@ -78,22 +78,23 @@ runs:
     if: github.ref == 'refs/heads/master' && success()
     uses: actions/upload-artifact@v4
     with:
-      path: ${{ steps.empacotar.outputs.caminho-cmpkg }}
-      name: ${{ steps.empacotar.outputs.nome-cmpkg }}
+      path: ${{ steps.empacotar.outputs.cmpkg-path }}
+      name: ${{ steps.empacotar.outputs.cmpkg-name }}
       if-no-files-found: error
       retention-days: 2
+      
   # Cria uma release no GitHub e anexa os artefatos (apenas branch production)
   - name: Criar release no GitHub (somente branch production)
     if: github.ref == 'refs/heads/production' && success()
     uses: softprops/action-gh-release@v2
     with:
-      name: ${{ github.event.repository.name }} v${{ inputs.versao }}
-      tag_name: ${{ inputs.tag-prefix }}${{ inputs.versao }}
+      name: ${{ github.event.repository.name }} v${{ inputs.version }}
+      tag_name: ${{ inputs.tag-prefix }}${{ inputs.version }}
       target_commitish: production
       generate_release_notes: true
       files: |
-        ${{ inputs.pasta-destino }}/${{ steps.empacotar.outputs.nome-cmpkg }}
-        ${{ inputs.pasta-destino }}/manifesto.dat
+        ${{ inputs.target-folder }}/${{ steps.empacotar.outputs.cmpkg-name }}
+        ${{ inputs.target-folder }}/manifesto.dat
 
   # Apaga releases antigos, mantendo apenas os mais recentes
   - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
@@ -110,4 +111,4 @@ runs:
     shell: pwsh
     run: |
       Write-Host ">> Conteúdo da pasta destino (.cmpkg):"
-      Get-ChildItem -Path "${{ inputs.pasta-destino }}" -Recurse
+      Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse
