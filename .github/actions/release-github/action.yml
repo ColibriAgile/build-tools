@@ -1,5 +1,5 @@
 name: Release GitHub
-description: 'Empacota artefatos, publica release no GitHub e apaga releases antigos'
+description: 'Gera instalador, empacota artefatos e publica release usando publicar-artefatos'
 
 inputs:
   version:
@@ -73,43 +73,12 @@ runs:
       develop: ${{ inputs.develop }}
       token: ${{ inputs.repo-key }}
 
-  # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch master)
-  - name: Upload do CMPKG como artefato (somente branch master)
-    if: github.ref == 'refs/heads/master' && success()
-    uses: actions/upload-artifact@v4
+  # Publica artefatos usando a action dedicada
+  - name: Publicar artefatos no GitHub
+    uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
     with:
-      path: ${{ steps.empacotar.outputs.cmpkg-path }}
-      name: ${{ steps.empacotar.outputs.cmpkg-name }}
-      if-no-files-found: error
-      retention-days: 2
-      
-  # Cria uma release no GitHub e anexa os artefatos (apenas branch production)
-  - name: Criar release no GitHub (somente branch production)
-    if: github.ref == 'refs/heads/production' && success()
-    uses: softprops/action-gh-release@v2
-    with:
-      name: ${{ github.event.repository.name }} v${{ inputs.version }}
-      tag_name: ${{ inputs.tag-prefix }}${{ inputs.version }}
-      target_commitish: production
-      generate_release_notes: true
-      files: |
-        ${{ inputs.target-folder }}/${{ steps.empacotar.outputs.cmpkg-name }}
-        ${{ inputs.target-folder }}/manifesto.dat
-
-  # Apaga releases antigos, mantendo apenas os mais recentes
-  - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
-    if: github.ref == 'refs/heads/production' && success()
-    uses: dev-drprasad/delete-older-releases@v0.3.4
-    with:
-      repo: ${{ github.repository }}
-      keep_latest: ${{ inputs.keep-latest }}
-      delete_tags: false
-      delete_tag_pattern: ${{ inputs.tag-prefix != '' && format('{0}*', inputs.tag-prefix) || '' }}
-    env:
-      GITHUB_TOKEN: ${{ inputs.repo-key }}
-      
-  - name: Listar conteúdo da pasta destino
-    shell: pwsh
-    run: |
-      Write-Host ">> Conteúdo da pasta destino (.cmpkg):"
-      Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse
+      cmpkg-path: ${{ steps.empacotar.outputs.cmpkg-path }}
+      version: ${{ inputs.version }}
+      tag-prefix: ${{ inputs.tag-prefix }}
+      repo-key: ${{ inputs.repo-key }}
+      keep-latest: ${{ inputs.keep-latest }}

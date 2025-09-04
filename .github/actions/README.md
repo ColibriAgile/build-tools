@@ -38,6 +38,7 @@ graph TD
     %% Sub-steps do release-github
     Step4a(4a️⃣ gerar-instalador<br/>📦 Criar instalador)
     Step4b(4b️⃣ empacotar<br/>📦 Gerar .cmpkg)
+    Step4c(4c️⃣ publicar-artefatos<br/>🚀 Publicar no GitHub)
     
     %% Actions independentes
     test-workflow([🧪 test-dotnet])
@@ -46,6 +47,7 @@ graph TD
     %% Actions utilitários independentes
     deploy-workflow([🚀 deploy-s3])
     download-workflow([📥 download-release])
+    publicar-artefatos-workflow([📦 publicar-artefatos])
     notification([📢 notificar-slack])
     cleanup([🧹 limpar-ambiente])
     ssh-config([🔐 ssh])
@@ -65,6 +67,7 @@ graph TD
     Step3 --> Step4
     Step4 --> Step4a
     Step4a --> Step4b
+    Step4b --> Step4c
     
     %% Fluxo test-dotnet
     test-workflow --> test-step1
@@ -87,8 +90,8 @@ graph TD
     %% Aplicar estilos
     class Start mainWorkflow
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
-    class Step4a,Step4b subStep
-    class test-workflow,deploy-workflow,download-workflow,notification,cleanup,ssh-config independent
+    class Step4a,Step4b,Step4c subStep
+    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,ssh-config independent
     class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
@@ -104,6 +107,7 @@ graph TD
 5. **4️⃣ release-github** - Processo completo de release que inclui:
    - **4a️⃣ gerar-instalador** - Criação do instalador (se configurado)
    - **4b️⃣ empacotar** - Geração do arquivo `.cmpkg`
+   - **4c️⃣ publicar-artefatos** - Publicação no GitHub com comportamento por branch
 
 #### Workflow de Testes: `test-dotnet`
 
@@ -115,6 +119,7 @@ graph TD
 - **🔧 build-delphi** - Compilação Delphi (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
 - **� assinar** - Assinatura de arquivos .exe (standalone)
+- **📦 publicar-artefatos** - Publicação de artefatos .cmpkg (standalone)
 - **�🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
 - **📥 download-release** - Download de artefatos (standalone)
 - **📦 invoke** - Empacotamento com Invoke+cxFreeze (standalone)
@@ -199,13 +204,20 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 ### 🚀 Deploy e Release
 
+#### publicar-artefatos
+
+- **Função**: Publica artefatos (.cmpkg) no GitHub com comportamento por branch
+- **Inputs**: `cmpkg-path`, `version`, `tag-prefix`, `repo-key`, `keep-latest`
+- **Outputs**: `cmpkg-name`, `cmpkg-dir`
+- **Características**: Upload artefatos (master), releases (production), limpeza automática
+
 #### release-github
 
-- **Função**: Workflow completo de release no GitHub
-- **Inputs**: `versao`, `pasta-origem`, `pasta-destino`, `repo-key`
-- **Outputs**: `caminho-cmpkg`, `nome-cmpkg`
-- **Dependências**: gerar-instalador → empacotar
-- **Características**: Upload de artefatos (master), releases (production), limpeza automática
+- **Função**: Workflow completo de release no GitHub usando publicar-artefatos
+- **Inputs**: `version`, `iss-file`, `scripts-folder`, `tag-prefix`, `source-folder`, `target-folder`, `repo-key`, `keep-latest`, `develop`
+- **Outputs**: `cmpkg-path`, `cmpkg-name`
+- **Dependências**: gerar-instalador → empacotar → publicar-artefatos
+- **Características**: Geração de instalador opcional, empacotamento e publicação automatizada
 
 #### release-dir
 
@@ -332,7 +344,28 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-### 5. Testes com Cobertura
+### 5. Publicação de Artefatos
+
+```yaml
+- name: Empacotar
+  id: empacotar
+  uses: ColibriAgile/build-tools/.github/actions/empacotar@master
+  with:
+    pasta-origem: ./build
+    pasta-destino: ./dist
+    versao: ${{ steps.version.outputs.versao }}
+
+- name: Publicar Artefatos
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ${{ steps.empacotar.outputs.caminho-cmpkg }}
+    version: ${{ steps.version.outputs.versao }}
+    tag-prefix: "app-"
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+    keep-latest: 10
+```
+
+### 6. Testes com Cobertura
 
 ```yaml
 - name: Executar Testes

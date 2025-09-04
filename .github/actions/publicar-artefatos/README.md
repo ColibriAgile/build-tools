@@ -1,0 +1,160 @@
+# Publicar Artefatos ou release
+
+Action para publicar artefatos empacotados (.cmpkg) no GitHub, criando releases e fazendo upload de artefatos conforme a branch.
+
+## 📋 Descrição
+
+Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza de releases antigos. Tem comportamentos diferentes dependendo da branch:
+
+- **Branch `master`**: Faz upload dos arquivos .cmpkg como artefatos do GitHub Actions
+- **Branch `production`**: Cria releases no GitHub com os arquivos anexados e remove releases antigos
+
+## 📥 Inputs
+
+| Input | Descrição | Obrigatório | Padrão |
+|-------|-----------|-------------|---------|
+| `cmpkg-path` | Caminho completo do arquivo .cmpkg gerado | ✅ | - |
+| `version` | Versão do projeto para o release | ✅ | - |
+| `tag-prefix` | Prefixo da tag a ser usada no release | ❌ | `''` |
+| `repo-key` | Token para operações no repositório | ✅ | - |
+| `keep-latest` | Número de releases a manter (releases mais antigas serão removidas) | ❌ | `5` |
+
+## 📤 Outputs
+
+| Output | Descrição |
+|--------|-----------|
+| `cmpkg-name` | Nome do arquivo .cmpkg |
+| `cmpkg-dir` | Diretório do arquivo .cmpkg |
+
+## 🔧 Funcionalidades
+
+### 1. Extração de Informações
+
+- Extrai o nome e diretório do arquivo .cmpkg fornecido
+- Disponibiliza essas informações como outputs
+
+### 2. Upload de Artefatos (Branch Master)
+
+- **Condição**: `github.ref == 'refs/heads/master'`
+- Faz upload do arquivo .cmpkg como artefato do GitHub Actions
+- Retenção de 2 dias
+- Falha se o arquivo não for encontrado
+
+### 3. Criação de Release (Branch Production)
+
+- **Condição**: `github.ref == 'refs/heads/production'`
+- Cria uma release no GitHub com nome formatado
+- Anexa o arquivo .cmpkg e manifesto.dat
+- Gera notas de release automaticamente
+- Aponta para o commit da branch production
+
+### 4. Limpeza de Releases Antigos
+
+- **Condição**: `github.ref == 'refs/heads/production'`
+- Remove releases antigos mantendo apenas os mais recentes
+- Respeita o prefixo de tag se fornecido
+- Não remove as tags Git
+
+### 5. Listagem de Conteúdo
+
+- Lista recursivamente o conteúdo da pasta do .cmpkg
+- Útil para debug e verificação
+
+## 🚀 Exemplo de Uso
+
+### Uso Básico
+
+```yaml
+- name: Publicar Artefatos
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ./dist/MeuApp-v1.0.0.cmpkg
+    version: 1.0.0
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+```
+
+### Uso Avançado com Prefixo
+
+```yaml
+- name: Publicar Artefatos com Prefixo
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ./dist/MeuApp-v1.0.0.cmpkg
+    version: 1.0.0
+    tag-prefix: "app-"
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+    keep-latest: 10
+```
+
+### Integração com Outros Actions
+
+```yaml
+- name: Empacotar
+  id: empacotar
+  uses: ColibriAgile/build-tools/.github/actions/empacotar@master
+  with:
+    pasta-origem: ./build
+    pasta-destino: ./dist
+    versao: ${{ steps.version.outputs.versao }}
+
+- name: Publicar Artefatos
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ${{ steps.empacotar.outputs.caminho-cmpkg }}
+    version: ${{ steps.version.outputs.versao }}
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+```
+
+## 📋 Arquivos Incluídos no Release
+
+O action anexa automaticamente ao release:
+
+1. **Arquivo .cmpkg**: O pacote principal gerado
+2. **manifesto.dat**: Arquivo de manifesto (se existir na pasta do .cmpkg)
+
+## ⚙️ Comportamento por Branch
+
+| Branch | Comportamento |
+|--------|---------------|
+| `master` | Upload como artefato do GitHub Actions (retenção: 2 dias) |
+| `production` | Criação de release + anexo de arquivos + limpeza de releases antigos |
+| Outras | Apenas listagem de conteúdo (para debug) |
+
+## 🔍 Dependências
+
+### GitHub Actions Utilizados
+
+- `actions/upload-artifact@v4` - Upload de artefatos
+- `softprops/action-gh-release@v2` - Criação de releases
+- `dev-drprasad/delete-older-releases@v0.3.4` - Limpeza de releases
+
+### Pré-requisitos
+
+- Arquivo .cmpkg já gerado
+- Token GitHub com permissões adequadas
+- Estrutura de branches master/production (opcional)
+
+## 📝 Notas
+
+1. **Retenção de Artefatos**: Os artefatos no branch master são mantidos por apenas 2 dias para economia de espaço
+2. **Tags**: O action não remove as tags Git, apenas os releases
+3. **Manifesto**: O arquivo `manifesto.dat` é incluído automaticamente se existir
+4. **Filtros de Tag**: Se usar `tag-prefix`, apenas releases com esse prefixo serão considerados para limpeza
+5. **Falhas**: O action falha se o arquivo .cmpkg não for encontrado
+
+## 🔧 Troubleshooting
+
+### Problema: Arquivo .cmpkg não encontrado
+
+- Verifique se o caminho está correto
+- Certifique-se que o step anterior gerou o arquivo com sucesso
+
+### Problema: Release não criado
+
+- Verifique se está na branch `production`
+- Confirme que o token tem permissões de escrita
+
+### Problema: Muitos releases antigos
+
+- Ajuste o valor de `keep-latest` conforme necessário
+- Verifique se o `tag-prefix` está correto
