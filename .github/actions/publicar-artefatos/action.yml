@@ -46,9 +46,9 @@ runs:
       Write-Host "📁 Diretório do arquivo CMPKG: $cmpkgDir"
       echo "cmpkg-dir=$cmpkgDir" >> $GITHUB_OUTPUT
 
-  # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch master)
-  - name: Upload do CMPKG como artefato (somente branch master)
-    if: github.ref == 'refs/heads/master' && success()
+  # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch != production)
+  - name: Upload do CMPKG como artefato (somente branch != production)
+    if: github.ref != 'refs/heads/production' && success()
     uses: actions/upload-artifact@v4
     with:
       path: ${{ inputs.cmpkg-path }}
