@@ -38,13 +38,31 @@ runs:
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       $cmpkgPath = "${{ inputs.cmpkg-path }}"
+      Write-Host "📎 Caminho completo recebido: $cmpkgPath"
       $cmpkgName = [System.IO.Path]::GetFileName($cmpkgPath)
       Write-Host "📦 Nome do arquivo CMPKG extraído: $cmpkgName"
-      echo "cmpkg-name=$cmpkgName" >> $GITHUB_OUTPUT
+      "cmpkg-name=$cmpkgName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       # Extrai o caminho sem o nome do arquivo
       $cmpkgDir = [System.IO.Path]::GetDirectoryName($cmpkgPath)
       Write-Host "📁 Diretório do arquivo CMPKG: $cmpkgDir"
-      echo "cmpkg-dir=$cmpkgDir" >> $GITHUB_OUTPUT
+      "cmpkg-dir=$cmpkgDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      
+      # Debug: Verificar se os valores foram definidos
+      Write-Host "🔍 Verificando outputs definidos:"
+      Write-Host "   cmpkg-name: $cmpkgName"
+      Write-Host "   cmpkg-dir: $cmpkgDir"
+
+  # Debug: Verificar outputs antes do upload
+  - name: Debug - Verificar outputs do step anterior
+    if: github.ref != 'refs/heads/production' && success()
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      Write-Host "🔍 Outputs disponíveis:"
+      Write-Host "   cmpkg-name: ${{ steps.extrair-nome.outputs.cmpkg-name }}"
+      Write-Host "   cmpkg-dir: ${{ steps.extrair-nome.outputs.cmpkg-dir }}"
+      Write-Host "📎 Input cmpkg-path: ${{ inputs.cmpkg-path }}"
 
   # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch != production)
   - name: Upload do CMPKG como artefato (somente branch != production)
