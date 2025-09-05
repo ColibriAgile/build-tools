@@ -12,7 +12,7 @@ Esta action extrai informações de versão de um arquivo `.ini` e gera uma stri
 
 ## Inputs
 
-### `caminho-versao-ini`
+### `ini-version-path`
 
 **Obrigatório** Caminho para o arquivo `versao.ini` que contém as informações de versão.
 
@@ -58,11 +58,11 @@ jobs:
       id: versao
       uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
       with:
-        caminho-versao-ini: './versao.ini'
+        ini-version-path: './versao.ini'
     
     - name: Usar versão
       run: |
-        echo "Versão gerada: ${{ steps.versao.outputs.versao }}"
+        echo "Versão gerada: ${{ steps.versao.outputs.version }}"
 ```
 
 ## Exemplo de Arquivo versao.ini
@@ -81,7 +81,7 @@ Com o arquivo acima e `github.run_number = 42`, a versão gerada seria: `2.1.0.4
 
 ## Tratamento de Erros
 
-- A action falhará se o arquivo especificado em `caminho-versao-ini` não existir
+- A action falhará se o arquivo especificado em `ini-version-path` não existir
 - Valores ausentes ou vazios nas chaves são tratados como `0`
 - A action usa `Set-StrictMode -Version Latest` e `$ErrorActionPreference = "Stop"` para garantir falha rápida em caso de erro
 

@@ -92,11 +92,11 @@ public sealed class EmpacotadorServiceTestes
 
         resultado
             .ArquivosIncluidos
-            .ShouldContain("manifesto.dat");
+            .ShouldContain(static a => a.CaminhoRelativo == "manifesto.dat");
 
         resultado
             .ArquivosIncluidos
-            .ShouldContain("arquivo1.txt");
+            .ShouldContain(static a => a.CaminhoRelativo == "arquivo1.txt");
 
         _manifestoService
             .Received(1)
@@ -185,7 +185,7 @@ public sealed class EmpacotadorServiceTestes
 
         resultado2
             .ArquivosIncluidos
-            .ShouldContain("manifesto.dat");
+            .ShouldContain(static a => a.CaminhoRelativo == "manifesto.dat");
 
         manifestoOriginal
             .Versao
@@ -250,6 +250,7 @@ public sealed class EmpacotadorServiceTestes
         // Arrange
         // Cria arquivos na pasta de origem
         _fileSystem.AddFile(@"C:\origem\manifesto.server", new MockFileData("conteudo"));
+        _fileSystem.AddFile(@"C:\origem\manifesto.dat", new MockFileData("manifesto dados"));
         _fileSystem.AddFile(@"C:\origem\nao_incluido.txt", new MockFileData("extra"));
 
         var manifestoOriginal = new Manifesto
@@ -373,6 +374,7 @@ public sealed class EmpacotadorServiceTestes
         _fileSystem.AddFile(@"C:\scripts\script1_scripts.zip", new MockFileData("conteudo script 1"));
         _fileSystem.AddFile(@"C:\scripts\script2_scripts_v2.zip", new MockFileData("conteudo script 2"));
         _fileSystem.AddDirectory(PASTA_TESTE);
+        _fileSystem.AddFile($@"{PASTA_TESTE}\manifesto.dat", new MockFileData("manifesto dados"));
 
         var manifestoOriginal = new Manifesto
         {
@@ -475,6 +477,7 @@ public sealed class EmpacotadorServiceTestes
         _fileSystem.AddDirectory(PASTA_TESTE);
         _fileSystem.AddFile(@"C:\scripts\script_scripts.zip", new MockFileData("conteudo novo"));
         _fileSystem.AddFile(@"C:\teste\script_scripts.zip", new MockFileData("conteudo antigo"));
+        _fileSystem.AddFile($@"{PASTA_TESTE}\manifesto.dat", new MockFileData("manifesto dados"));
 
         var manifestoOriginal = new Manifesto
         {
@@ -518,6 +521,7 @@ public sealed class EmpacotadorServiceTestes
         _fileSystem.AddDirectory(PASTA_TESTE);
         _fileSystem.AddFile(@"C:\scripts\instalacao_scripts.zip", new MockFileData("script instalacao"));
         _fileSystem.AddFile(@"C:\scripts\backup_scripts_v1.zip", new MockFileData("script backup"));
+        _fileSystem.AddFile($@"{PASTA_TESTE}\manifesto.dat", new MockFileData("manifesto dados"));
 
         var manifestoOriginal = new Manifesto
         {
@@ -552,9 +556,9 @@ public sealed class EmpacotadorServiceTestes
 
         // Assert
         resultado.ShouldNotBeNull();
-        resultado.ArquivosIncluidos.ShouldContain("manifesto.dat");
-        resultado.ArquivosIncluidos.ShouldContain("instalacao_scripts.zip");
-        resultado.ArquivosIncluidos.ShouldContain("backup_scripts_v1.zip");
+        resultado.ArquivosIncluidos.ShouldContain(static a => a.CaminhoRelativo == "manifesto.dat");
+        resultado.ArquivosIncluidos.ShouldContain(static a => a.CaminhoRelativo == "instalacao_scripts.zip");
+        resultado.ArquivosIncluidos.ShouldContain(static a => a.CaminhoRelativo == "backup_scripts_v1.zip");
         resultado.ArquivosIncluidos.Count.ShouldBe(3); // Apenas manifesto.dat + 2 scripts
 
         // Verifica se os arquivos foram copiados para a pasta de teste
@@ -577,6 +581,7 @@ public sealed class EmpacotadorServiceTestes
         _fileSystem.AddDirectory(PASTA_MESMA);
         _fileSystem.AddFile(@"C:\mesma-pasta\script1_scripts.zip", new MockFileData("script 1"));
         _fileSystem.AddFile(@"C:\mesma-pasta\script2_scripts.zip", new MockFileData("script 2"));
+        _fileSystem.AddFile(@"C:\mesma-pasta\manifesto.dat", new MockFileData("manifesto dados"));
 
         var manifestoOriginal = new Manifesto
         {

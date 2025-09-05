@@ -1,0 +1,166 @@
+name: Build .NET Solution
+description: 'Constrói solução .NET (.sln) com configurações customizáveis para múltiplos projetos'
+
+inputs:
+  sln-file:
+    description: 'Caminho do arquivo .sln a ser construído.'
+    required: true
+  configuration:
+    description: 'Configuração de build (Debug, Release, etc.).'
+    required: false
+    default: 'Release'
+  version:
+    description: 'Versão a ser aplicada aos projetos durante o build.'
+    required: false
+    default: ''
+  target-framework:
+    description: 'Framework alvo específico para o build (opcional).'
+    required: false
+    default: ''
+  additional-build-args:
+    description: 'Argumentos adicionais para o comando de build (ex: --verbosity detailed, --no-restore).'
+    required: false
+    default: ''
+  restore-packages:
+    description: 'Executar restore de pacotes antes do build (true/false).'
+    required: false
+    default: 'true'
+  output-path:
+    description: 'Caminho de saída para os artefatos de build (opcional).'
+    required: false
+    default: ''
+
+outputs:
+  build-path:
+    description: 'Caminho onde os artefatos de build foram gerados'
+    value: ${{ steps.build-sln.outputs.build-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Restaurar pacotes NuGet
+      id: restore-packages
+      if: inputs.restore-packages == 'true'
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host ">> Restaurando pacotes para: ${{ inputs.sln-file }}"
+        
+        dotnet restore "${{ inputs.sln-file }}"
+        
+        if ($LASTEXITCODE -ne 0) {
+          Write-Output "::error:: ❌ Falha ao restaurar pacotes para: ${{ inputs.sln-file }}"
+          exit $LASTEXITCODE
+        }
+        
+        Write-Host ">> Restauração de pacotes concluída com sucesso!"
+
+    - name: Construir solução .NET
+      id: build-sln
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host ">> Construindo solução: ${{ inputs.sln-file }}"
+        
+        # Prepara argumentos base
+        $buildArgs = [System.Collections.Generic.List[string]]::new()
+
+        # Configuração
+        $buildArgs.Add("--configuration")
+        $buildArgs.Add("${{ inputs.configuration }}")
+
+        # Versão (se especificada)
+        $version = "${{ inputs.version }}"
+        if (-not [string]::IsNullOrWhiteSpace($version)) {
+          $buildArgs.Add("--property:Version=$version")
+          $buildArgs.Add("--property:FileVersion=$version")
+          $buildArgs.Add("--property:AssemblyVersion=$version")
+        }
+
+        # Framework alvo (se especificado)
+        $targetFramework = "${{ inputs.target-framework }}"
+        if (-not [string]::IsNullOrWhiteSpace($targetFramework)) {
+          $buildArgs.Add("--framework")
+          $buildArgs.Add("$targetFramework")
+        }
+
+        # Caminho de saída (se especificado)
+        $outputPath = "${{ inputs.output-path }}"
+        if (-not [string]::IsNullOrWhiteSpace($outputPath)) {
+          $buildArgs.Add("--output")
+          $buildArgs.Add("$outputPath")
+        }
+
+        # Não fazer restore se já foi feito no step anterior
+        if ("${{ inputs.restore-packages }}" -eq "true") {
+          $buildArgs.Add("--no-restore")
+        }
+
+        # Argumentos de build padrão para otimização
+        $buildArgs.Add("--property:DebugType=None")
+        $buildArgs.Add("--property:DebugSymbols=false")
+
+        # Argumentos adicionais personalizados
+        $extraArgs = "${{ inputs.additional-build-args }}"
+        if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
+          # Divide por espaço/quebra de linha e adiciona cada argumento
+          $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
+            $buildArgs.Add($_)
+          }
+        }
+
+        # Converte para array
+        $buildArgsArray = $buildArgs.ToArray()
+        
+        # Monta string final para log
+        $commandLine = "dotnet build ${{ inputs.sln-file }} " + ($buildArgsArray -join " ")
+        Write-Host ">> Comando: $commandLine"
+
+        dotnet build "${{ inputs.sln-file }}" @buildArgsArray
+        
+        if ($LASTEXITCODE -ne 0) {
+          Write-Output "::error:: ❌ Falha ao construir a solução: ${{ inputs.sln-file }}"
+          exit $LASTEXITCODE
+        }
+        
+        Write-Host ">> Build da solução concluído com sucesso!"
+
+        # Define o caminho de build para output
+        $slnDir = Split-Path -Parent "${{ inputs.sln-file }}"
+        $buildPath = if (-not [string]::IsNullOrWhiteSpace("${{ inputs.output-path }}")) {
+          "${{ inputs.output-path }}"
+        } else {
+          "$slnDir"
+        }
+        
+        Write-Output "build-path=$buildPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+    - name: Listar projetos construídos (apenas em debug)
+      shell: pwsh
+      run: |
+        if ($env:ACTIONS_STEP_DEBUG -eq "true") {
+          Write-Output "::group::🔍 Projetos construídos na solução"
+          
+          $slnContent = Get-Content "${{ inputs.sln-file }}" -Raw
+          $projectMatches = [regex]::Matches($slnContent, 'Project\("{[^}]+}"\) = "([^"]+)", "([^"]+)", "{[^}]+"')
+          
+          Write-Output "::debug::>> Projetos encontrados na solução:"
+          foreach ($match in $projectMatches) {
+            $projectName = $match.Groups[1].Value
+            $projectPath = $match.Groups[2].Value
+            Write-Output "::debug::  - $projectName ($projectPath)"
+          }
+          
+          # Lista artefatos de build se output-path foi especificado
+          $outputPath = "${{ inputs.output-path }}"
+          if (-not [string]::IsNullOrWhiteSpace($outputPath) -and (Test-Path $outputPath)) {
+            Write-Output "::debug::>> Artefatos gerados em: $outputPath"
+            Get-ChildItem -Path "$outputPath" -Recurse -File | ForEach-Object {
+              Write-Output "::debug::  - $($_.FullName)"
+            }
+          }
+          
+          Write-Output "::endgroup::"
+        }

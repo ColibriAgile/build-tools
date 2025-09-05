@@ -1,3 +1,4 @@
+using BuildTools.Extensions;
 using BuildTools.Models;
 using Spectre.Console;
 
@@ -21,10 +22,12 @@ public sealed class ResumoCmpkgMarkdown(IAnsiConsole console, EmpacotamentoResul
         console.WriteLine("## Resumo do empacotamento\n");
         console.WriteLine($"- Pacote gerado: `{resultado.CaminhoPacote}`");
         console.WriteLine($"- Manifesto.dat: `{resultado.CaminhoManifestoDat}`");
-        console.WriteLine("\n### Arquivos incluídos no pacote:");
+        console.WriteLine("\n### Arquivos incluídos no pacote:\n");
+        console.WriteLine("| Arquivo | Tamanho |");
+        console.WriteLine("|---------|---------|");
 
-        foreach (var arq in resultado.ArquivosIncluidos)
-            console.WriteLine($"- `{arq}`");
+        foreach (var arquivo in resultado.ArquivosIncluidos)
+            console.WriteLine($"| `{arquivo.CaminhoRelativo}` | {arquivo.TamanhoBytes.ParaTamanhoLegivel()} |");
 
         console.WriteLine("\n---");
     }

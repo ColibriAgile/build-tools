@@ -1,0 +1,175 @@
+name: Assinar arquivo
+description: >-
+  Assina ou valida assinatura de arquivos .exe utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa a assinatura ou validação do arquivo especificado. Ideal para automatizar a assinatura de arquivos executáveis em pipelines CI/CD.
+
+inputs:
+  file-path:
+    description: Caminho completo do arquivo .exe para assinar ou validar
+    required: true
+  validate:
+    description: Indica se deve validar a assinatura ao invés de assinar (true/false)
+    required: false
+    default: 'false'
+  force:
+    description: Força a re-assinatura mesmo se o arquivo já estiver assinado (true/false)
+    required: false
+    default: 'false'
+  extras:
+    description: Parâmetros extras para o BuildTools (opcional)
+    required: false
+  token:
+    description: PAT para acessar o repositório
+    required: true
+
+outputs:
+  success:
+    description: Indica se a operação foi executada com sucesso (true/false)
+    value: ${{ steps.assinatura-resultado.outputs.success }}
+  message:
+    description: Mensagem de resultado da operação
+    value: ${{ steps.assinatura-resultado.outputs.message }}
+  file-size:
+    description: Tamanho do arquivo em bytes
+    value: ${{ steps.assinatura-resultado.outputs.file-size }}
+  execution-time:
+    description: Tempo de execução da operação em milissegundos
+    value: ${{ steps.assinatura-resultado.outputs.execution-time }}
+
+runs:
+  using: composite
+  steps:
+    # Baixa o BuildTools.exe mais recente do repositório ColibriAgile/build-tools
+    - name: Baixar BuildTools.exe do GitHub Releases
+      uses: robinraju/release-downloader@v1
+      with:
+        repository: ColibriAgile/build-tools
+        latest: true
+        fileName: BuildTools.exe
+        token: ${{ inputs.token }}
+
+    # Verifica se o arquivo existe
+    - name: Verificar arquivo
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        
+        if (-not (Test-Path "${{ inputs.file-path }}")) {
+          Write-Output "::error:: ❌ Arquivo não encontrado: ${{ inputs.file-path }}"
+          exit 1
+        }
+        
+        $fileInfo = Get-Item "${{ inputs.file-path }}"
+        if ($fileInfo.Extension -ne ".exe") {
+          Write-Output "::error:: ❌ O arquivo deve ter extensão .exe. Arquivo: ${{ inputs.file-path }}"
+          exit 1
+        }
+        
+        Write-Host "✅ Arquivo válido encontrado: $($fileInfo.Name) ($($fileInfo.Length) bytes)"
+
+    # Executa o BuildTools.exe para assinar ou validar o arquivo
+    - name: Executar BuildTools.exe (assinar)
+      id: assinatura-resultado
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        
+        $operacao = if ("${{ inputs.validate }}" -eq "true") { "validação" } else { "assinatura" }
+        Write-Host "🔧 Iniciando $operacao do arquivo: ${{ inputs.file-path }}"
+        
+        try {
+          $args = @(
+            "assinar",
+            "${{ inputs.file-path }}",
+            "--resumo", "console"
+          )
+          
+          # Adiciona parâmetro --validar se especificado
+          if ("${{ inputs.validate }}" -eq "true") {
+            $args += "--validar"
+          }
+          
+          # Adiciona parâmetro --forcar se especificado
+          if ("${{ inputs.force }}" -eq "true") {
+            $args += "--forcar"
+          }
+          
+          # Adiciona parâmetros extras se fornecidos
+          if ("${{ inputs.extras }}" -ne "") {
+            $args += "${{ inputs.extras }}".Split(" ", [StringSplitOptions]::RemoveEmptyEntries)
+          }
+          
+          Write-Host "🚀 Executando: BuildTools.exe $($args -join ' ')"
+          
+          # Captura o início do tempo
+          $startTime = Get-Date
+          
+          # Executa o comando
+          $exitCode = 0
+          $output = ""
+          try {
+            $output = & .\BuildTools.exe @args 2>&1
+            $exitCode = $LASTEXITCODE
+          } catch {
+            $exitCode = 1
+            $output = $_.Exception.Message
+          }
+          
+          # Calcula o tempo de execução
+          $endTime = Get-Date
+          $executionTime = [math]::Round(($endTime - $startTime).TotalMilliseconds)
+          
+          Write-Host "📋 Saída do BuildTools:"
+          Write-Host $output
+          
+          # Obtém informações do arquivo
+          $fileInfo = Get-Item "${{ inputs.file-path }}"
+          $fileSize = $fileInfo.Length
+          
+          # Determina sucesso e mensagem baseado no código de saída
+          $success = $exitCode -eq 0
+          $message = ""
+          
+          if ($success) {
+            if ("${{ inputs.validate }}" -eq "true") {
+              $message = "Arquivo possui assinatura válida"
+            } else {
+              if ("${{ inputs.force }}" -eq "true") {
+                $message = "Arquivo re-assinado com sucesso"
+              } else {
+                $message = "Arquivo assinado com sucesso"
+              }
+            }
+            Write-Host "✅ Operação concluída com sucesso em $($executionTime)ms"
+          } else {
+            # Extrai mensagem de erro do output se possível
+            if ($output -match "Arquivo (.*?)$") {
+              $message = $matches[0]
+            } elseif ("${{ inputs.validate }}" -eq "true") {
+              $message = "Arquivo não possui assinatura válida ou está corrompido"
+            } else {
+              $message = "Falha ao assinar o arquivo"
+            }
+            Write-Output "::error:: ❌ Operação falhou em $($executionTime)ms: $message"
+          }
+          
+          # Define outputs
+          "success=$($success.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          "message=$message" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          "file-size=$fileSize" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          "execution-time=$executionTime" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          
+          # Retorna código de saída apropriado
+          if (-not $success) {
+            exit $exitCode
+          }
+          
+        } catch {
+          Write-Output "::error:: 💥 Erro ao executar BuildTools.exe: $($_.Exception.Message)"
+          "success=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          "message=Erro interno na execução do BuildTools" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          "file-size=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          "execution-time=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+          exit 1
+        }

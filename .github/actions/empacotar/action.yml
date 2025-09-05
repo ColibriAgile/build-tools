@@ -1,4 +1,4 @@
-name: Empacotar arquivos
+name: Empacotar arquivos e publicar artefato
 description: >-
   Empacota arquivos utilizando o BuildTools. Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e executa o empacotamento de arquivos, recebendo como parâmetros a pasta de origem, a pasta de destino, versão, develop, pasta de scripts e opções extras. Ideal para automatizar o empacotamento de arquivos em pipelines CI/CD.
 
@@ -74,7 +74,7 @@ runs:
           
           & .\BuildTools.exe @args
         } catch {
-          Write-Error "Erro ao executar BuildTools.exe: $($_.Exception.Message)"
+          Write-Output "::error:: Erro ao executar BuildTools.exe: $($_.Exception.Message)"
           exit 1
         }
 
@@ -87,7 +87,7 @@ runs:
         Write-Host "📁 Diretório atual: $currentDir"
         $arquivos = Get-ChildItem -Path "${{ inputs.target-folder }}" -Filter *.cmpkg | Sort-Object LastWriteTime -Descending
         if ($arquivos.Count -eq 0) {
-          Write-Error "Nenhum arquivo .cmpkg encontrado na pasta de destino."
+          Write-Output "::error:: Nenhum arquivo .cmpkg encontrado na pasta de destino."
           exit 1
         }
         $caminho = $arquivos[0].FullName

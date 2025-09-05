@@ -81,7 +81,7 @@ runs:
           Copy-Item $zipFullPath $workspaceZip -Force
           "workspace-zip=$workspaceZip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         } else {
-          Write-Error "❌ Erro ao criar o arquivo zip"
+          Write-Output "::error:: ❌ Erro ao criar o arquivo zip"
           exit 1
         }
 

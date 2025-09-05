@@ -1,3 +1,4 @@
+using BuildTools.Extensions;
 using BuildTools.Models;
 using Spectre.Console;
 
@@ -24,16 +25,19 @@ public sealed class ResumoCmpkgConsole(IAnsiConsole console, EmpacotamentoResult
         var table = new Table()
             .Border(TableBorder.Rounded)
             .AddColumn("Pacote Gerado")
-            .AddColumn("Arquivos Incluídos");
+            .AddColumn("Arquivos Incluídos")
+            .AddColumn("Tamanho");
 
         var nomePacote = Path.GetFileName(resultado.CaminhoPacote);
         var nomeManifestoDat = Path.GetFileName(resultado.CaminhoManifestoDat);
-        var arquivos = string.Join("\n", resultado.ArquivosIncluidos.Select(static a => $"[grey]{Path.GetFileName(a).EscapeMarkup()}[/]"));
+        var arquivos = string.Join("\n", resultado.ArquivosIncluidos.Select(static a => $"[grey]{Path.GetFileName(a.CaminhoRelativo).EscapeMarkup()}[/]"));
+        var tamanhos = string.Join("\n", resultado.ArquivosIncluidos.Select(static a => $"[cyan]{a.TamanhoBytes.ParaTamanhoLegivel()}[/]"));
 
         table.AddRow
         (
             $"[blue]{nomePacote.EscapeMarkup()}[/]\n[green]{nomeManifestoDat.EscapeMarkup()}[/]",
-            arquivos
+            arquivos,
+            tamanhos
         );
 
         console.Write(table);

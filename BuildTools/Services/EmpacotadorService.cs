@@ -89,7 +89,20 @@ public sealed class EmpacotadorService
         if (arquivosNaoIncluidos.Count > 0)
             console.MarkupLineInterpolated($"[yellow][[WARN]] Os seguintes arquivos não foram incluídos no pacote: {string.Join(", ", arquivosNaoIncluidos)}[/]");
 
-        return new EmpacotamentoResultado(caminhoSaida, Path.Combine(pastaSaida, "manifesto.dat"), arquivos);
+        // Coleta informações de tamanho dos arquivos incluídos
+        var arquivosComTamanho = arquivos
+            .Select(arquivo =>
+            {
+                var caminhoCompleto = Path.Combine(pasta, arquivo);
+                var tamanho = fileSystem.File.Exists(caminhoCompleto) 
+                    ? fileSystem.FileInfo.New(caminhoCompleto).Length 
+                    : 0L;
+                
+                return new ArquivoIncluido(arquivo, tamanho);
+            })
+            .ToList();
+
+        return new EmpacotamentoResultado(caminhoSaida, Path.Combine(pastaSaida, "manifesto.dat"), arquivosComTamanho);
     }
 
     /// <summary>

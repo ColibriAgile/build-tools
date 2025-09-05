@@ -24,7 +24,7 @@ runs:
         
         # Validar se a chave privada não está vazia
         if ([string]::IsNullOrWhiteSpace($privateKey)) {
-          Write-Error "Chave privada SSH não fornecida ou está vazia"
+          Write-Output "::error:: ❌ Chave privada SSH não fornecida ou está vazia"
           exit 1
         }
         
@@ -39,7 +39,7 @@ runs:
 
         # Verificar se a chave foi criada
         if (-not (Test-Path $keyPath)) {
-          Write-Error "Falha ao criar arquivo de chave SSH"
+          Write-Output "::error:: ❌ Falha ao criar arquivo de chave SSH"
           exit 1
         }
 
@@ -84,7 +84,7 @@ runs:
           }
         }
         catch {
-          Write-Host "Info: Falha ao adicionar GitHub ao known_hosts (não é crítico): $($_.Exception.Message)"
+          Write-Output ":warning:: ⚠️ Falha ao adicionar GitHub ao known_hosts (não é crítico): $($_.Exception.Message)"
         }
 
         # Configurar Git para usar SSH
@@ -93,7 +93,7 @@ runs:
           Write-Host "Git configurado para usar SSH"
         }
         catch {
-          Write-Host "Info: Falha ao configurar Git para SSH (não é crítico): $($_.Exception.Message)"
+          Write-Output ":warning:: ⚠️ Falha ao configurar Git para SSH (não é crítico): $($_.Exception.Message)"
         }
 
         # Testar conectividade SSH
@@ -116,7 +116,7 @@ runs:
             Write-Host "✅ SSH funcionando (com StrictHostKeyChecking=no)"
             exit 0
           } else {
-            Write-Error "❌ SSH configurado, mas teste de conectividade falhou: $testResult2"
+            Write-Output "::error:: ❌ SSH configurado, mas teste de conectividade falhou: $testResult2"
             exit 1
           }
         }

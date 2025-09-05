@@ -38,6 +38,7 @@ graph TD
     %% Sub-steps do release-github
     Step4a(4a️⃣ gerar-instalador<br/>📦 Criar instalador)
     Step4b(4b️⃣ empacotar<br/>📦 Gerar .cmpkg)
+    Step4c(4c️⃣ publicar-artefatos<br/>🚀 Publicar no GitHub)
     
     %% Actions independentes
     test-workflow([🧪 test-dotnet])
@@ -46,15 +47,20 @@ graph TD
     %% Actions utilitários independentes
     deploy-workflow([🚀 deploy-s3])
     download-workflow([📥 download-release])
+    publicar-artefatos-workflow([📦 publicar-artefatos])
     notification([📢 notificar-slack])
     cleanup([🧹 limpar-ambiente])
+    limpar-filtro([🧹 limpar-com-filtro])
     ssh-config([🔐 ssh])
+    validar-arquivos-workflow([✅ validar-arquivos])
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
+    build-sln-workflow([🔧 build-sln])
     build-python-workflow([🔧 build-python])
     invoke-workflow([📦 invoke])
     release-dir-workflow([🚀 release-dir])
+    assinar-workflow([🔐 assinar])
     empacotar-scripts-workflow([📦 empacotar-scripts])
     
     %% Fluxo principal build-dotnet-simples
@@ -64,6 +70,7 @@ graph TD
     Step3 --> Step4
     Step4 --> Step4a
     Step4a --> Step4b
+    Step4b --> Step4c
     
     %% Fluxo test-dotnet
     test-workflow --> test-step1
@@ -72,6 +79,7 @@ graph TD
     BuildTools{{BuildTools.exe<br/>Auto-download}}
     Step4b -.-> BuildTools
     deploy-workflow -.-> BuildTools
+    assinar-workflow -.-> BuildTools
     empacotar-scripts-workflow -.-> BuildTools
     
     %% Estilos por categoria
@@ -85,9 +93,9 @@ graph TD
     %% Aplicar estilos
     class Start mainWorkflow
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
-    class Step4a,Step4b subStep
-    class test-workflow,deploy-workflow,download-workflow,notification,cleanup,ssh-config independent
-    class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,empacotar-scripts-workflow buildTool
+    class Step4a,Step4b,Step4c subStep
+    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
+    class build-delphi-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
 
@@ -102,6 +110,7 @@ graph TD
 5. **4️⃣ release-github** - Processo completo de release que inclui:
    - **4a️⃣ gerar-instalador** - Criação do instalador (se configurado)
    - **4b️⃣ empacotar** - Geração do arquivo `.cmpkg`
+   - **4c️⃣ publicar-artefatos** - Publicação no GitHub com comportamento por branch
 
 #### Workflow de Testes: `test-dotnet`
 
@@ -111,20 +120,25 @@ graph TD
 #### Actions Independentes
 
 - **🔧 build-delphi** - Compilação Delphi (standalone)
+- **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
-- **🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
+- **� assinar** - Assinatura de arquivos .exe (standalone)
+- **📦 publicar-artefatos** - Publicação de artefatos .cmpkg (standalone)
+- **�🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
 - **📥 download-release** - Download de artefatos (standalone)
 - **📦 invoke** - Empacotamento com Invoke+cxFreeze (standalone)
 - **🚀 release-dir** - Release de diretório (standalone)
 - **📦 empacotar-scripts** - Empacotamento de scripts (standalone)
 - **📢 notificar-slack** - Notificações (standalone)
-- **🧹 limpar-ambiente** - Limpeza (standalone)
+- **🧹 limpar-ambiente** - Limpeza de pastas (standalone)
+- **🧹 limpar-com-filtro** - Limpeza com filtros de padrão (standalone)
 - **🔐 ssh** - Configuração SSH (standalone)
 
 ### 📦 Dependências Externas Automáticas
 
 Alguns actions fazem download automático do `BuildTools.exe`:
 
+- `assinar` (assinatura de arquivos .exe)
 - `empacotar` (usado por `release-github`)
 - `empacotar-scripts`
 - `deploy-s3`
@@ -138,6 +152,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Compila projetos Delphi XE2
 - **Inputs**: `arquivo-dpr`, `pasta-base`, `pasta-exe`
 - **Características**: Suporte a bibliotecas Agile e Colibri, compilação de recursos
+
+#### build-sln
+
+- **Função**: Constrói soluções .NET (.sln) com múltiplos projetos
+- **Inputs**: `sln-file`, `configuration`, `version`, `target-framework`, `additional-build-args`, `restore-packages`, `output-path`
+- **Outputs**: `build-path`
+- **Características**: Restore automático de pacotes, versioning consistente, suporte a frameworks específicos, otimizações para produção
 
 #### build-dotnet-simples
 
@@ -159,6 +180,14 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Características**: Configurações customizáveis, argumentos adicionais
 
 ### 📦 Empacotamento
+
+#### assinar
+
+- **Função**: Assina ou valida assinatura de arquivos .exe usando BuildTools
+- **Inputs**: `file-path`, `validate`, `force`, `extras`, `token`
+- **Outputs**: `success`, `message`, `file-size`, `execution-time`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+- **Características**: Suporte a validação, re-assinatura forçada, logging detalhado
 
 #### empacotar
 
@@ -187,13 +216,20 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 ### 🚀 Deploy e Release
 
+#### publicar-artefatos
+
+- **Função**: Publica artefatos (.cmpkg) no GitHub com comportamento por branch
+- **Inputs**: `cmpkg-path`, `version`, `tag-prefix`, `repo-key`, `keep-latest`
+- **Outputs**: `cmpkg-name`, `cmpkg-dir`
+- **Características**: Upload artefatos (master), releases (production), limpeza automática
+
 #### release-github
 
-- **Função**: Workflow completo de release no GitHub
-- **Inputs**: `versao`, `pasta-origem`, `pasta-destino`, `repo-key`
-- **Outputs**: `caminho-cmpkg`, `nome-cmpkg`
-- **Dependências**: gerar-instalador → empacotar
-- **Características**: Upload de artefatos (master), releases (production), limpeza automática
+- **Função**: Workflow completo de release no GitHub usando publicar-artefatos
+- **Inputs**: `version`, `iss-file`, `scripts-folder`, `tag-prefix`, `source-folder`, `target-folder`, `repo-key`, `keep-latest`, `develop`
+- **Outputs**: `cmpkg-path`, `cmpkg-name`
+- **Dependências**: gerar-instalador → empacotar → publicar-artefatos
+- **Características**: Geração de instalador opcional, empacotamento e publicação automatizada
 
 #### release-dir
 
@@ -256,6 +292,20 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inputs**: `pastas`, `continuar-erro`, `verbose`
 - **Características**: Múltiplas pastas, tolerância a erros
 
+#### limpar-com-filtro
+
+- **Função**: Remove arquivos recursivamente com base em padrões de filtro
+- **Inputs**: `patterns`, `base-path`, `continue-on-error`, `verbose`
+- **Outputs**: `files-removed`, `folders-removed`, `success`
+- **Características**: Suporte a wildcards (*, **), múltiplos padrões, limpeza de pastas vazias, logging detalhado
+
+#### validar-arquivos
+
+- **Função**: Valida a existência de uma lista de arquivos
+- **Inputs**: `files`, `abort-on-error`, `base-path`
+- **Outputs**: `all-files-exist`, `missing-files-count`, `existing-files-count`
+- **Características**: Suporte a múltiplos separadores, controle de erro, relatórios detalhados
+
 ## Workflows Típicos
 
 ### 1. Projeto .NET Simples
@@ -300,7 +350,48 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     tag-prefix: "app-"
 ```
 
-### 4. Testes com Cobertura
+### 4. Workflow com Assinatura de Arquivo
+
+```yaml
+- name: Build aplicação
+  run: dotnet publish -c Release -o ./dist
+
+- name: Assinar executável
+  uses: ColibriAgile/build-tools/.github/actions/assinar@master
+  with:
+    file-path: ./dist/MeuApp.exe
+    token: ${{ secrets.GITHUB_TOKEN }}
+
+- name: Validar assinatura
+  uses: ColibriAgile/build-tools/.github/actions/assinar@master
+  with:
+    file-path: ./dist/MeuApp.exe
+    validate: true
+    token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+### 5. Publicação de Artefatos
+
+```yaml
+- name: Empacotar
+  id: empacotar
+  uses: ColibriAgile/build-tools/.github/actions/empacotar@master
+  with:
+    pasta-origem: ./build
+    pasta-destino: ./dist
+    versao: ${{ steps.version.outputs.versao }}
+
+- name: Publicar Artefatos
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ${{ steps.empacotar.outputs.caminho-cmpkg }}
+    version: ${{ steps.version.outputs.versao }}
+    tag-prefix: "app-"
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+    keep-latest: 10
+```
+
+### 6. Testes com Cobertura
 
 ```yaml
 - name: Executar Testes
@@ -310,6 +401,64 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     codecov-token: ${{ secrets.CODECOV_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
+```
+
+### 7. Validação de Arquivos
+
+```yaml
+- name: Validar artefatos críticos
+  uses: ColibriAgile/build-tools/.github/actions/validar-arquivos@master
+  with:
+    files: |
+      build/MeuApp.exe
+      build/config.json
+      docs/README.md
+    abort-on-error: true
+    base-path: ./
+
+- name: Validar arquivos opcionais
+  id: validar-opcionais
+  uses: ColibriAgile/build-tools/.github/actions/validar-arquivos@master
+  with:
+    files: 'extras/manual.pdf;assets/logo.png'
+    abort-on-error: false
+
+- name: Relatório de validação
+  run: |
+    echo "Arquivos encontrados: ${{ steps.validar-opcionais.outputs.existing-files-count }}"
+    echo "Arquivos não encontrados: ${{ steps.validar-opcionais.outputs.missing-files-count }}"
+```
+
+### 8. Limpeza com Filtros
+
+```yaml
+- name: Limpar arquivos de build .NET
+  uses: ColibriAgile/build-tools/.github/actions/limpar-com-filtro@master
+  with:
+    patterns: |
+      **/bin/*.*
+      **/obj/*.*
+      **/*.pdb
+      **/*.xml
+    base-path: ./src
+
+- name: Limpeza completa de temporários
+  id: limpeza
+  uses: ColibriAgile/build-tools/.github/actions/limpar-com-filtro@master
+  with:
+    patterns: |
+      *.tmp
+      *.log
+      **/temp/**
+      **/cache/**
+    continue-on-error: true
+    verbose: true
+
+- name: Relatório de limpeza
+  run: |
+    echo "Arquivos removidos: ${{ steps.limpeza.outputs.files-removed }}"
+    echo "Pastas removidas: ${{ steps.limpeza.outputs.folders-removed }}"
+    echo "Sucesso: ${{ steps.limpeza.outputs.success }}"
 ```
 
 ## Dependências Externas

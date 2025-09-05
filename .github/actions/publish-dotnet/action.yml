@@ -64,14 +64,19 @@ runs:
         dotnet publish "${{ inputs.csproj-file }}" @publishArgsArray
         
         if ($LASTEXITCODE -ne 0) {
-          Write-Error "Falha ao publicar o projeto: ${{ inputs.csproj-file }}"
+          Write-Output "::error:: ❌ Falha ao publicar o projeto: ${{ inputs.csproj-file }}"
           exit $LASTEXITCODE
         }
         
         Write-Host ">> Publicação concluída com sucesso!"
 
-    - name: Listar conteúdo da pasta de publicação
+    - name: Listar conteúdo da pasta de publicação (apenas em debug)
       shell: pwsh
       run: |
-        Write-Host ">> Conteúdo da pasta de publicação:"
-        Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse
+        if ($env:ACTIONS_STEP_DEBUG -eq "true") {
+          Write-Output "::debug::>> Conteúdo da pasta de publicação:"
+          Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse | ForEach-Object {
+            Write-Output "::debug::$($_.FullName)"
+          }
+        }
+

@@ -1,27 +1,28 @@
 # Release GitHub Action
 
-Esta action é responsável por empacotar artefatos, publicar releases no GitHub e gerenciar releases antigos, mantendo apenas os mais recentes.
+Esta action é responsável por gerar instalador (opcional), empacotar artefatos e publicar usando a action `publicar-artefatos`, que gerencia uploads/releases conforme a branch.
 
 ## Funcionalidades
 
 - Gera instalador usando Inno Setup (opcional)
 - Empacota artefatos automaticamente usando a action `empacotar`
-- Faz upload do arquivo .cmpkg como artefato no GitHub (branch `master`)
-- Cria release no GitHub automaticamente quando executada na branch `production`
-- Anexa artefatos (.cmpkg e manifesto.dat) ao release
-- Gera release notes automaticamente
-- Remove releases antigos, mantendo apenas os mais recentes (configurável)
+- **Delega publicação para `publicar-artefatos`** que faz:
+  - Upload do arquivo .cmpkg como artefato no GitHub (branch `master`)
+  - Criação de release no GitHub automaticamente (branch `production`)
+  - Anexa artefatos (.cmpkg e manifesto.dat) ao release
+  - Gera release notes automaticamente
+  - Remove releases antigos, mantendo apenas os mais recentes
 
 ## Inputs
 
 | Input | Descrição | Obrigatório | Padrão |
 |-------|-----------|-------------|--------|
-| `versao` | Versão do projeto para o release | Sim | - |
-| `arquivo-iss` | Caminho do arquivo .iss a ser usado na geração do instalador | Não | `''` |
-| `pasta-scripts` | Caminho opcional da pasta contendo os scripts a serem empacotados. | Não | `''` |
+| `version` | Versão do projeto para o release | Sim | - |
+| `iss-file` | Caminho do arquivo .iss a ser usado na geração do instalador | Não | `''` |
+| `scripts-folder` | Pasta opcional de scripts SQL para serem empacotados | Não | `''` |
 | `tag-prefix` | Prefixo da tag a ser usada no release | Não | `''` |
-| `pasta-origem` | Pasta onde estão os arquivos a serem empacotados | Sim | - |
-| `pasta-destino` | Pasta onde serão gerados os artefatos empacotados | Sim | - |
+| `source-folder` | Pasta onde estão os arquivos a serem empacotados | Sim | - |
+| `target-folder` | Pasta onde serão gerados os artefatos empacotados | Sim | - |
 | `repo-key` | Token para operações no repositório | Sim | - |
 | `keep-latest` | Número de releases a manter (releases mais antigas serão removidas) | Não | `'5'` |
 | `develop` | Se está em modo desenvolvimento (branch master) | Não | `'false'` |
@@ -30,8 +31,8 @@ Esta action é responsável por empacotar artefatos, publicar releases no GitHub
 
 | Output | Descrição |
 |--------|-----------|
-| `caminho-cmpkg` | Caminho completo do arquivo .cmpkg gerado |
-| `nome-cmpkg` | Nome do arquivo .cmpkg gerado |
+| `cmpkg-path` | Caminho completo do arquivo .cmpkg gerado |
+| `cmpkg-name` | Nome do arquivo .cmpkg gerado |
 
 ## Exemplo de Uso
 
@@ -40,11 +41,12 @@ Esta action é responsável por empacotar artefatos, publicar releases no GitHub
   id: release
   uses: ColibriAgile/build-tools/.github/actions/release-github@master
   with:
-    versao: ${{ steps.obter-versao.outputs.versao }}
-    arquivo-iss: 'caminho/para/instalador.iss'  # opcional
+    version: ${{ steps.obter-versao.outputs.versao }}
+    iss-file: 'caminho/para/instalador.iss'  # opcional
+    scripts-folder: './database/scripts'     # opcional
     tag-prefix: 'v'
-    pasta-origem: ${{ env.PASTA_ORIGEM }}
-    pasta-destino: ${{ env.PASTA_DESTINO }}
+    source-folder: ${{ env.PASTA_ORIGEM }}
+    target-folder: ${{ env.PASTA_DESTINO }}
     repo-key: ${{ secrets.REPO_KEY }}
     keep-latest: '10'
     develop: ${{ github.ref == 'refs/heads/master' }}
@@ -52,52 +54,70 @@ Esta action é responsável por empacotar artefatos, publicar releases no GitHub
 # Usar os outputs se necessário
 - name: Exibir informações do pacote
   run: |
-    echo "CMPKG gerado: ${{ steps.release.outputs.nome-cmpkg }}"
-    echo "Caminho: ${{ steps.release.outputs.caminho-cmpkg }}"
+    echo "CMPKG gerado: ${{ steps.release.outputs.cmpkg-name }}"
+    echo "Caminho: ${{ steps.release.outputs.cmpkg-path }}"
 ```
 
 ## Comportamento
 
-### Condições de Execução
+### Fluxo de Execução
 
-A action executa diferentes steps baseado na branch:
+1. **Gerar Instalador** (opcional, se `iss-file` fornecido)
+   - Usa `gerar-instalador` para criar instalador com Inno Setup
+   
+2. **Empacotar Artefatos**
+   - Usa `empacotar` para gerar arquivo .cmpkg
+   - Inclui scripts SQL se `scripts-folder` fornecido
+   
+3. **Publicar Artefatos**
+   - Usa `publicar-artefatos` que se comporta conforme a branch:
+
+### Condições de Execução por Branch
 
 **Branch `master`:**
 
-- Gera instalador usando Inno Setup (se arquivo .iss fornecido)
-- Empacota os artefatos da pasta origem
-- Faz upload do arquivo .cmpkg como artefato
-- Artefato fica disponível por 2 dias
+- Gera instalador (se configurado)
+- Empacota os artefatos
+- **Upload como artefato** GitHub Actions (2 dias de retenção)
 
 **Branch `production`:**
 
-- Gera instalador usando Inno Setup (se arquivo .iss fornecido)
-- Empacota os artefatos da pasta origem
-- Cria release no GitHub
-- Remove releases antigos
+- Gera instalador (se configurado)  
+- Empacota os artefatos
+- **Cria release** no GitHub + remove releases antigos
 
 Todos os steps só executam se os anteriores foram bem-sucedidos (`success()`).
 
 ### Geração do Instalador (Opcional)
 
-Quando um arquivo `.iss` é fornecido no input `arquivo-iss`:
+Quando um arquivo `.iss` é fornecido no input `iss-file`:
 
-1. Executa o Inno Setup Compiler (ISCC.exe)
-2. Usa o arquivo .iss especificado como template
-3. Define a pasta de saída como `pasta-origem`
-4. Passa a versão como parâmetros `/dAppVersion` e `/dFileVersion`
-5. Lista o conteúdo da pasta origem após geração (para debug)
+1. Usa a action `gerar-instalador`
+2. Executa o Inno Setup Compiler (ISCC.exe)
+3. Usa o arquivo .iss especificado como template
+4. Define a pasta de saída como `source-folder`
+5. Passa a versão como parâmetros `/dAppVersion` e `/dFileVersion`
+6. Lista o conteúdo da pasta origem após geração (para debug)
 
 **Nota:** Esta funcionalidade requer que o Inno Setup esteja instalado no ambiente de execução.
 
 ### Empacotamento
 
-A action sempre executa o empacotamento primeiro:
+A action sempre executa o empacotamento:
 
-1. Usa a action `ColibriAgile/build-tools/.github/actions/empacotar@production`
-2. Empacota arquivos da `pasta-origem` para `pasta-destino`
-3. Gera arquivo .cmpkg e manifesto.dat
-4. Disponibiliza outputs com informações do pacote gerado
+1. Usa a action `empacotar`
+2. Empacota arquivos da `source-folder` para `target-folder`  
+3. Inclui scripts SQL se `scripts-folder` fornecido
+4. Gera arquivo .cmpkg e manifesto.dat
+5. Disponibiliza outputs com informações do pacote gerado
+
+### Publicação
+
+Após empacotamento, usa a action `publicar-artefatos`:
+
+1. Recebe o caminho do .cmpkg gerado
+2. Comportamento automático conforme a branch
+3. Gerencia upload/release e limpeza automática
 
 ### Upload de Artefato (Branch Master)
 
@@ -131,11 +151,18 @@ Após criar o release, a action:
 
 ## Dependências
 
-Esta action utiliza as seguintes actions externas:
+Esta action utiliza as seguintes actions internas:
 
-- `ColibriAgile/build-tools/.github/actions/empacotar@production` - Para empacotar artefatos
+- `ColibriAgile/build-tools/.github/actions/gerar-instalador@master` - Para gerar instalador (opcional)
+- `ColibriAgile/build-tools/.github/actions/empacotar@master` - Para empacotar artefatos
+- `ColibriAgile/build-tools/.github/actions/publicar-artefatos@master` - Para publicar conforme branch
+
+### Dependências Transitivas
+
+Através da action `publicar-artefatos`:
+
 - `actions/upload-artifact@v4` - Para upload de artefatos
-- `softprops/action-gh-release@v2` - Para criar releases
+- `softprops/action-gh-release@v2` - Para criar releases  
 - `dev-drprasad/delete-older-releases@v0.3.4` - Para remover releases antigos
 
 ## Pré-requisitos

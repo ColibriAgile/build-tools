@@ -6,6 +6,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 - ✅ Remove múltiplas pastas recursivamente
 - ✅ Suporte a lista de pastas separadas por vírgula ou quebra de linha
+- ✅ Opção para criar pastas se não existirem antes de limpar
 - ✅ Opção para continuar execução mesmo com erros
 - ✅ Modo verbose para informações detalhadas
 - ✅ Resumo completo da operação
@@ -15,8 +16,9 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 | Input | Descrição | Obrigatório | Padrão |
 |-------|-----------|-------------|---------|
-| `pastas` | Lista de pastas para limpar (separadas por vírgula ou nova linha) | ✅ | - |
-| `continuar-erro` | Continuar execução mesmo se ocorrer erro ao limpar alguma pasta | ❌ | `true` |
+| `folders` | Lista de pastas para limpar (separadas por vírgula ou nova linha) | ✅ | - |
+| `create-if-not-exist` | Criar a pasta se ela não existir | ❌ | `false` |
+| `continue-on-error` | Continuar execução mesmo se ocorrer erro ao limpar alguma pasta | ❌ | `true` |
 | `verbose` | Exibir informações detalhadas durante a limpeza | ❌ | `false` |
 
 ## Exemplos de Uso
@@ -27,7 +29,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 - name: Limpar workspace
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       dist
       build
       node_modules
@@ -39,7 +41,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 - name: Limpar arquivos temporários
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: "temp, logs, cache, .tmp"
+    folders: "temp, logs, cache, .tmp"
 ```
 
 ### Exemplo com Variáveis de Ambiente
@@ -48,11 +50,11 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 - name: Limpar workspace anterior
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       ${{ env.PASTA_ORIGEM }}
       ${{ env.PASTA_DESTINO }}
       temp
-    continuar-erro: true
+    continue-on-error: true
     verbose: true
 ```
 
@@ -62,14 +64,14 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 - name: Limpeza completa do ambiente
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       dist
       build
       node_modules
       coverage
       .nyc_output
       logs
-    continuar-erro: false  # Falha se não conseguir limpar alguma pasta
+    continue-on-error: false  # Falha se não conseguir limpar alguma pasta
     verbose: true         # Informações detalhadas
 ```
 
@@ -79,18 +81,37 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 - name: Limpar pastas específicas
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       D:\temp\projeto
       C:\builds\artifacts
       ./local/cache
+```
+
+### Exemplo com Criação de Pastas
+
+```yaml
+- name: Limpar e garantir que pastas existam
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
+  with:
+    folders: |
+      dist
+      build
+      temp
+    create-if-not-exist: true  # Cria as pastas se não existirem
+    verbose: true
 ```
 
 ## Comportamento
 
 ### Tratamento de Erros
 
-- **`continuar-erro: true`** (padrão): Se uma pasta não puder ser removida, o erro será registrado mas a execução continuará com as próximas pastas
-- **`continuar-erro: false`**: Se uma pasta não puder ser removida, a action falhará imediatamente
+- **`continue-on-error: true`** (padrão): Se uma pasta não puder ser removida, o erro será registrado mas a execução continuará com as próximas pastas
+- **`continue-on-error: false`**: Se uma pasta não puder ser removida, a action falhará imediatamente
+
+### Criação de Pastas
+
+- **`create-if-not-exist: false`** (padrão): Pastas inexistentes são ignoradas silenciosamente
+- **`create-if-not-exist: true`**: Se uma pasta não existir, ela será criada antes de tentar limpá-la (útil para garantir que diretórios necessários existam após a limpeza)
 
 ### Modo Verbose
 
@@ -117,7 +138,7 @@ Ao final da execução, a action sempre exibe:
 - name: Limpar artifacts de build anteriores
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       dist
       build
       out
@@ -130,7 +151,7 @@ Ao final da execução, a action sempre exibe:
 - name: Limpar dependências para instalação limpa
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       node_modules
       package-lock.json
       yarn.lock
@@ -142,12 +163,27 @@ Ao final da execução, a action sempre exibe:
 - name: Limpar arquivos temporários
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
-    pastas: |
+    folders: |
       logs
       temp
       .tmp
       *.log
-    continuar-erro: true
+    continue-on-error: true
+```
+
+### Preparação de Estrutura de Diretórios
+
+```yaml
+- name: Limpar e preparar estrutura de build
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
+  with:
+    folders: |
+      dist
+      build/output
+      build/temp
+      logs
+    create-if-not-exist: true  # Garante que os diretórios existam após limpeza
+    continue-on-error: false
 ```
 
 ## Notas Importantes
@@ -156,7 +192,9 @@ Ao final da execução, a action sempre exibe:
 2. **Permissões**: A action precisa de permissões de escrita nas pastas especificadas
 3. **Separadores**: Você pode usar vírgula (`,`) ou quebra de linha como separadores na lista de pastas
 4. **Espaços**: Espaços em branco ao redor dos nomes das pastas são automaticamente removidos
-5. **Pastas Inexistentes**: Pastas que não existem são ignoradas silenciosamente
+5. **Pastas Inexistentes**: Por padrão, pastas que não existem são ignoradas silenciosamente
+6. **Criação de Pastas**: Quando `create-if-not-exist: true`, pastas inexistentes serão criadas antes da limpeza, garantindo que existam após o processo
+7. **Estrutura de Diretórios**: Use `create-if-not-exist: true` quando precisar garantir que determinados diretórios existam após a limpeza (útil para estruturas de build)
 
 ## Branding
 

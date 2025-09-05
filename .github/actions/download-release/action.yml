@@ -65,7 +65,7 @@ runs:
           $filteredReleases = $releases | Where-Object { $_.tag_name -like "$prefix*" }
           
           if (-not $filteredReleases) {
-            Write-Error "❌ Nenhuma tag encontrada com prefixo '$prefix'"
+            Write-Output "::error:: ❌ Nenhuma tag encontrada com prefixo '$prefix'"
             exit 1
           }
           
@@ -78,7 +78,7 @@ runs:
           "tag=$tagName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         }
         catch {
-          Write-Error "❌ Erro ao buscar releases: $($_.Exception.Message)"
+          Write-Output "::error:: ❌ Erro ao buscar releases: $($_.Exception.Message)"
           exit 1
         }
       env:
@@ -127,7 +127,7 @@ runs:
           $fileCount = $files.Count
           
           if ($fileCount -eq 0) {
-            Write-Host "⚠️ Nenhum arquivo encontrado no diretório"
+            Write-Output "::warning:: ⚠️ Nenhum arquivo encontrado no diretório"
           } else {
             foreach ($file in $files) {
               $size = $file.Length
@@ -160,7 +160,7 @@ runs:
           # Exportar contagem de arquivos
           "count=$fileCount" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         } else {
-          Write-Host "❌ Diretório de saída não encontrado: $outputPath"
+          Write-Output "::error:: ❌ Diretório de saída não encontrado: $outputPath"
           "count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         }
         

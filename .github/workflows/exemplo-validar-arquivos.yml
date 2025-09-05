@@ -1,0 +1,67 @@
+name: Exemplo - Validar Arquivos
+
+on:
+  workflow_dispatch:
+    inputs:
+      files-list:
+        description: 'Lista de arquivos para validar (separados por quebra de linha)'
+        required: true
+        default: |
+          README.md
+          BuildTools.sln
+          BuildTools/Program.cs
+      abort-on-error:
+        description: 'Abortar em caso de erro'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+jobs:
+  test-validar-arquivos:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+      
+    - name: Validar arquivos do projeto
+      id: validar
+      uses: ./.github/actions/validar-arquivos
+      with:
+        files: ${{ github.event.inputs.files-list }}
+        abort-on-error: ${{ github.event.inputs.abort-on-error }}
+        base-path: .
+        
+    - name: Mostrar resultados
+      run: |
+        Write-Host "🔍 Resultados da validação:"
+        Write-Host "   ✅ Todos os arquivos existem: ${{ steps.validar.outputs.all-files-exist }}"
+        Write-Host "   📊 Arquivos encontrados: ${{ steps.validar.outputs.existing-files-count }}"
+        Write-Host "   ❌ Arquivos não encontrados: ${{ steps.validar.outputs.missing-files-count }}"
+        
+    - name: Teste com arquivos inexistentes
+      id: teste-erro
+      uses: ./.github/actions/validar-arquivos
+      with:
+        files: |
+          arquivo-que-nao-existe.txt
+          outro-arquivo-inexistente.dll
+        abort-on-error: false
+        
+    - name: Verificar que arquivos inexistentes foram detectados
+      run: |
+        if ("${{ steps.teste-erro.outputs.all-files-exist }}" -eq "false") {
+          Write-Host "✅ Teste passou: arquivos inexistentes foram corretamente detectados"
+        } else {
+          Write-Host "❌ Teste falhou: deveria ter detectado arquivos inexistentes"
+          exit 1
+        }
+        
+    - name: Teste com separadores diferentes
+      uses: ./.github/actions/validar-arquivos
+      with:
+        files: 'README.md;BuildTools.sln'
+        abort-on-error: false

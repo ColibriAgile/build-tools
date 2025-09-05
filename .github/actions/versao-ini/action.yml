@@ -28,7 +28,7 @@ runs:
         
         # Interrompe com erro se o arquivo não existe.
         if (-not (Test-Path $filePath)) {
-          Write-Error "Arquivo de versão não encontrado em: $filePath"
+          Write-Output "::error:: ❌ Arquivo de versão não encontrado em: $filePath"
           exit 1
         }
 
