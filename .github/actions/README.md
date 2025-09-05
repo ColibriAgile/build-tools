@@ -51,6 +51,7 @@ graph TD
     notification([📢 notificar-slack])
     cleanup([🧹 limpar-ambiente])
     ssh-config([🔐 ssh])
+    validar-arquivos-workflow([✅ validar-arquivos])
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
@@ -91,7 +92,7 @@ graph TD
     class Start mainWorkflow
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
-    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,ssh-config independent
+    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,ssh-config,validar-arquivos-workflow independent
     class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
@@ -280,6 +281,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inputs**: `pastas`, `continuar-erro`, `verbose`
 - **Características**: Múltiplas pastas, tolerância a erros
 
+#### validar-arquivos
+
+- **Função**: Valida a existência de uma lista de arquivos
+- **Inputs**: `files`, `abort-on-error`, `base-path`
+- **Outputs**: `all-files-exist`, `missing-files-count`, `existing-files-count`
+- **Características**: Suporte a múltiplos separadores, controle de erro, relatórios detalhados
+
 ## Workflows Típicos
 
 ### 1. Projeto .NET Simples
@@ -375,6 +383,32 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     codecov-token: ${{ secrets.CODECOV_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
+```
+
+### 7. Validação de Arquivos
+
+```yaml
+- name: Validar artefatos críticos
+  uses: ColibriAgile/build-tools/.github/actions/validar-arquivos@master
+  with:
+    files: |
+      build/MeuApp.exe
+      build/config.json
+      docs/README.md
+    abort-on-error: true
+    base-path: ./
+
+- name: Validar arquivos opcionais
+  id: validar-opcionais
+  uses: ColibriAgile/build-tools/.github/actions/validar-arquivos@master
+  with:
+    files: 'extras/manual.pdf;assets/logo.png'
+    abort-on-error: false
+
+- name: Relatório de validação
+  run: |
+    echo "Arquivos encontrados: ${{ steps.validar-opcionais.outputs.existing-files-count }}"
+    echo "Arquivos não encontrados: ${{ steps.validar-opcionais.outputs.missing-files-count }}"
 ```
 
 ## Dependências Externas

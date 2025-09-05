@@ -1,0 +1,142 @@
+name: Validar Existência de Arquivos
+description: 'Valida a existência de uma lista de arquivos e opcionalmente aborta em caso de erro'
+
+inputs:
+  files:
+    description: 'Lista de arquivos para validar, separados por quebra de linha ou ponto e vírgula'
+    required: true
+  abort-on-error:
+    description: 'Se deve abortar a action em caso de arquivo não encontrado (true/false)'
+    required: false
+    default: 'false'
+  base-path:
+    description: 'Caminho base para resolução de caminhos relativos'
+    required: false
+    default: '.'
+
+outputs:
+  all-files-exist:
+    description: 'Indica se todos os arquivos existem (true/false)'
+    value: ${{ steps.validate.outputs.all-files-exist }}
+  missing-files-count:
+    description: 'Número de arquivos não encontrados'
+    value: ${{ steps.validate.outputs.missing-files-count }}
+  existing-files-count:
+    description: 'Número de arquivos encontrados'
+    value: ${{ steps.validate.outputs.existing-files-count }}
+
+runs:
+  using: 'composite'
+  steps:
+  - name: Validar arquivos
+    id: validate
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      $files = "${{ inputs.files }}"
+      $abortOnError = "${{ inputs.abort-on-error }}" -eq 'true'
+      $basePath = "${{ inputs.base-path }}"
+      
+      Write-Host "📋 Parâmetros da validação:"
+      Write-Host "   📁 Caminho base: $basePath"
+      Write-Host "   🛑 Abortar em erro: $abortOnError"
+      Write-Host ""
+
+      # Normalizar o caminho base
+      if ($basePath -ne '.') {
+          if (-not [System.IO.Path]::IsPathRooted($basePath)) {
+              $basePath = Join-Path (Get-Location) $basePath
+          }
+          $basePath = [System.IO.Path]::GetFullPath($basePath)
+      } else {
+          $basePath = Get-Location
+      }
+
+      Write-Host "📁 Caminho base normalizado: $basePath"
+      Write-Host ""
+
+      # Separar arquivos por quebra de linha ou ponto e vírgula
+      $fileList = @()
+      $files -split "`n|;" | ForEach-Object {
+          $file = $_.Trim()
+          if ($file -ne '') {
+              $fileList += $file
+          }
+      }
+
+      if ($fileList.Count -eq 0) {
+          Write-Host "⚠️ Nenhum arquivo foi especificado para validação" -ForegroundColor Yellow
+          Write-Output "all-files-exist=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Output "missing-files-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Output "existing-files-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          return
+      }
+
+      Write-Host "🔍 Validando $($fileList.Count) arquivo(s)..."
+      Write-Host ""
+
+      $existingCount = 0
+      $missingCount = 0
+      $missingFiles = @()
+
+      foreach ($file in $fileList) {
+          # Resolver caminho relativo
+          $fullPath = $file
+          if (-not [System.IO.Path]::IsPathRooted($file)) {
+              $fullPath = Join-Path $basePath $file
+          }
+          
+          # Normalizar o caminho
+          try {
+              $fullPath = [System.IO.Path]::GetFullPath($fullPath)
+          } catch {
+              Write-Host "❌ Erro ao normalizar caminho '$file': $($_.Exception.Message)" -ForegroundColor Red
+              $missingCount++
+              $missingFiles += $file
+              continue
+          }
+
+          # Verificar se o arquivo existe
+          if (Test-Path $fullPath -PathType Leaf) {
+              Write-Host "✅ OK: $file" -ForegroundColor Green
+              $existingCount++
+          } else {
+              Write-Host "❌ ERRO: $file (não encontrado em: $fullPath)" -ForegroundColor Red
+              $missingCount++
+              $missingFiles += $file
+          }
+      }
+
+      Write-Host ""
+      Write-Host "📊 Resumo da validação:"
+      Write-Host "   ✅ Arquivos encontrados: $existingCount"
+      Write-Host "   ❌ Arquivos não encontrados: $missingCount"
+      
+      $allFilesExist = $missingCount -eq 0
+
+      # Definir outputs
+      Write-Output "all-files-exist=$($allFilesExist.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      Write-Output "missing-files-count=$missingCount" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      Write-Output "existing-files-count=$existingCount" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      if ($missingCount -gt 0) {
+          Write-Host ""
+          Write-Host "❌ Arquivos não encontrados:" -ForegroundColor Red
+          foreach ($missingFile in $missingFiles) {
+              Write-Host "   - $missingFile" -ForegroundColor Red
+          }
+          
+          if ($abortOnError) {
+              Write-Host ""
+              Write-Host "🛑 Abortando execução devido a arquivos não encontrados" -ForegroundColor Red
+              exit 1
+          } else {
+              Write-Host ""
+              Write-Host "⚠️ Continuando execução apesar de arquivos não encontrados" -ForegroundColor Yellow
+          }
+      } else {
+          Write-Host ""
+          Write-Host "🎉 Todos os arquivos foram encontrados com sucesso!" -ForegroundColor Green
+      }
