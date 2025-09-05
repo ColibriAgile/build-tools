@@ -50,6 +50,7 @@ graph TD
     publicar-artefatos-workflow([📦 publicar-artefatos])
     notification([📢 notificar-slack])
     cleanup([🧹 limpar-ambiente])
+    limpar-filtro([🧹 limpar-com-filtro])
     ssh-config([🔐 ssh])
     validar-arquivos-workflow([✅ validar-arquivos])
     
@@ -93,7 +94,7 @@ graph TD
     class Start mainWorkflow
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
-    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,ssh-config,validar-arquivos-workflow independent
+    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
     class build-delphi-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
@@ -129,7 +130,8 @@ graph TD
 - **🚀 release-dir** - Release de diretório (standalone)
 - **📦 empacotar-scripts** - Empacotamento de scripts (standalone)
 - **📢 notificar-slack** - Notificações (standalone)
-- **🧹 limpar-ambiente** - Limpeza (standalone)
+- **🧹 limpar-ambiente** - Limpeza de pastas (standalone)
+- **🧹 limpar-com-filtro** - Limpeza com filtros de padrão (standalone)
 - **🔐 ssh** - Configuração SSH (standalone)
 
 ### 📦 Dependências Externas Automáticas
@@ -290,6 +292,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inputs**: `pastas`, `continuar-erro`, `verbose`
 - **Características**: Múltiplas pastas, tolerância a erros
 
+#### limpar-com-filtro
+
+- **Função**: Remove arquivos recursivamente com base em padrões de filtro
+- **Inputs**: `patterns`, `base-path`, `continue-on-error`, `verbose`
+- **Outputs**: `files-removed`, `folders-removed`, `success`
+- **Características**: Suporte a wildcards (*, **), múltiplos padrões, limpeza de pastas vazias, logging detalhado
+
 #### validar-arquivos
 
 - **Função**: Valida a existência de uma lista de arquivos
@@ -418,6 +427,38 @@ Alguns actions fazem download automático do `BuildTools.exe`:
   run: |
     echo "Arquivos encontrados: ${{ steps.validar-opcionais.outputs.existing-files-count }}"
     echo "Arquivos não encontrados: ${{ steps.validar-opcionais.outputs.missing-files-count }}"
+```
+
+### 8. Limpeza com Filtros
+
+```yaml
+- name: Limpar arquivos de build .NET
+  uses: ColibriAgile/build-tools/.github/actions/limpar-com-filtro@master
+  with:
+    patterns: |
+      **/bin/*.*
+      **/obj/*.*
+      **/*.pdb
+      **/*.xml
+    base-path: ./src
+
+- name: Limpeza completa de temporários
+  id: limpeza
+  uses: ColibriAgile/build-tools/.github/actions/limpar-com-filtro@master
+  with:
+    patterns: |
+      *.tmp
+      *.log
+      **/temp/**
+      **/cache/**
+    continue-on-error: true
+    verbose: true
+
+- name: Relatório de limpeza
+  run: |
+    echo "Arquivos removidos: ${{ steps.limpeza.outputs.files-removed }}"
+    echo "Pastas removidas: ${{ steps.limpeza.outputs.folders-removed }}"
+    echo "Sucesso: ${{ steps.limpeza.outputs.success }}"
 ```
 
 ## Dependências Externas

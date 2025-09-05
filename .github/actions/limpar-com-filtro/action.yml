@@ -1,0 +1,49 @@
+name: Limpar com filtro
+description: Remove arquivos recursivamente com base em padrões fornecidos.
+
+inputs:
+  patterns:
+    description: >
+      Lista de padrões de caminhos para remoção, separados por quebras de linha ou pipe (|).
+      Suporta wildcards: * (arquivos), ** (recursivo).
+      Ex: "**/bin/*.*" ou "temp/**|*.log"
+    required: true
+  base-path:
+    description: Caminho base para execução da limpeza (padrão: diretório atual)
+    required: false
+    default: '.'
+  continue-on-error:
+    description: Continuar execução mesmo se houver erros na remoção de arquivos
+    required: false
+    default: 'true'
+  verbose:
+    description: Exibir informações detalhadas sobre a operação
+    required: false
+    default: 'false'
+
+outputs:
+  files-removed:
+    description: Número de arquivos removidos
+    value: ${{ steps.limpar.outputs.files-removed }}
+  folders-removed:
+    description: Número de pastas vazias removidas
+    value: ${{ steps.limpar.outputs.folders-removed }}
+  success:
+    description: Indica se a operação foi bem-sucedida
+    value: ${{ steps.limpar.outputs.success }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: limpar
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Current Directory: $currentDir"
+        
+        $patterns = "${{ inputs.patterns }}"
+        $basePath = "${{ inputs.base-path }}"
+        $continueOnError = "${{ inputs.continue-on-error }}" -eq "true"
+        $verbose = "${{ inputs.verbose }}" -eq "true"
+        
+        & "${{ github.action_path }}\Limpar-ComFiltro.ps1" -PatternInput $patterns -BasePath $basePath -ContinueOnError $continueOnError -Verbose:$verbose
