@@ -82,7 +82,11 @@ public sealed class ResumoCmpkgMarkdownTestes
     {
         // Arrange
         var console = new TestConsole();
-        var resultado = new EmpacotamentoResultado("pacote.cmpkg", @"c:\saida\manifesto.dat", ["arq1.txt", "arq2.txt"]);
+        var resultado = new EmpacotamentoResultado("pacote.cmpkg", @"c:\saida\manifesto.dat", 
+        [
+            new ArquivoIncluido("arq1.txt", 1024),
+            new ArquivoIncluido("arq2.txt", 2048)
+        ]);
         var resumo = new ResumoCmpkgMarkdown(console, resultado);
 
         // Act
@@ -93,8 +97,9 @@ public sealed class ResumoCmpkgMarkdownTestes
         output.ShouldContain("## Resumo do empacotamento");
         output.ShouldContain("- Pacote gerado: `pacote.cmpkg`");
         output.ShouldContain("- Manifesto.dat: `c:\\saida\\manifesto.dat`");
-        output.ShouldContain("- `arq1.txt`");
-        output.ShouldContain("- `arq2.txt`");
+        output.ShouldContain("| Arquivo | Tamanho |");
+        output.ShouldContain("| `arq1.txt` | 1 KB |");
+        output.ShouldContain("| `arq2.txt` | 2 KB |");
         output.ShouldContain("---");
     }
 }
@@ -110,7 +115,11 @@ public sealed class ResumoCmpkgConsoleTestes
     {
         // Arrange
         var console = new TestConsole();
-        var resultado = new EmpacotamentoResultado("/tmp/pacote.cmpkg", @"c:\saida\manifesto.dat", ["/tmp/arq1.txt", "/tmp/arq2.txt"]);
+        var resultado = new EmpacotamentoResultado("/tmp/pacote.cmpkg", @"c:\saida\manifesto.dat", 
+        [
+            new ArquivoIncluido("/tmp/arq1.txt", 1024),
+            new ArquivoIncluido("/tmp/arq2.txt", 2048)
+        ]);
         var resumo = new ResumoCmpkgConsole(console, resultado);
 
         // Act

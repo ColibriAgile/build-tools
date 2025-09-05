@@ -35,7 +35,10 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>())
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("arquivo1.txt", 2048)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
@@ -84,7 +87,10 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>())
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("arquivo1.txt", 2048)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
@@ -110,7 +116,10 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("arquivo1.txt", 2048)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
@@ -136,7 +145,10 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("arquivo1.txt", 2048)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
@@ -162,7 +174,12 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.cmpkg";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>())
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt", "dados.csv"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", 
+            [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("arquivo1.txt", 2048),
+                new ArquivoIncluido("dados.csv", 4096)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
@@ -194,7 +211,11 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), SCRIPTS)
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "scripts_1.zip"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", 
+            [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("scripts_1.zip", 8192)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
@@ -219,7 +240,10 @@ public sealed class EmpacotarCommandTestes
         const string CAMINHO_PACOTE = @"C:\saida\pacote.zip";
 
         _empacotadorService.Empacotar(PASTA, SAIDA, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), null)
-            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", ["manifesto.dat", "arquivo1.txt"]));
+            .Returns(new EmpacotamentoResultado(CAMINHO_PACOTE, @"c:\saida\manifesto.dat", [
+                new ArquivoIncluido("manifesto.dat", 1024),
+                new ArquivoIncluido("arquivo1.txt", 2048)
+            ]));
 
         // Act
         var result = await _rootCommand.Parse
