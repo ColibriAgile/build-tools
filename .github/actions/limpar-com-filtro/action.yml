@@ -9,7 +9,7 @@ inputs:
       Ex: "**/bin/*.*" ou "temp/**|*.log"
     required: true
   base-path:
-    description: Caminho base para execução da limpeza (padrão: diretório atual)
+    description: Caminho base para execução da limpeza (padrão = diretório atual)
     required: false
     default: '.'
   continue-on-error:
