@@ -102,7 +102,7 @@ runs:
         }
 
         if ($availableTasks.Count -eq 0) {
-          Write-Error "⚠️ Nenhuma tarefa encontrada."
+          Write-Output "::error:: ❌ Nenhuma tarefa encontrada."
           exit 1
         }
 
@@ -111,7 +111,7 @@ runs:
 
         foreach ($t in $taskNames) {
           if ($availableTasks -notcontains $t) {
-            Write-Error "A tarefa '$t' não foi encontrada nas tasks do Invoke."
+            Write-Output "::error:: ❌ A tarefa '$t' não foi encontrada nas tasks do Invoke."
             Write-Host "Tarefas disponíveis: $($availableTasks -join ', ')"
             exit 1
           }
@@ -142,7 +142,7 @@ runs:
           $args = $line -split '\s+'
           & inv @args
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "Falha ao executar a tarefa: $line"
+            Write-Output "::error:: ❌ Falha ao executar a tarefa: $line"
             exit $LASTEXITCODE
           }
         }

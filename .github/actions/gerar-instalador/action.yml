@@ -40,13 +40,13 @@ runs:
       
       # Verifica se é um arquivo específico .iss
       if ([System.IO.Path]::GetExtension($arquivoIss) -eq ".iss" -and (Test-Path $arquivoIss -PathType Leaf)) {
-          Write-Host ">> Arquivo .iss específico detectado: $arquivoIss"
+          Write-Host "✅ Arquivo .iss específico detectado: $arquivoIss"
           $arquivosIss += $arquivoIss
       }
       # Se for uma pasta ou pasta atual
       else {
           if (-not (Test-Path $arquivoIss -PathType Container)) {
-              Write-Error ">> Pasta não encontrada: $arquivoIss"
+              Write-Output "::error:: ❌ Pasta não encontrada: $arquivoIss"
               exit 1
           }
           
@@ -54,7 +54,7 @@ runs:
           $arquivosIss = Get-ChildItem -Path $arquivoIss -Filter "*.iss" -File | ForEach-Object { $_.FullName }
           
           if ($arquivosIss.Count -eq 0) {
-              Write-Error ">> Nenhum arquivo .iss encontrado na pasta: $arquivoIss"
+              Write-Output "::error:: ❌ Nenhum arquivo .iss encontrado na pasta: $arquivoIss"
               exit 1
           }
       }
@@ -65,7 +65,7 @@ runs:
       # Cria a pasta de saída se não existir
       if (-not (Test-Path $pastaSaida)) {
           New-Item -ItemType Directory -Path $pastaSaida -Force | Out-Null
-          Write-Host ">> Pasta de saída criada: $pastaSaida"
+          Write-Host "✅ Pasta de saída criada: $pastaSaida"
       }
       
       $arquivosGerados = @()
@@ -82,26 +82,27 @@ runs:
                   /dFileVersion=$version
               
               if ($LASTEXITCODE -eq 0) {
-                  Write-Host ">> Instalador gerado com sucesso para: $arquivo"
+                  Write-Host "✅ Instalador gerado com sucesso para: $arquivo"
                   
                   # Encontra os arquivos gerados na pasta de saída
                   $arquivosNaPasta = Get-ChildItem -Path $pastaSaida -Filter "*.exe" -File | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-1) }
                   $arquivosGerados += $arquivosNaPasta.FullName
               } else {
-                  Write-Error ">> Erro ao gerar instalador para: $arquivo (Exit code: $LASTEXITCODE)"
+                  Write-Output "::error:: ❌ Erro ao gerar instalador para: $arquivo (Exit code: $LASTEXITCODE)"
                   exit $LASTEXITCODE
               }
           }
           catch {
-              Write-Error ">> Erro ao executar ISCC.exe para: $arquivo - $($_.Exception.Message)"
+              Write-Output "::error:: ❌ Erro ao executar ISCC.exe para: $arquivo - $($_.Exception.Message)"
               exit 1
           }
       }
       
-      Write-Host ""
-      Write-Host ">> Arquivos gerados:"
+      Write-Output "::group::📋 Resumo dos arquivos gerados"
+      Write-Output "✅ Arquivos gerados:"
       if ($arquivosGerados.Count -gt 0) {
-          $arquivosGerados | ForEach-Object { Write-Host "   - $_" }
+          $arquivosGerados | ForEach-Object { Write-Output "   - $_" }
       } else {
-          Write-Host "   Nenhum arquivo foi gerado"
+          Write-Output "::warning:: ⚠️  Nenhum arquivo foi gerado"
       }
+      Write-Output "::endgroup::"

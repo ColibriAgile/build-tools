@@ -55,13 +55,13 @@ runs:
         Write-Host "📁 Diretório atual: $currentDir"
         
         if (-not (Test-Path "${{ inputs.file-path }}")) {
-          Write-Error "❌ Arquivo não encontrado: ${{ inputs.file-path }}"
+          Write-Output "::error:: ❌ Arquivo não encontrado: ${{ inputs.file-path }}"
           exit 1
         }
         
         $fileInfo = Get-Item "${{ inputs.file-path }}"
         if ($fileInfo.Extension -ne ".exe") {
-          Write-Error "❌ O arquivo deve ter extensão .exe. Arquivo: ${{ inputs.file-path }}"
+          Write-Output "::error:: ❌ O arquivo deve ter extensão .exe. Arquivo: ${{ inputs.file-path }}"
           exit 1
         }
         
@@ -151,7 +151,7 @@ runs:
             } else {
               $message = "Falha ao assinar o arquivo"
             }
-            Write-Host "❌ Operação falhou em $($executionTime)ms: $message"
+            Write-Output "::error:: ❌ Operação falhou em $($executionTime)ms: $message"
           }
           
           # Define outputs
@@ -166,7 +166,7 @@ runs:
           }
           
         } catch {
-          Write-Error "💥 Erro ao executar BuildTools.exe: $($_.Exception.Message)"
+          Write-Output "::error:: 💥 Erro ao executar BuildTools.exe: $($_.Exception.Message)"
           "success=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
           "message=Erro interno na execução do BuildTools" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
           "file-size=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append

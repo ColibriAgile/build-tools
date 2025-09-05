@@ -43,6 +43,6 @@ runs:
             --sem-cor `              
             ${{ inputs.extras }}
         } catch {
-          Write-Error "Erro ao executar buildTools.exe: $_"
+          Write-Output "::error:: Erro ao executar buildTools.exe: $_"
           exit 1
         }

@@ -102,7 +102,7 @@ runs:
         }
         
         if ($testProjects.Count -eq 0) {
-            Write-Host "❌ Nenhum projeto de teste encontrado com o sufixo '$suffix'"
+            Write-Output "::error:: ❌ Nenhum projeto de teste encontrado com o sufixo '$suffix'"
             if ($excludePaths -and $excludePaths.Trim() -ne "") {
                 Write-Host "   (após aplicar exclusões: $excludePaths)"
             }
@@ -151,7 +151,7 @@ runs:
             }
             
             if ($restoreResult -ne 0) {
-                Write-Host "❌ Falha ao restaurar dependências para $project"
+                Write-Output "::error:: ❌ Falha ao restaurar dependências para $project"
                 exit 1
             }
         }
@@ -241,7 +241,7 @@ runs:
             }
             
             if ($testResult -ne 0) {
-                Write-Host "❌ Testes falharam para $project"
+                Write-Output "::error:: ❌ Testes falharam para $project"
                 $allTestsPassed = $false
             } else {
                 Write-Host "✅ Testes passaram para $project"
@@ -249,7 +249,7 @@ runs:
         }
         
         if (-not $allTestsPassed) {
-            Write-Host "❌ Alguns testes falharam"
+            Write-Output "::error:: ❌ Alguns testes falharam"
             exit 1
         }
 
@@ -270,7 +270,7 @@ runs:
             Write-Host "📊 Arquivos de cobertura encontrados:"
             Get-ChildItem -Path "TestResults" -Filter "coverage.cobertura.xml" -Recurse | Select-Object FullName | Format-Table
         } else {
-            Write-Host "❌ Diretório TestResults não encontrado"
+            Write-Output "::error:: ❌ Diretório TestResults não encontrado"
         }
 
     - name: Publicar resultados dos testes

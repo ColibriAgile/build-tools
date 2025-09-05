@@ -74,7 +74,7 @@ runs:
           
           & .\BuildTools.exe @args
         } catch {
-          Write-Error "Erro ao executar BuildTools.exe: $($_.Exception.Message)"
+          Write-Output "::error:: Erro ao executar BuildTools.exe: $($_.Exception.Message)"
           exit 1
         }
 
@@ -87,7 +87,7 @@ runs:
         Write-Host "📁 Diretório atual: $currentDir"
         $arquivos = Get-ChildItem -Path "${{ inputs.target-folder }}" -Filter *.cmpkg | Sort-Object LastWriteTime -Descending
         if ($arquivos.Count -eq 0) {
-          Write-Error "Nenhum arquivo .cmpkg encontrado na pasta de destino."
+          Write-Output "::error:: Nenhum arquivo .cmpkg encontrado na pasta de destino."
           exit 1
         }
         $caminho = $arquivos[0].FullName

@@ -65,7 +65,7 @@ runs:
       shell: bash
       run: |
         if [[ ! -f "${{ inputs.script }}" ]]; then
-          echo "ERRO: Script Python não encontrado: ${{ inputs.script }}"
+          echo "::error:: Script Python não encontrado: ${{ inputs.script }}"
           exit 1
         fi
         echo "Script Python encontrado: ${{ inputs.script }}"
@@ -102,7 +102,7 @@ runs:
           python -m pip install -r requirements.txt
           echo "Dependências instaladas a partir de requirements.txt"
         else
-          echo "AVISO: Arquivo requirements.txt não encontrado, pulando instalação de dependências"
+          echo "::warning:: Arquivo requirements.txt não encontrado, pulando instalação de dependências"
         fi
 
     - name: Preparar argumentos do PyInstaller
@@ -260,7 +260,7 @@ runs:
         } > file_version_info.txt
         
         echo "Arquivo de versão criado com versão: $FULL_VERSION"
-        echo "Conteúdo do arquivo de versão:"
+        echo "::debug:: Conteúdo do arquivo de versão:"
         cat file_version_info.txt
         
         # Adicionar o argumento --version-file ao PyInstaller
@@ -295,7 +295,7 @@ runs:
         if eval "$FULL_COMMAND"; then
           echo "Build concluído com sucesso!"
         else
-          echo "AVISO: Erro durante o build com arquivo de versão. Tentando sem arquivo de versão..."
+          echo "::warning:: Erro durante o build com arquivo de versão. Tentando sem arquivo de versão..."
           
           # Remove o argumento --version-file e tenta novamente
           PYINSTALLER_ARGS_NO_VERSION=$(echo "$PYINSTALLER_ARGS" | sed 's/--version-file=file_version_info\.txt//g')
@@ -305,7 +305,7 @@ runs:
           if eval "$FALLBACK_COMMAND"; then
             echo "Build concluído com sucesso (sem informações de versão)!"
           else
-            echo "ERRO: Erro durante o build com PyInstaller"
+            echo "::error:: Erro durante o build com PyInstaller"
             exit 1
           fi
         fi
@@ -314,6 +314,6 @@ runs:
         if [[ -d "${{ inputs.output-folder }}" ]]; then
           ls -la "${{ inputs.output-folder }}"
         else
-          echo "AVISO: Diretório de saída não encontrado"
+          echo "::warning:: Diretório de saída não encontrado"
           ls -la .
         fi

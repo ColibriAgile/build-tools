@@ -45,7 +45,7 @@ runs:
         $listafolders = $folders -split '[,\n\r]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
         
         if ($listafolders.Count -eq 0) {
-          Write-Host "⚠️  Nenhuma pasta foi especificada para limpeza" -ForegroundColor Yellow
+          Write-Output "::warning:: ⚠️  Nenhuma pasta foi especificada para limpeza"
           exit 0
         }
         
@@ -101,10 +101,10 @@ runs:
             $mensagemErro = $_.Exception.Message
             
             if ($continuarErro) {
-              Write-Host "❌ Erro ao limpar pasta '$pasta': $mensagemErro" -ForegroundColor Red
+              Write-Output "::error:: ❌ Erro ao limpar pasta '$pasta': $mensagemErro"
               Write-Host "⚠️  Continuando execução devido ao parâmetro 'continue-on-error=true'" -ForegroundColor Yellow
             } else {
-              Write-Host "❌ Erro ao limpar pasta '$pasta': $mensagemErro" -ForegroundColor Red
+              Write-Output "::error:: ❌ Erro ao limpar pasta '$pasta': $mensagemErro"
               Write-Host "💥 Interrompendo execução devido ao parâmetro 'continue-on-error=false'" -ForegroundColor Red
               exit 1
             }

@@ -35,14 +35,14 @@ runs:
       Write-Host "📁 Listando conteúdo da pasta: $path"
       Write-Host "🔍 Filtro de inclusão: $include"
       if ($exclude -ne '') {
-          Write-Host "❌ Filtro de exclusão: $exclude"
+          Write-Output "::error:: ❌ Filtro de exclusão: $exclude"
       }
       Write-Host "🔄 Recursivo: $recursive"
       Write-Host ""
 
       # Verifica se o caminho existe
       if (-not (Test-Path $path)) {
-          Write-Host "❌ Erro: O caminho '$path' não existe" -ForegroundColor Red
+          Write-Output "::error:: ❌ Erro: O caminho '$path' não existe"
           exit 1
       }
 
@@ -72,7 +72,7 @@ runs:
           $files = Get-ChildItem @getChildItemParams
 
           if ($files.Count -eq 0) {
-              Write-Host "ℹ️ Nenhum arquivo encontrado com os critérios especificados" -ForegroundColor Yellow
+              Write-Output "::warning:: ⚠️ Nenhum arquivo encontrado com os critérios especificados"
               return
           }
 
@@ -116,6 +116,6 @@ runs:
           Write-Host "   Tamanho total: $totalSizeMB MB"
 
       } catch {
-          Write-Host "❌ Erro ao listar arquivos: $($_.Exception.Message)" -ForegroundColor Red
+          Write-Output "::error:: ❌ Erro ao listar arquivos: $($_.Exception.Message)"
           exit 1
       }

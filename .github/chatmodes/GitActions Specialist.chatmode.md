@@ -57,3 +57,23 @@ You should follow these guidelines when creating/editing GitHub Actions workflow
       $currentDir = Get-Location
       Write-Host "📁 Current Directory: $currentDir"
   ```
+## When adding logging to a PowerShell script in a GitHub Action
+
+- Use `Write-Host` for standard log messages
+- Use `Write-Output` with `::error:: ❌ <message>` for error messages to ensure they are highlighted in the GitHub Actions logs
+- Use `Write-Output` with `::warning:: ⚠️ <message>` for warning messages
+- Use `Write-Output` with `::debug:: 🐛 <message>` for debug messages, which can be enabled in the workflow settings
+- For informational messages, use `Write-Output`. There is no need to use `::info::` as it is optional and not commonly used
+- Group related log messages using `::group::` and `::endgroup::` for better organization in the logs
+
+## When adding logging to a Bash script in a GitHub Action
+- Use `echo` for standard log messages
+- Use `echo "::error:: ❌ <message>"` for error messages
+- Use `echo "::warning:: ⚠️ <message>"` for warning messages
+- Use `echo "::debug:: 🐛 <message>"` for debug messages, which can be enabled in the workflow settings
+- For informational messages, use `echo "<message>"`. There is no need to use `::info::` as it is optional and not commonly used
+- Group related log messages using `::group::` and `::endgroup::` for better organization in the logs
+
+## When adding logging to any script in a GitHub Action
+- Use emojis to make log messages more visually distinct and easier to identify
+- Ensure log messages are clear and concise, providing enough context for understanding the action's progress and any issues encountered

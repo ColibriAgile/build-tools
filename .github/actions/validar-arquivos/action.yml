@@ -67,7 +67,7 @@ runs:
       }
 
       if ($fileList.Count -eq 0) {
-          Write-Host "⚠️ Nenhum arquivo foi especificado para validação" -ForegroundColor Yellow
+          Write-Output "::warning:: ⚠️ Nenhum arquivo foi especificado para validação"
           Write-Output "all-files-exist=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Output "missing-files-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Output "existing-files-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
@@ -92,7 +92,7 @@ runs:
           try {
               $fullPath = [System.IO.Path]::GetFullPath($fullPath)
           } catch {
-              Write-Host "❌ Erro ao normalizar caminho '$file': $($_.Exception.Message)" -ForegroundColor Red
+              Write-Output "::error:: ❌ Erro ao normalizar caminho '$file': $($_.Exception.Message)"
               $missingCount++
               $missingFiles += $file
               continue
@@ -103,7 +103,7 @@ runs:
               Write-Host "✅ OK: $file" -ForegroundColor Green
               $existingCount++
           } else {
-              Write-Host "❌ ERRO: $file (não encontrado em: $fullPath)" -ForegroundColor Red
+              Write-Output "::error:: ❌ ERRO: $file (não encontrado em: $fullPath)"
               $missingCount++
               $missingFiles += $file
           }
@@ -130,11 +130,11 @@ runs:
           
           if ($abortOnError) {
               Write-Host ""
-              Write-Host "🛑 Abortando execução devido a arquivos não encontrados" -ForegroundColor Red
+              Write-Output "::error:: 🛑 Abortando execução devido a arquivos não encontrados"
               exit 1
           } else {
               Write-Host ""
-              Write-Host "⚠️ Continuando execução apesar de arquivos não encontrados" -ForegroundColor Yellow
+              Write-Output "::warning:: ⚠️ Continuando execução apesar de arquivos não encontrados"
           }
       } else {
           Write-Host ""

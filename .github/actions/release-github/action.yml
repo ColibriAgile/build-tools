@@ -59,7 +59,9 @@ runs:
     if: ${{ inputs.iss-file != '' }}
     shell: pwsh
     run: |
-      Get-ChildItem -Path "${{ inputs.source-folder }}" -Recurse
+      Get-ChildItem -Path "${{ inputs.source-folder }}" -Recurse | ForEach-Object {
+        Write-Output "::debug::$($_.FullName)"
+      }
 
   # Empacota os artefatos
   - name: Empacotar artefatos
