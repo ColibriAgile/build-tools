@@ -55,6 +55,7 @@ graph TD
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
+    build-sln-workflow([🔧 build-sln])
     build-python-workflow([🔧 build-python])
     invoke-workflow([📦 invoke])
     release-dir-workflow([🚀 release-dir])
@@ -93,7 +94,7 @@ graph TD
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
     class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,ssh-config,validar-arquivos-workflow independent
-    class build-delphi-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
+    class build-delphi-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
 
@@ -118,6 +119,7 @@ graph TD
 #### Actions Independentes
 
 - **🔧 build-delphi** - Compilação Delphi (standalone)
+- **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
 - **� assinar** - Assinatura de arquivos .exe (standalone)
 - **📦 publicar-artefatos** - Publicação de artefatos .cmpkg (standalone)
@@ -148,6 +150,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Compila projetos Delphi XE2
 - **Inputs**: `arquivo-dpr`, `pasta-base`, `pasta-exe`
 - **Características**: Suporte a bibliotecas Agile e Colibri, compilação de recursos
+
+#### build-sln
+
+- **Função**: Constrói soluções .NET (.sln) com múltiplos projetos
+- **Inputs**: `sln-file`, `configuration`, `version`, `target-framework`, `additional-build-args`, `restore-packages`, `output-path`
+- **Outputs**: `build-path`
+- **Características**: Restore automático de pacotes, versioning consistente, suporte a frameworks específicos, otimizações para produção
 
 #### build-dotnet-simples
 
