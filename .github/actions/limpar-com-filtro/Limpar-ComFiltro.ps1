@@ -3,7 +3,7 @@ param (
     [string]$PatternInput,
     [string]$BasePath = ".",
     [bool]$ContinueOnError = $true,
-    [switch]$Verbose
+    [bool]$VerboseMode = $false
 )
 
 Write-Output "::group::🧹 Iniciando limpeza com filtros"
@@ -49,7 +49,7 @@ foreach ($pattern in $rawPatterns) {
 
     $regexPatterns += $pattern
     
-    if ($Verbose) {
+    if ($VerboseMode) {
         Write-Host "🔍 Padrão regex: $pattern"
     }
 }
@@ -68,7 +68,7 @@ try {
         $relativePath = $_.FullName
         foreach ($regex in $regexPatterns) {
             if ($relativePath -match $regex) { 
-                if ($Verbose) {
+                if ($VerboseMode) {
                     Write-Host "✅ Arquivo corresponde ao padrão '$regex': $relativePath"
                 }
                 return $true 

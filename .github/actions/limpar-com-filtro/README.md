@@ -126,20 +126,28 @@ patterns: "**/bin/*.*|**/obj/*.*|temp/**|*.tmp"
 ## ⚠️ Notas Importantes
 
 ### Segurança
+
 - **Cuidado com padrões muito amplos**: Padrões como `**/*.*` podem remover todos os arquivos do projeto
 - **Teste primeiro**: Sempre teste os padrões em um ambiente seguro antes de usar em produção
 - **Use `verbose: true`** para ver exatamente quais arquivos serão removidos
 
 ### Comportamento
+
 - A action remove **primeiro os arquivos** que correspondem aos padrões
 - **Depois remove as pastas vazias** recursivamente
 - Se `continue-on-error: false`, a action falha no primeiro erro encontrado
 - Se `continue-on-error: true`, registra warnings mas continua a execução
 
 ### Performance
+
 - Para grandes volumes de arquivos, a operação pode demorar
 - Use padrões específicos para melhorar a performance
 - A remoção de pastas vazias é feita iterativamente até não haver mais pastas vazias
+
+### Correção de Conflito de Parâmetros
+
+- O parâmetro interno `VerboseMode` foi renomeado para evitar conflito com o parâmetro comum `-Verbose` do PowerShell
+- Isso resolve erros como "A parameter with the name 'Verbose' was defined multiple times"
 
 ## 🐛 Troubleshooting
 

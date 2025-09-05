@@ -46,4 +46,4 @@ runs:
         $continueOnError = "${{ inputs.continue-on-error }}" -eq "true"
         $verbose = "${{ inputs.verbose }}" -eq "true"
         
-        & "${{ github.action_path }}\Limpar-ComFiltro.ps1" -PatternInput $patterns -BasePath $basePath -ContinueOnError $continueOnError -Verbose:$verbose
+        & "${{ github.action_path }}\Limpar-ComFiltro.ps1" -PatternInput $patterns -BasePath $basePath -ContinueOnError $continueOnError -VerboseMode $verbose
