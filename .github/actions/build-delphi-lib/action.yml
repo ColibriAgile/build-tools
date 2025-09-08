@@ -8,20 +8,9 @@ inputs:
   base-folder:
     description: Pasta raiz do repositório
     required: true
-  output-folder:
-    description: Pasta onde os arquivos gerados (.dcp, .bpl) serão copiados
-    required: true
   dcu-folder:
     description: Pasta para arquivos .dcu temporários (padrão será baseada na pasta base)
     required: false
-
-outputs:
-  dcp-file:
-    description: Caminho completo do arquivo .dcp gerado
-    value: ${{ steps.compile.outputs.dcp-file }}
-  bpl-file:
-    description: Caminho completo do arquivo .bpl gerado
-    value: ${{ steps.compile.outputs.bpl-file }}
 
 runs:
   using: composite
@@ -50,7 +39,6 @@ runs:
       call "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
 
   - name: Compilar biblioteca
-    id: compile
     shell: pwsh
     run: |
       $currentDir = Get-Location
@@ -59,13 +47,13 @@ runs:
       # Importar módulo de utilitários Delphi usando caminho da action
       Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
-      $arquivoDpkRelativo = "${{ inputs.dproj-file }}"
+      $arquivoDprojRelativo = "${{ inputs.dproj-file }}"
       $pastaBaseRelativa = "${{ inputs.base-folder }}"
       $pastaSaidaRelativa = "${{ inputs.output-folder }}"
       $pastaDcuRelativa = "${{ inputs.dcu-folder }}"
 
       # Converter caminhos relativos para absolutos
-      $arquivoDpk = [System.IO.Path]::GetFullPath($arquivoDpkRelativo)
+      $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
       $pastaSaida = [System.IO.Path]::GetFullPath($pastaSaidaRelativa)
       
@@ -76,56 +64,19 @@ runs:
           $pastaDcu = [System.IO.Path]::GetFullPath($pastaDcuRelativa)
       }
 
-      Write-Host "📂 Arquivo DPK: $arquivoDpk"
+      Write-Host "📂 Arquivo DPK: $arquivoDproj"
       Write-Host "📂 Pasta base: $pastaBase"
       Write-Host "📂 Pasta saída: $pastaSaida"
       Write-Host "📂 Pasta DCU: $pastaDcu"
 
       # Verifica se o arquivo DPK existe
-      if (-not (Test-Path $arquivoDpk)) {
-          Write-Output "::error:: ❌ Arquivo DPK não encontrado: $arquivoDpk"
+      if (-not (Test-Path $arquivoDproj)) {
+          Write-Output "::error:: ❌ Arquivo DPK não encontrado: $arquivoDproj"
           exit 1
       }
 
       Write-Host "::group::📋 Compilando com MSBUILD"
-      Invoke-XE2MSBuild -Dproj $arquivoDpk -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaSaida
+      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaSaida
       Write-Host "::endgroup::"
 
-      Write-Host "✅ Compilação concluída com sucesso!"
-
-      # Determina os nomes dos arquivos gerados
-      $nomeDpk = [System.IO.Path]::GetFileNameWithoutExtension($arquivoDpk)
-      $dcpFile = Join-Path $pastaDpk "$nomeDpk.dcp"
-      $bplFile = Join-Path $pastaDpk "$nomeDpk.bpl"
-      
-      # Caminhos de destino
-      $dcpDestino = Join-Path $pastaSaida "$nomeDpk.dcp"
-      $bplDestino = Join-Path $pastaSaida "$nomeDpk.bpl"
-
-      Write-Host "::group::📦 Copiando arquivos gerados"
-      
-      # Copia o arquivo .dcp para a pasta de saída
-      if (Test-Path $dcpFile) {
-          Copy-Item $dcpFile $pastaSaida -Force
-          Write-Host "✅ Arquivo $dcpFile copiado para $pastaSaida"
-      } else {
-          Write-Output "::warning:: ⚠️ Arquivo .dcp não encontrado: $dcpFile"
-      }
-      
-      # Copia o arquivo .bpl para a pasta de saída (se existir)
-      if (Test-Path $bplFile) {
-          Copy-Item $bplFile $pastaSaida -Force
-          Write-Host "✅ Arquivo $bplFile copiado para $pastaSaida"
-      } else {
-          Write-Host "ℹ️ Arquivo .bpl não encontrado (normal para algumas bibliotecas): $bplFile"
-      }
-      
-      Write-Host "::endgroup::"
-
-      # Define outputs para outros steps
-      Write-Output "dcp-file=$dcpDestino" >> $env:GITHUB_OUTPUT
-      if (Test-Path $bplFile) {
-          Write-Output "bpl-file=$bplDestino" >> $env:GITHUB_OUTPUT
-      }
-
-      Write-Host "🎉 Build da biblioteca concluído com sucesso!"
+      Write-Host "✅ Compilação concluída com sucesso!"           

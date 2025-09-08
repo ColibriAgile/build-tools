@@ -375,7 +375,6 @@ Alguns actions fazem download automático do `BuildTools.exe`:
   with:
     dpk-file: ./_agile-lib/prj/agileLib.dpk
     base-folder: ./
-    output-folder: ./build/libs
 
 - name: Compilar Biblioteca Colibri
   id: build-colibri
@@ -383,14 +382,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
   with:
     dpk-file: ./_colibri-lib/prj/colibriLib.dpk
     base-folder: ./
-    output-folder: ./build/libs
     dcu-folder: ./temp/dcu
-
-- name: Verificar arquivos gerados
-  shell: pwsh
-  run: |
-    Write-Host "DCP: ${{ steps.build-colibri.outputs.dcp-file }}"
-    Write-Host "BPL: ${{ steps.build-colibri.outputs.bpl-file }}"
 ```
 
 ### 4. Deploy para S3
