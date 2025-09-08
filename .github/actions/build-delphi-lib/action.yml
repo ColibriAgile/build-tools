@@ -1,9 +1,9 @@
 name: Build Delphi Library
-description: Executa o build de uma biblioteca Delphi (.dpk)
+description: Executa o build de uma biblioteca Delphi (.dproj) usando o MSBUILD
 
 inputs:
-  dpk-file:
-    description: Caminho completo para o arquivo .dpk da biblioteca
+  dproj-file:
+    description: Caminho completo para o arquivo .dproj da biblioteca
     required: true
   base-folder:
     description: Pasta raiz do repositório
@@ -26,6 +26,24 @@ outputs:
 runs:
   using: composite
   steps:
+  - name: Valida se o arquivo é um .dproj e se é válido
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      $arquivoDprojRelativo = "${{ inputs.dproj-file }}"
+      $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
+
+      if (-not (Test-Path $arquivoDproj)) {
+          Write-Output "::error:: ❌ Arquivo DPROJ não encontrado: $arquivoDproj"
+          exit 1
+      }
+
+      if ([System.IO.Path]::GetExtension($arquivoDproj).ToLower() -ne ".dproj") {
+          Write-Output "::error:: ❌ O arquivo especificado não é um .dproj válido: $arquivoDproj"
+          exit 1
+      }
+
   - name: Configurar ambiente Delphi
     shell: cmd
     run: |
@@ -41,7 +59,7 @@ runs:
       # Importar módulo de utilitários Delphi usando caminho da action
       Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
-      $arquivoDpkRelativo = "${{ inputs.dpk-file }}"
+      $arquivoDpkRelativo = "${{ inputs.dproj-file }}"
       $pastaBaseRelativa = "${{ inputs.base-folder }}"
       $pastaSaidaRelativa = "${{ inputs.output-folder }}"
       $pastaDcuRelativa = "${{ inputs.dcu-folder }}"
