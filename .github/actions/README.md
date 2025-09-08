@@ -33,8 +33,9 @@ Módulo com funções utilitárias para compilação Delphi:
 - `Invoke-DelphiCompiler`: Executa o compilador Delphi com controle de argumentos  
 - `Set-DelphiEnvironment`: Configura o ambiente Delphi (PATH, bibliotecas)
 - `Get-DelphiCompileOptions`: Gera opções padrão de compilação
+- `Invoke-XE2MSBuild`: Compila um projeto Delphi usando o MSBUILD
 
-**Actions que utilizam**: `build-delphi`, `build-delphi-lib`
+**Actions que utilizam**: `build-delphi`, `build-delphi-msbuild`
 
 **Importação**: Utiliza `${{ github.action_path }}` para localizar o módulo corretamente quando usado em repositórios externos.
 
@@ -76,7 +77,7 @@ graph TD
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
-    build-delphi-lib-workflow([🔧 build-delphi-lib])
+    build-delphi-msbuild-workflow([🔧 build-delphi-msbuild])
     build-sln-workflow([🔧 build-sln])
     build-python-workflow([🔧 build-python])
     invoke-workflow([📦 invoke])
@@ -116,7 +117,7 @@ graph TD
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
     class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
-    class build-delphi-workflow,build-delphi-lib-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
+    class build-delphi-workflow,build-delphi-msbuild-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
 
@@ -141,7 +142,7 @@ graph TD
 #### Actions Independentes
 
 - **🔧 build-delphi** - Compilação Delphi (standalone)
-- **🔧 build-delphi-lib** - Compilação de bibliotecas Delphi (standalone)
+- **🔧 build-delphi-msbuild** - Compilação de projetos Delphi usando o MSBUILD (standalone)
 - **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
 - **� assinar** - Assinatura de arquivos .exe (standalone)
@@ -175,12 +176,11 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inputs**: `arquivo-dpr`, `pasta-base`, `pasta-exe`
 - **Características**: Suporte a bibliotecas Agile e Colibri, compilação de recursos
 
-#### build-delphi-lib
+#### build-delphi-msbuild
 
-- **Função**: Compila bibliotecas Delphi (.dpk)
-- **Inputs**: `dpk-file`, `base-folder`, `output-folder`, `dcu-folder` (opcional)
-- **Outputs**: `dcp-file`, `bpl-file`
-- **Características**: Compilação de bibliotecas, cópia automática de arquivos .dcp/.bpl, suporte a diretório customizado
+- **Função**: Compila projetos Delphi (.dproj)
+- **Inputs**: `dproj-file`, `base-folder`, `exe-output-folder`, `dcu-folder` (opcional)
+- **Características**: Compilação de projetos Delphi (.dproj), usando o MSBUILD.
 
 #### build-sln
 
@@ -367,20 +367,20 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     arquivo-iss: ./setup.iss
 ```
 
-### 3. Compilação de Biblioteca Delphi
+### 3. Compilação de projetos Delphi usando o MSBUILD
 
 ```yaml
 - name: Compilar Biblioteca Agile
-  uses: ColibriAgile/build-tools/.github/actions/build-delphi-lib@master
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
   with:
-    dpk-file: ./_agile-lib/prj/agileLib.dpk
+    dproj-file: ./_agile-lib/prj/agileLib.dpk
     base-folder: ./
 
 - name: Compilar Biblioteca Colibri
   id: build-colibri
-  uses: ColibriAgile/build-tools/.github/actions/build-delphi-lib@master
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
   with:
-    dpk-file: ./_colibri-lib/prj/colibriLib.dpk
+    dproj-file: ./_colibri-lib/prj/colibriLib.dpk
     base-folder: ./
     dcu-folder: ./temp/dcu
 ```
