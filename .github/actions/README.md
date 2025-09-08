@@ -5,6 +5,7 @@ Este diretório contém actions customizados reutilizáveis para automatizar pro
 ## Índice
 
 - [Visão Geral](#visão-geral)
+- [Scripts Compartilhados](#scripts-compartilhados)
 - [Diagrama de Dependências](#diagrama-de-dependências)
 - [Actions Disponíveis](#actions-disponíveis)
 - [Workflows Típicos](#workflows-típicos)
@@ -19,6 +20,23 @@ Os actions estão organizados em categorias funcionais:
 - **🚀 Deploy**: Publicação e distribuição
 - **🧪 Testes**: Execução de testes e cobertura
 - **⚙️ Utilitários**: Funções auxiliares e configuração
+
+## Scripts Compartilhados
+
+Para evitar duplicação de código, as actions utilizam módulos PowerShell compartilhados localizados em `.github/scripts/`:
+
+### DelphiUtils.psm1
+
+Módulo com funções utilitárias para compilação Delphi:
+
+- `Split-CommandLineArgs`: Divide argumentos de linha de comando respeitando aspas
+- `Invoke-DelphiCompiler`: Executa o compilador Delphi com controle de argumentos  
+- `Set-DelphiEnvironment`: Configura o ambiente Delphi (PATH, bibliotecas)
+- `Get-DelphiCompileOptions`: Gera opções padrão de compilação
+
+**Actions que utilizam**: `build-delphi`, `build-delphi-lib`
+
+Ver [documentação completa dos scripts](./scripts/README.md) para mais detalhes.
 
 ## Diagrama de Dependências
 
@@ -56,6 +74,7 @@ graph TD
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
+    build-delphi-lib-workflow([🔧 build-delphi-lib])
     build-sln-workflow([🔧 build-sln])
     build-python-workflow([🔧 build-python])
     invoke-workflow([📦 invoke])
@@ -95,7 +114,7 @@ graph TD
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
     class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
-    class build-delphi-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
+    class build-delphi-workflow,build-delphi-lib-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
     class BuildTools external
 ```
 
@@ -120,6 +139,7 @@ graph TD
 #### Actions Independentes
 
 - **🔧 build-delphi** - Compilação Delphi (standalone)
+- **🔧 build-delphi-lib** - Compilação de bibliotecas Delphi (standalone)
 - **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
 - **� assinar** - Assinatura de arquivos .exe (standalone)
@@ -152,6 +172,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Compila projetos Delphi XE2
 - **Inputs**: `arquivo-dpr`, `pasta-base`, `pasta-exe`
 - **Características**: Suporte a bibliotecas Agile e Colibri, compilação de recursos
+
+#### build-delphi-lib
+
+- **Função**: Compila bibliotecas Delphi (.dpk)
+- **Inputs**: `dpk-file`, `base-folder`, `output-folder`, `dcu-folder` (opcional)
+- **Outputs**: `dcp-file`, `bpl-file`
+- **Características**: Compilação de bibliotecas, cópia automática de arquivos .dcp/.bpl, suporte a diretório customizado
 
 #### build-sln
 
@@ -338,7 +365,33 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     arquivo-iss: ./setup.iss
 ```
 
-### 3. Deploy para S3
+### 3. Compilação de Biblioteca Delphi
+
+```yaml
+- name: Compilar Biblioteca Agile
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-lib@master
+  with:
+    dpk-file: ./_agile-lib/prj/agileLib.dpk
+    base-folder: ./
+    output-folder: ./build/libs
+
+- name: Compilar Biblioteca Colibri
+  id: build-colibri
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-lib@master
+  with:
+    dpk-file: ./_colibri-lib/prj/colibriLib.dpk
+    base-folder: ./
+    output-folder: ./build/libs
+    dcu-folder: ./temp/dcu
+
+- name: Verificar arquivos gerados
+  shell: pwsh
+  run: |
+    Write-Host "DCP: ${{ steps.build-colibri.outputs.dcp-file }}"
+    Write-Host "BPL: ${{ steps.build-colibri.outputs.bpl-file }}"
+```
+
+### 4. Deploy para S3
 
 ```yaml
 - name: Deploy para S3
@@ -350,7 +403,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     tag-prefix: "app-"
 ```
 
-### 4. Workflow com Assinatura de Arquivo
+### 5. Workflow com Assinatura de Arquivo
 
 ```yaml
 - name: Build aplicação
@@ -370,7 +423,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-### 5. Publicação de Artefatos
+### 6. Publicação de Artefatos
 
 ```yaml
 - name: Empacotar
@@ -391,7 +444,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     keep-latest: 10
 ```
 
-### 6. Testes com Cobertura
+### 7. Testes com Cobertura
 
 ```yaml
 - name: Executar Testes
@@ -403,7 +456,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     repo-key: ${{ secrets.REPO_KEY }}
 ```
 
-### 7. Validação de Arquivos
+### 8. Validação de Arquivos
 
 ```yaml
 - name: Validar artefatos críticos
@@ -429,7 +482,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     echo "Arquivos não encontrados: ${{ steps.validar-opcionais.outputs.missing-files-count }}"
 ```
 
-### 8. Limpeza com Filtros
+### 9. Limpeza com Filtros
 
 ```yaml
 - name: Limpar arquivos de build .NET
