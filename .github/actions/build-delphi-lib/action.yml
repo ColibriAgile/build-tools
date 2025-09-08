@@ -69,46 +69,9 @@ runs:
           exit 1
       }
 
-      # Configura ambiente Delphi usando função compartilhada
-      $delphiPath = Set-DelphiEnvironment -PastaBase $pastaBase -PastaDcu $pastaDcu -PastaSaida $pastaSaida
-
-      Write-Host "::group::📋 PATH do processo"
-      $env:PATH.Split(';') | ForEach-Object { Write-Host "  $_" }
+      Write-Host "::group::📋 Compilando com MSBUILD"
+      Invoke-XE2MSBuild -Dproj $arquivoDpk -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaSaida
       Write-Host "::endgroup::"
-
-      $delphiExe = $env:DELPHI_EXE
-      
-      # Gera opções de compilação usando função compartilhada
-      $dccOptions = Get-DelphiCompileOptions -DelphiPath $delphiPath -PastaDcu $pastaDcu -PastaSaida $pastaSaida
-
-      # Força a criação das pastas necessárias
-      Write-Host "📁 Criando diretórios..."
-      New-Item -ItemType Directory -Path $pastaDcu -Force | Out-Null
-      New-Item -ItemType Directory -Path $pastaSaida -Force | Out-Null
-      Write-Host "✅ Diretórios criados com sucesso"
-
-      # Muda para o diretório do arquivo dpk
-      $pastaDpk = Split-Path $arquivoDpk
-      Set-Location $pastaDpk
-      Write-Host "📂 Mudando para diretório: $pastaDpk"
-
-      Write-Host "::group::🔧 Informações da compilação"
-      Write-Host "======================================================================="
-      Write-Host "📦 Compilando biblioteca: $arquivoDpk"
-      Write-Host "🛠️ Executável: $delphiExe"
-      Write-Host "📄 Arquivo: $arquivoDpk"
-      Write-Host "⚙️ Opções:"
-      Split-CommandLineArgs $dccOptions | ForEach-Object { Write-Host "  $_" }
-      Write-Host "======================================================================="
-      Write-Host "::endgroup::"
-
-      # Compila a biblioteca usando função compartilhada
-      Invoke-DelphiCompiler -DelphiExe $delphiExe -ProjectFile $arquivoDpk -Options $dccOptions
-
-      if ($LASTEXITCODE -ne 0) {
-          Write-Output "::error:: ❌ Falha na compilação da biblioteca $arquivoDpk (Exit Code: $LASTEXITCODE)"
-          exit 1
-      }
 
       Write-Host "✅ Compilação concluída com sucesso!"
 

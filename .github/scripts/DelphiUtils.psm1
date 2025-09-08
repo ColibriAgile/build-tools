@@ -17,34 +17,34 @@
     Retorna: @('-U"C:\Program Files\Delphi"', '-N"C:\temp"', 'file.pas')
 #>
 function Split-CommandLineArgs {
-    param([string]$CommandLine)
+  param([string]$CommandLine)
     
-    $args = @()
-    $current = ""
-    $inQuotes = $false
-    $i = 0
+  $args = @()
+  $current = ""
+  $inQuotes = $false
+  $i = 0
         
-    while ($i -lt $CommandLine.Length) {
-        $char = $CommandLine[$i]
-        if ($char -eq '"' -and ($i -eq 0 -or $CommandLine[$i - 1] -ne '`')) {
-            $inQuotes = -not $inQuotes
-            $current += $char
-        }
-        elseif ($char -eq ' ' -and -not $inQuotes) {
-            if ($current -ne "") {
-                $args += $current
-                $current = ""
-            }
-        }
-        else {
-            $current += $char
-        }
-        $i++
+  while ($i -lt $CommandLine.Length) {
+    $char = $CommandLine[$i]
+    if ($char -eq '"' -and ($i -eq 0 -or $CommandLine[$i - 1] -ne '`')) {
+      $inQuotes = -not $inQuotes
+      $current += $char
     }
-    if ($current -ne "") {
+    elseif ($char -eq ' ' -and -not $inQuotes) {
+      if ($current -ne "") {
         $args += $current
+        $current = ""
+      }
     }
-    return $args
+    else {
+      $current += $char
+    }
+    $i++
+  }
+  if ($current -ne "") {
+    $args += $current
+  }
+  return $args
 }
 
 <#
@@ -71,55 +71,56 @@ function Split-CommandLineArgs {
     Esta função atualiza a variável global $LASTEXITCODE com o código de saída do processo
 #>
 function Invoke-DelphiCompiler {
-    param(
-        [Parameter(Mandatory=$true)]
-        [string]$DelphiExe,
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DelphiExe,
         
-        [Parameter(Mandatory=$true)]
-        [string]$ProjectFile,
+    [Parameter(Mandatory = $true)]
+    [string]$ProjectFile,
         
-        [Parameter(Mandatory=$true)]
-        [string]$Options
-    )
+    [Parameter(Mandatory = $true)]
+    [string]$Options
+  )
     
-    # Verifica se o executável do Delphi existe
-    if (-not (Test-Path $DelphiExe)) {
-        Write-Output "::error:: ❌ Executável do Delphi não encontrado: $DelphiExe"
-        $global:LASTEXITCODE = 1
-        return
-    }
+  # Verifica se o executável do Delphi existe
+  if (-not (Test-Path $DelphiExe)) {
+    Write-Output "::error:: ❌ Executável do Delphi não encontrado: $DelphiExe"
+    $global:LASTEXITCODE = 1
+    return
+  }
     
-    # Verifica se o arquivo de projeto existe
-    if (-not (Test-Path $ProjectFile)) {
-        Write-Output "::error:: ❌ Arquivo de projeto não encontrado: $ProjectFile"
-        $global:LASTEXITCODE = 1
-        return
-    }
+  # Verifica se o arquivo de projeto existe
+  if (-not (Test-Path $ProjectFile)) {
+    Write-Output "::error:: ❌ Arquivo de projeto não encontrado: $ProjectFile"
+    $global:LASTEXITCODE = 1
+    return
+  }
     
-    # Monta o comando completo como string
-    $fullCommand = "`"$ProjectFile`" $Options"
+  # Monta o comando completo como string
+  $fullCommand = "`"$ProjectFile`" $Options"
     
-    Write-Host "🔧 Executando compilador Delphi..."
-    Write-Host "   Executável: $DelphiExe"
-    Write-Host "   Comando: $fullCommand"
+  Write-Host "🔧 Executando compilador Delphi..."
+  Write-Host "   Executável: $DelphiExe"
+  Write-Host "   Comando: $fullCommand"
     
-    try {
-        # Executa usando Start-Process para melhor controle dos argumentos
-        $process = Start-Process -FilePath $DelphiExe -ArgumentList $fullCommand -Wait -PassThru -NoNewWindow
+  try {
+    # Executa usando Start-Process para melhor controle dos argumentos
+    $process = Start-Process -FilePath $DelphiExe -ArgumentList $fullCommand -Wait -PassThru -NoNewWindow
         
-        # Atualiza a variável global LASTEXITCODE
-        $global:LASTEXITCODE = $process.ExitCode
+    # Atualiza a variável global LASTEXITCODE
+    $global:LASTEXITCODE = $process.ExitCode
         
-        if ($process.ExitCode -eq 0) {
-            Write-Host "✅ Compilação concluída com sucesso (Exit Code: $($process.ExitCode))"
-        } else {
-            Write-Host "❌ Compilação falhou (Exit Code: $($process.ExitCode))"
-        }
+    if ($process.ExitCode -eq 0) {
+      Write-Host "✅ Compilação concluída com sucesso (Exit Code: $($process.ExitCode))"
     }
-    catch {
-        Write-Output "::error:: ❌ Erro ao executar o compilador Delphi: $($_.Exception.Message)"
-        $global:LASTEXITCODE = 1
+    else {
+      Write-Host "❌ Compilação falhou (Exit Code: $($process.ExitCode))"
     }
+  }
+  catch {
+    Write-Output "::error:: ❌ Erro ao executar o compilador Delphi: $($_.Exception.Message)"
+    $global:LASTEXITCODE = 1
+  }
 }
 
 <#
@@ -143,35 +144,35 @@ function Invoke-DelphiCompiler {
     Set-DelphiEnvironment -PastaBase "C:\src" -PastaDcu "C:\temp\dcu" -PastaSaida "C:\output"
 #>
 function Set-DelphiEnvironment {
-    param(
-        [Parameter(Mandatory=$true)]
-        [string]$PastaBase,
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$PastaBase,
         
-        [Parameter(Mandatory=$true)]
-        [string]$PastaDcu,
+    [Parameter(Mandatory = $true)]
+    [string]$PastaDcu,
         
-        [Parameter(Mandatory=$true)]
-        [string]$PastaSaida
-    )
+    [Parameter(Mandatory = $true)]
+    [string]$PastaSaida
+  )
     
-    # Adiciona as pastas de UI das bibliotecas
-    $agileLibUi = Join-Path $PastaBase "\_agile-lib\src\ui"
-    $colibriLibUi = Join-Path $PastaBase "\_colibri-lib\src\ui"
+  # Adiciona as pastas de UI das bibliotecas
+  $agileLibUi = Join-Path $PastaBase "\_agile-lib\src\ui"
+  $colibriLibUi = Join-Path $PastaBase "\_colibri-lib\src\ui"
 
-    # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu + ';' + $pastaSaida + pastas UI
-    $delphiPath = "$env:DELPHI_PATH;$PastaDcu;$PastaSaida;$agileLibUi;$colibriLibUi"
+  # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu + ';' + $pastaSaida + pastas UI
+  $delphiPath = "$env:DELPHI_PATH;$PastaDcu;$PastaSaida;$agileLibUi;$colibriLibUi"
           
-    # Adiciona os paths do delphiPath ao PATH do processo atual
-    $env:PATH = "$delphiPath;$env:PATH"
+  # Adiciona os paths do delphiPath ao PATH do processo atual
+  $env:PATH = "$delphiPath;$env:PATH"
     
-    Write-Host "🔧 Ambiente Delphi configurado:"
-    Write-Host "   Pasta base: $PastaBase"
-    Write-Host "   Pasta DCU: $PastaDcu"
-    Write-Host "   Pasta saída: $PastaSaida"
-    Write-Host "   Agile Lib UI: $agileLibUi"
-    Write-Host "   Colibri Lib UI: $colibriLibUi"
+  Write-Host "🔧 Ambiente Delphi configurado:"
+  Write-Host "   Pasta base: $PastaBase"
+  Write-Host "   Pasta DCU: $PastaDcu"
+  Write-Host "   Pasta saída: $PastaSaida"
+  Write-Host "   Agile Lib UI: $agileLibUi"
+  Write-Host "   Colibri Lib UI: $colibriLibUi"
     
-    return $delphiPath
+  return $delphiPath
 }
 
 <#
@@ -195,22 +196,108 @@ function Set-DelphiEnvironment {
     Get-DelphiCompileOptions -DelphiPath "C:\lib1;C:\lib2" -PastaDcu "C:\temp" -PastaSaida "C:\output"
 #>
 function Get-DelphiCompileOptions {
-    param(
-        [Parameter(Mandatory=$true)]
-        [string]$DelphiPath,
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DelphiPath,
         
-        [Parameter(Mandatory=$true)]
-        [string]$PastaDcu,
+    [Parameter(Mandatory = $true)]
+    [string]$PastaDcu,
         
-        [Parameter(Mandatory=$true)]
-        [string]$PastaSaida
-    )
+    [Parameter(Mandatory = $true)]
+    [string]$PastaSaida
+  )
     
-    $scopeNames = $env:DELPHI_SCOPE_NAMES
-    $aliases = "Generics.Collections=System.Generics.Collections;Generics.Defaults=System.Generics.Defaults;WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE"
+  $scopeNames = $env:DELPHI_SCOPE_NAMES
+  $aliases = "Generics.Collections=System.Generics.Collections;Generics.Defaults=System.Generics.Defaults;WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE"
     
-    return "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$DelphiPath`" -N`"$PastaDcu`" -E`"$PastaSaida`" -NS`"$scopeNames`" -A`"$aliases`""
+  return "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$DelphiPath`" -N`"$PastaDcu`" -E`"$PastaSaida`" -NS`"$scopeNames`" -A`"$aliases`""
+}
+
+<#
+.SYNOPSIS
+    Compila projetos Delphi XE2 usando MSBuild
+    
+.DESCRIPTION
+    Esta função utiliza o MSBuild para compilar projetos Delphi XE2 (.dproj),
+    configurando automaticamente os caminhos de saída para DCUs, BPLs e executáveis
+    
+.PARAMETER Dproj
+    Caminho completo para o arquivo de projeto Delphi (.dproj)
+    
+.PARAMETER Config
+    Configuração de build (Release ou Debug). Padrão: "Release"
+    
+.PARAMETER Platform
+    Plataforma de destino (Win32, Win64). Padrão: "Win32"
+    
+.PARAMETER DcuOut
+    Pasta de saída para arquivos .dcu. Padrão: "../../dcu"
+    
+.PARAMETER BplOut
+    Pasta de saída para arquivos .bpl. Padrão: "../../dcu"
+    
+.PARAMETER ExeOut
+    Pasta de saída para executáveis. Padrão: "temp"
+    
+.EXAMPLE
+    Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj"
+    Compila o projeto usando configurações padrão
+    
+.EXAMPLE
+    Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -Config "Debug" -Platform "Win64" -ExeOut "output"
+    Compila o projeto em modo Debug para plataforma Win64 com pasta de saída customizada
+    
+.NOTES
+    Esta função requer que o RAD Studio 9.0 (XE2) esteja instalado em:
+    C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat
+    
+    A função automaticamente cria as pastas de saída se não existirem
+#>
+function Invoke-XE2MSBuild {
+  param(
+    [string]$Dproj,
+    [string]$Config = "Release",
+    [string]$Platform = "Win32",
+    [string]$DcuOut = "../../dcu",
+    [string]$BplOut = "../../dcu",
+    [string]$ExeOut = "temp"
+  )
+
+  Write-Host "Iniciando a compilação..."
+
+  if (-not (Test-Path $Dproj)) { 
+    throw "Arquivo de projeto não encontrado: $Dproj" 
+  }
+
+  if (-not (Test-Path $DcuOut)) { 
+    Write-Host "📂 Criando pasta de output para as DCUs » $([System.IO.Path]::GetFullPath($DcuOut))"
+    New-Item -Path $DcuOut -ItemType Directory -Force | Out-Null
+  }
+
+  if (-not (Test-Path $BplOut)) { 
+    Write-Host "📂 Criando pasta de output para as BPLs » $([System.IO.Path]::GetFullPath($BplOut))"
+    New-Item -Path $BplOut -ItemType Directory -Force | Out-Null
+  }
+
+  if (-not (Test-Path $ExeOut)) { 
+    Write-Host "📂 Criando pasta de output para os EXEs » $([System.IO.Path]::GetFullPath($ExeOut))"
+    New-Item -Path $ExeOut -ItemType Directory -Force | Out-Null
+  }
+
+  $rs = "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
+  $ms = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
+  Write-Host "ℹ️ Usando MSBUILD » `"$ms`""
+  $unitSearchPath = "/p:DCC_UnitSearchPath=`"D:/Vcl/Xe2lib;D:/Vcl/Xe2bpl`""
+  $dcuOutputPath = "/p:DCC_DcuOutput=`"$DcuOut`""
+  $bplOutputPath = "/p:DCC_BplOutput=`"$BplOut`""
+  $exeOutputPath = "/p:DCC_ExeOutput=`"$ExeOut`""
+  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath"
+  cmd /c $cmd
+
+  if ($LASTEXITCODE) { 
+    throw "Build falhou ($LASTEXITCODE)" 
+  }
 }
 
 # Exporta as funções para uso externo
-Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions
+Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild
