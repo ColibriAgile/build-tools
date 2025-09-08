@@ -288,9 +288,9 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 #### limpar-ambiente
 
-- **Função**: Remove pastas recursivamente
-- **Inputs**: `pastas`, `continuar-erro`, `verbose`
-- **Características**: Múltiplas pastas, tolerância a erros
+- **Função**: Remove pastas recursivamente com exclusões seletivas
+- **Inputs**: `folders`, `excludes`, `create-if-not-exist`, `continue-on-error`, `verbose`
+- **Características**: Múltiplas pastas, exclusões com wildcards, tolerância a erros, limpeza seletiva
 
 #### limpar-com-filtro
 

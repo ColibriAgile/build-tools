@@ -6,6 +6,10 @@ inputs:
   folders:
     description: 'Lista de pastas para limpar (separadas por vírgula ou nova linha)'
     required: true
+  excludes:
+    description: 'Lista de pastas ou arquivos a serem excluídos da limpeza (separados por vírgula ou nova linha)'
+    required: false
+    default: ''
   create-if-not-exist:
     description: 'Criar a pasta se ela não existir (true/false)'
     required: false
@@ -28,6 +32,7 @@ runs:
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
         $folders = "${{ inputs.folders }}"
+        $excludes = "${{ inputs.excludes }}"
         $continuarErro = "${{ inputs.continue-on-error }}" -eq "true"
         $verbose = "${{ inputs.verbose }}" -eq "true"
         $criarSeNaoExistir = "${{ inputs.create-if-not-exist }}" -eq "true"
@@ -38,11 +43,20 @@ runs:
           Write-Host "  - Continuar em caso de erro: $continuarErro" -ForegroundColor Gray
           Write-Host "  - Criar se não existir: $criarSeNaoExistir" -ForegroundColor Gray
           Write-Host "  - Modo verbose: $verbose" -ForegroundColor Gray
+          if ($listaExclusoes.Count -gt 0) {
+            Write-Host "  - Exclusões configuradas: $($listaExclusoes.Count)" -ForegroundColor Gray
+          }
           Write-Host ""
         }
         
         # Processar lista de folders (suporta vírgula ou nova linha como separador)
         $listafolders = $folders -split '[,\n\r]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
+        
+        # Processar lista de exclusões (suporta vírgula ou nova linha como separador)
+        $listaExclusoes = @()
+        if ($excludes -and $excludes.Trim() -ne "") {
+          $listaExclusoes = $excludes -split '[,\n\r]' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
+        }
         
         if ($listafolders.Count -eq 0) {
           Write-Output "::warning:: ⚠️  Nenhuma pasta foi especificada para limpeza"
@@ -54,6 +68,13 @@ runs:
           foreach ($pasta in $listafolders) {
             Write-Host "  - $pasta" -ForegroundColor Gray
           }
+          
+          if ($listaExclusoes.Count -gt 0) {
+            Write-Host "Exclusões configuradas:" -ForegroundColor Yellow
+            foreach ($exclusao in $listaExclusoes) {
+              Write-Host "  - $exclusao" -ForegroundColor Gray
+            }
+          }
           Write-Host ""
         }
         
@@ -63,6 +84,26 @@ runs:
         
         foreach ($pasta in $listafolders) {
           try {
+            # Verificar se a pasta está na lista de exclusões
+            $pastaExcluida = $false
+            foreach ($exclusao in $listaExclusoes) {
+              # Normalizar caminhos para comparação
+              $pastaNormalizada = [System.IO.Path]::GetFullPath($pasta)
+              $exclusaoNormalizada = [System.IO.Path]::GetFullPath($exclusao)
+              
+              if ($pastaNormalizada -eq $exclusaoNormalizada -or $pasta -like $exclusao) {
+                $pastaExcluida = $true
+                break
+              }
+            }
+            
+            if ($pastaExcluida) {
+              if ($verbose) {
+                Write-Host "🚫 Pasta '$pasta' excluída da limpeza (está na lista de exclusões)" -ForegroundColor Magenta
+              }
+              continue
+            }
+            
             if ($criarSeNaoExistir -and -not (Test-Path $pasta)) {
               Write-Host "ℹ️  Criando pasta: $pasta" -ForegroundColor Yellow
               New-Item -Path $pasta -ItemType Directory -Force | Out-Null
@@ -82,11 +123,45 @@ runs:
                 Write-Host "Limpando pasta: $pasta"
               }
               
-              # Remover recursivamente com força
-              Remove-Item -Path $pasta -Recurse -Force -ErrorAction Stop
-              
-              if ($verbose) {
-                Write-Host "✅ Pasta '$pasta' limpa com sucesso" -ForegroundColor Green
+              # Se há exclusões, limpar seletivamente
+              if ($listaExclusoes.Count -gt 0) {
+                $itens = Get-ChildItem -Path $pasta -Force
+                $itensRemovidos = 0
+                
+                foreach ($item in $itens) {
+                  $itemExcluido = $false
+                  $caminhoCompleto = $item.FullName
+                  
+                  foreach ($exclusao in $listaExclusoes) {
+                    # Verificar se o item ou seu caminho está na lista de exclusões
+                    if ($item.Name -like $exclusao -or $caminhoCompleto -like "*$exclusao*" -or $exclusao -like "*$($item.Name)*") {
+                      $itemExcluido = $true
+                      if ($verbose) {
+                        Write-Host "  🚫 Excluindo da limpeza: $($item.Name)" -ForegroundColor Magenta
+                      }
+                      break
+                    }
+                  }
+                  
+                  if (-not $itemExcluido) {
+                    Remove-Item -Path $caminhoCompleto -Recurse -Force -ErrorAction Stop
+                    $itensRemovidos++
+                    if ($verbose) {
+                      Write-Host "  🗑️  Removido: $($item.Name)" -ForegroundColor Gray
+                    }
+                  }
+                }
+                
+                if ($verbose) {
+                  Write-Host "✅ Pasta '$pasta' limpa seletivamente ($itensRemovidos itens removidos)" -ForegroundColor Green
+                }
+              } else {
+                # Remover recursivamente com força (comportamento original)
+                Remove-Item -Path $pasta -Recurse -Force -ErrorAction Stop
+                
+                if ($verbose) {
+                  Write-Host "✅ Pasta '$pasta' limpa completamente" -ForegroundColor Green
+                }
               }
               
               $foldersLimpas++
@@ -116,6 +191,9 @@ runs:
         Write-Host "=== Resumo da limpeza ===" -ForegroundColor Cyan
         Write-Host "Total de folders processadas: $totalfolders" -ForegroundColor White
         Write-Host "folders limpas com sucesso: $foldersLimpas" -ForegroundColor Green
+        if ($listaExclusoes.Count -gt 0) {
+          Write-Host "Exclusões aplicadas: $($listaExclusoes.Count)" -ForegroundColor Magenta
+        }
         if ($foldersComErro -gt 0) {
           Write-Host "folders com erro: $foldersComErro" -ForegroundColor Red
         }

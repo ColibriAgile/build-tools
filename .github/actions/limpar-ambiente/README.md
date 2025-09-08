@@ -6,6 +6,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 - ✅ Remove múltiplas pastas recursivamente
 - ✅ Suporte a lista de pastas separadas por vírgula ou quebra de linha
+- ✅ **[NOVO]** Exclusão seletiva de pastas e arquivos da limpeza
 - ✅ Opção para criar pastas se não existirem antes de limpar
 - ✅ Opção para continuar execução mesmo com erros
 - ✅ Modo verbose para informações detalhadas
@@ -17,6 +18,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 | Input | Descrição | Obrigatório | Padrão |
 |-------|-----------|-------------|---------|
 | `folders` | Lista de pastas para limpar (separadas por vírgula ou nova linha) | ✅ | - |
+| `excludes` | Lista de pastas ou arquivos a serem excluídos da limpeza (separados por vírgula ou nova linha) | ❌ | `""` |
 | `create-if-not-exist` | Criar a pasta se ela não existir | ❌ | `false` |
 | `continue-on-error` | Continuar execução mesmo se ocorrer erro ao limpar alguma pasta | ❌ | `true` |
 | `verbose` | Exibir informações detalhadas durante a limpeza | ❌ | `false` |
@@ -35,6 +37,23 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
       node_modules
 ```
 
+### Exemplo com Exclusões
+
+```yaml
+- name: Limpar workspace preservando configurações
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
+  with:
+    folders: |
+      dist
+      build
+      temp
+    excludes: |
+      dist/config
+      build/*.config
+      temp/importante.txt
+    verbose: true
+```
+
 ### Exemplo com Múltiplas Pastas (separadas por vírgula)
 
 ```yaml
@@ -42,6 +61,7 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     folders: "temp, logs, cache, .tmp"
+    excludes: "logs/important.log, cache/config.json"
 ```
 
 ### Exemplo com Variáveis de Ambiente
@@ -71,6 +91,11 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
       coverage
       .nyc_output
       logs
+    excludes: |
+      dist/production
+      build/Release
+      logs/sistema.log
+      *.config
     continue-on-error: false  # Falha se não conseguir limpar alguma pasta
     verbose: true         # Informações detalhadas
 ```
@@ -103,6 +128,16 @@ Esta action remove recursivamente todos os arquivos e pastas especificadas para 
 
 ## Comportamento
 
+### Exclusões Seletivas
+
+O parâmetro `excludes` permite especificar pastas e arquivos que devem ser preservados durante a limpeza:
+
+- **Exclusão de pasta inteira**: Se uma pasta está na lista de exclusões, ela é completamente ignorada na limpeza
+- **Exclusão seletiva**: Se há exclusões configuradas, apenas os itens que não estão na lista de exclusões são removidos
+- **Suporte a wildcards**: Aceita padrões como `*.config`, `temp*`, `build/Release/*`, etc.
+- **Caminhos relativos e absolutos**: Funciona com ambos os tipos de caminho
+- **Múltiplos separadores**: Use vírgula ou nova linha para separar múltiplas exclusões
+
 ### Tratamento de Erros
 
 - **`continue-on-error: true`** (padrão): Se uma pasta não puder ser removida, o erro será registrado mas a execução continuará com as próximas pastas
@@ -119,7 +154,9 @@ Quando `verbose: true`, a action exibirá:
 
 - Configurações utilizadas
 - Lista detalhada das pastas a serem processadas
+- **Lista de exclusões configuradas**
 - Status de cada operação de limpeza
+- **Itens excluídos da limpeza**
 - Emojis e cores para melhor visualização
 
 ### Resumo
@@ -128,6 +165,7 @@ Ao final da execução, a action sempre exibe:
 
 - Total de pastas processadas
 - Número de pastas limpas com sucesso
+- **Número de exclusões aplicadas**
 - Número de pastas que apresentaram erros (se houver)
 
 ## Casos de Uso Comuns
@@ -145,6 +183,23 @@ Ao final da execução, a action sempre exibe:
       target
 ```
 
+### Limpeza Seletiva Preservando Configurações
+
+```yaml
+- name: Limpar build preservando configurações de produção
+  uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
+  with:
+    folders: |
+      dist
+      build
+      temp
+    excludes: |
+      dist/config/production.json
+      build/Release
+      *.config
+      .env.production
+```
+
 ### Limpeza de Dependencies
 
 ```yaml
@@ -160,14 +215,18 @@ Ao final da execução, a action sempre exibe:
 ### Limpeza de Logs e Temporários
 
 ```yaml
-- name: Limpar arquivos temporários
+- name: Limpar arquivos temporários preservando logs importantes
   uses: ColibriAgile/build-tools/.github/actions/limpar-ambiente@master
   with:
     folders: |
       logs
       temp
       .tmp
-      *.log
+      cache
+    excludes: |
+      logs/sistema.log
+      logs/error.log
+      temp/session-*
     continue-on-error: true
 ```
 
@@ -190,11 +249,20 @@ Ao final da execução, a action sempre exibe:
 
 1. **Cuidado com Caminhos**: Certifique-se de que os caminhos especificados estão corretos, pois a remoção é irreversível
 2. **Permissões**: A action precisa de permissões de escrita nas pastas especificadas
-3. **Separadores**: Você pode usar vírgula (`,`) ou quebra de linha como separadores na lista de pastas
+3. **Separadores**: Você pode usar vírgula (`,`) ou quebra de linha como separadores na lista de pastas e exclusões
 4. **Espaços**: Espaços em branco ao redor dos nomes das pastas são automaticamente removidos
 5. **Pastas Inexistentes**: Por padrão, pastas que não existem são ignoradas silenciosamente
 6. **Criação de Pastas**: Quando `create-if-not-exist: true`, pastas inexistentes serão criadas antes da limpeza, garantindo que existam após o processo
 7. **Estrutura de Diretórios**: Use `create-if-not-exist: true` quando precisar garantir que determinados diretórios existam após a limpeza (útil para estruturas de build)
+8. **[NOVO] Exclusões Flexíveis**: O parâmetro `excludes` oferece máxima flexibilidade:
+   - Use wildcards (`*.config`, `temp*`) para padrões
+   - Combine caminhos relativos e absolutos
+   - Exclua pastas inteiras ou arquivos específicos
+   - A verificação de exclusões é case-insensitive por padrão
+9. **[NOVO] Comportamento das Exclusões**:
+   - Se uma pasta está na lista de exclusões, ela é completamente ignorada
+   - Se há exclusões configuradas, a limpeza dentro das pastas torna-se seletiva
+   - Exclusões têm prioridade sobre a limpeza (sempre preserva o que está excluído)
 
 ## Branding
 
