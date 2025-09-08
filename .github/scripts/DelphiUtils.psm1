@@ -286,12 +286,14 @@ function Invoke-XE2MSBuild {
 
   $rs = "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
   $ms = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
+  $dcuOutFull = [System.IO.Path]::GetFullPath($DcuOut)
   Write-Host "ℹ️ Usando MSBUILD » `"$ms`""
-  $unitSearchPath = "/p:DCC_UnitSearchPath=`"D:/Vcl/Xe2lib;D:/Vcl/Xe2bpl`""
+  $unitSearchPath = "/p:DCC_UnitSearchPath=`"$dcuOutFull;D:/Vcl/Xe2lib;D:/Vcl/Xe2bpl`""
   $dcuOutputPath = "/p:DCC_DcuOutput=`"$DcuOut`""
   $bplOutputPath = "/p:DCC_BplOutput=`"$BplOut`""
   $exeOutputPath = "/p:DCC_ExeOutput=`"$ExeOut`""
   $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath"
+  Write-Host "🔧 Comando: $cmd"
   cmd /c $cmd
 
   if ($LASTEXITCODE) { 
