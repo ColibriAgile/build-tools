@@ -13,6 +13,7 @@ Esta action compila bibliotecas Delphi (arquivos .dproj) e copia os arquivos ger
 | `dpk-file` | Caminho completo para o arquivo .dproj da biblioteca | ✅ | - |
 | `base-folder` | Pasta raiz do repositório | ✅ | - |
 | `dcu-folder` | Pasta para arquivos .dcu temporários | ❌ | `{base-folder}/dcu` |
+| `exe-output-folder` | Pasta onde o exe será gerado | ❌ | `temp` |
 
 
 ## 📝 Exemplo de Uso

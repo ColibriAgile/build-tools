@@ -8,6 +8,10 @@ inputs:
   base-folder:
     description: Pasta raiz do repositório
     required: true
+  exe-output-folder:
+    description: Pasta onde o executável será gerado
+    default: 'temp'
+    required: false
   dcu-folder:
     description: Pasta para arquivos .dcu temporários (padrão será baseada na pasta base)
     required: false
@@ -49,13 +53,13 @@ runs:
       
       $arquivoDprojRelativo = "${{ inputs.dproj-file }}"
       $pastaBaseRelativa = "${{ inputs.base-folder }}"
-      $pastaSaidaRelativa = "${{ inputs.output-folder }}"
       $pastaDcuRelativa = "${{ inputs.dcu-folder }}"
+      $pastaSaidaRelativa = "${{ inputs.exe-output-folder }}"
 
       # Converter caminhos relativos para absolutos
       $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
-      $pastaSaida = [System.IO.Path]::GetFullPath($pastaSaidaRelativa)
+      $pastaExe = [System.IO.Path]::GetFullPath($pastaSaidaRelativa)
       
       # Define pasta DCU (usa a informada ou cria uma baseada na pasta base)
       if ([string]::IsNullOrWhiteSpace($pastaDcuRelativa)) {
@@ -66,7 +70,7 @@ runs:
 
       Write-Host "📂 Arquivo DPK: $arquivoDproj"
       Write-Host "📂 Pasta base: $pastaBase"
-      Write-Host "📂 Pasta saída: $pastaSaida"
+      Write-Host "📂 Pasta exe: $pastaExe"
       Write-Host "📂 Pasta DCU: $pastaDcu"
 
       # Verifica se o arquivo DPK existe
@@ -76,7 +80,7 @@ runs:
       }
 
       Write-Host "::group::📋 Compilando com MSBUILD"
-      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaSaida
+      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe
       Write-Host "::endgroup::"
 
       Write-Host "✅ Compilação concluída com sucesso!"           
