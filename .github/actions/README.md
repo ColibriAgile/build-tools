@@ -36,6 +36,8 @@ Módulo com funções utilitárias para compilação Delphi:
 
 **Actions que utilizam**: `build-delphi`, `build-delphi-lib`
 
+**Importação**: Utiliza `${{ github.action_path }}` para localizar o módulo corretamente quando usado em repositórios externos.
+
 Ver [documentação completa dos scripts](./scripts/README.md) para mais detalhes.
 
 ## Diagrama de Dependências

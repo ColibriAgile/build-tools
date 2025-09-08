@@ -26,8 +26,8 @@ runs:
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       
-      # Importar módulo de utilitários Delphi
-      Import-Module "${{ github.workspace }}/.github/scripts/DelphiUtils.psm1" -Force
+      # Importar módulo de utilitários Delphi usando caminho da action
+      Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
       $arquivoDprRelativo = "${{ inputs.dpr-file }}"
       $pastaExeRelativa = "${{ inputs.exe-folder }}"

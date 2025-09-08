@@ -76,7 +76,7 @@ Esta action compila bibliotecas Delphi (arquivos .dpk) e copia os arquivos gerad
 ## 🔍 Funcionamento
 
 1. **Configuração do Ambiente**: Executa o script `rsvars.bat` do Delphi para configurar as variáveis de ambiente
-2. **Importação do Módulo**: Importa o módulo `DelphiUtils.psm1` com funções compartilhadas
+2. **Importação do Módulo**: Importa o módulo `DelphiUtils.psm1` usando `github.action_path` para localizar o script corretamente
 3. **Preparação dos Caminhos**: Converte caminhos relativos para absolutos e configura os diretórios necessários
 4. **Configuração do PATH**: Usa a função `Set-DelphiEnvironment` para configurar o ambiente Delphi
 5. **Criação de Diretórios**: Força a criação das pastas DCU e de saída
@@ -84,14 +84,16 @@ Esta action compila bibliotecas Delphi (arquivos .dpk) e copia os arquivos gerad
 7. **Cópia de Arquivos**: Copia os arquivos .dcp e .bpl (se existir) para a pasta de saída
 8. **Outputs**: Define os caminhos dos arquivos gerados como outputs para uso em outros steps
 
-## 🔧 Módulos Compartilhados
+## 🔧 Módulo Compartilhado
 
 Esta action utiliza o módulo PowerShell `DelphiUtils.psm1` localizado em `.github/scripts/`, que contém funções reutilizáveis para compilação Delphi:
 
 - `Split-CommandLineArgs`: Divide argumentos de linha de comando respeitando aspas
-- `Invoke-DelphiCompiler`: Executa o compilador Delphi com controle de argumentos
+- `Invoke-DelphiCompiler`: Executa o compilador Delphi com controle de argumentos e validações
 - `Set-DelphiEnvironment`: Configura o ambiente Delphi (PATH, bibliotecas)
 - `Get-DelphiCompileOptions`: Gera opções padrão de compilação
+
+**Nota**: O módulo é importado usando `${{ github.action_path }}` que aponta para o diretório da action, permitindo uso correto em repositórios externos.
 
 ## ⚠️ Observações
 
