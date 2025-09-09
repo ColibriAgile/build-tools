@@ -72,6 +72,7 @@ runs:
       }
       
       # Garante que as quebras de linha sejam substituídas por ponto e vírgula
+      $caminhosAdicionais = "${{ inputs.additional-unit-paths }}"
       $caminhosAdicionais = $caminhosAdicionais -replace "`r`n|`n|`r", ';'
 
       Write-Host "📂 Arquivo DPK: $arquivoDproj"
