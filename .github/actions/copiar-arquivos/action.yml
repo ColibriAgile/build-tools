@@ -1,0 +1,165 @@
+name: Copiar arquivos e pastas
+description: Copia arquivos/pastas de acordo com a lista de mapeamentos source->target
+
+inputs:
+  source-targets:
+    description: Lista de pastas/arquivos a serem copiados, no formato 'source->target' separados por quebra de linha
+    required: true
+  validate-source:
+    description: Valida se o arquivo/pasta de origem existe e interrompe com erro se não existir
+    required: false
+    default: 'true'
+  overwrite:
+    description: Sobrescreve o destino se já existir
+    required: false
+    default: 'true'
+  clean-target:
+    description: 'Limpa a pasta de destino antes da cópia (somente quando o destino é uma pasta)'
+    required: false
+    default: 'false'
+
+outputs:
+  files-copied:
+    description: 'Número total de arquivos copiados'
+    value: ${{ steps.copy-files.outputs.files-copied }}
+  folders-copied:
+    description: 'Número total de pastas copiadas'
+    value: ${{ steps.copy-files.outputs.folders-copied }}
+  mappings-processed:
+    description: 'Número de mapeamentos processados'
+    value: ${{ steps.copy-files.outputs.mappings-processed }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Copiar arquivos e pastas
+      id: copy-files
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        $ErrorActionPreference = "Stop"
+
+        # Inicializa contadores
+        $filesCopied = 0
+        $foldersCopied = 0
+        $mappingsProcessed = 0
+
+        # Lê parâmetros
+        $mappings = "${{ inputs.source-targets }}" -split [Environment]::NewLine
+        $mappings = $mappings | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
+
+        $validateSource = ("${{ inputs.validate-source }}" -ieq "true")
+        $overwrite = ("${{ inputs.overwrite }}" -ieq "true")
+        $cleanTarget = ("${{ inputs.clean-target }}" -ieq "true")
+
+        Write-Output "::group::📋 Configurações da Action"
+        Write-Host "🔍 Validar origem: $validateSource"
+        Write-Host "📝 Sobrescrever: $overwrite"
+        Write-Host "🧹 Limpar destino: $cleanTarget"
+        Write-Host "📦 Total de mapeamentos: $($mappings.Count)"
+        Write-Output "::endgroup::"
+
+        foreach ($mapping in $mappings) {
+          if ([string]::IsNullOrWhiteSpace($mapping)) { continue }
+
+          $parts = $mapping -split "->", 2
+          if ($parts.Count -ne 2) {
+            Write-Output "::error:: ❌ Formato inválido: '$mapping'. Use 'source->target'."
+            exit 1
+          }
+
+          $source = $parts[0].Trim()
+          $target = $parts[1].Trim()
+
+          Write-Output "::group::📂 Processando: $source -> $target"
+
+          # Verifica se origem existe (quando exigido)
+          # Detecta se a origem contém curingas (*, ?, [ )
+          $hasWildcard = [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($source)
+
+          if (-not $hasWildcard -and $validateSource -and -not (Test-Path $source)) {
+            Write-Output "::error:: ❌ Origem não encontrada: $source"
+            exit 1
+          }
+
+          # Cria diretório destino se necessário
+          $targetDir = (Split-Path $target -Parent)
+          $isTargetFolder = $target -match '[\\/]$' -or (Test-Path $source -PathType Container) -or $hasWildcard
+          
+          if ($isTargetFolder) {
+            # destino é pasta
+            if (-not (Test-Path $target)) {
+              Write-Host "📁 Criando pasta destino: $target"
+              New-Item -ItemType Directory -Force -Path $target | Out-Null
+              $foldersCopied++
+            }
+            elseif ($cleanTarget) {
+              Write-Host "🧹 Limpando pasta destino: $target"
+              $itemsToRemove = Get-ChildItem $target -ErrorAction SilentlyContinue
+              $itemsToRemove | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+              Write-Host "🗑️ Removidos $($itemsToRemove.Count) itens de $target"
+            }
+          }
+          else {
+            if (-not (Test-Path $targetDir)) {
+              Write-Host "📁 Criando pasta destino: $targetDir"
+              New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+            }
+          }
+
+          # Copia arquivos/pastas
+          try {
+            $copyArgs = @{ 'Recurse' = $true }
+            if ($overwrite) { $copyArgs["Force"] = $true }
+            
+            if ($hasWildcard) {
+              $sourceItems = Get-ChildItem $source -ErrorAction SilentlyContinue
+              if ($sourceItems) {
+                Copy-Item $source -Destination $target @copyArgs
+                $filesCopied += ($sourceItems | Where-Object { -not $_.PSIsContainer }).Count
+                $foldersCopied += ($sourceItems | Where-Object { $_.PSIsContainer }).Count
+                Write-Host "✅ Copiados $($sourceItems.Count) itens com wildcard"
+              } else {
+                Write-Host "⚠️ Nenhum item encontrado para o padrão: $source"
+              }
+            }
+            elseif (Test-Path $source -PathType Leaf) {
+              Copy-Item $source -Destination $target @copyArgs
+              $filesCopied++
+              Write-Host "✅ Arquivo copiado"
+            }
+            elseif (Test-Path $source -PathType Container) {
+              $sourceItems = Get-ChildItem $source -Recurse
+              Copy-Item "$source/*" -Destination $target @copyArgs
+              $filesCopied += ($sourceItems | Where-Object { -not $_.PSIsContainer }).Count
+              $foldersCopied += ($sourceItems | Where-Object { $_.PSIsContainer }).Count
+              Write-Host "✅ Pasta copiada com $($sourceItems.Count) itens"
+            }
+            else {
+              Write-Output "::error:: ❌ Origem inválida ou não encontrada: $source"
+              exit 1
+            }
+
+            $mappingsProcessed++
+            Write-Host "📋 Mapeamento concluído: $source -> $target"
+          }
+          catch {
+            Write-Output "::error:: ❌ Erro ao copiar $source para $target $($_.Exception.Message)"
+            exit 1
+          }
+          
+          Write-Output "::endgroup::"
+        }
+
+        # Define outputs
+        Write-Output "::group::📊 Resumo da Execução"
+        Write-Host "📁 Arquivos copiados: $filesCopied"
+        Write-Host "📂 Pastas copiadas: $foldersCopied"
+        Write-Host "📋 Mapeamentos processados: $mappingsProcessed"
+        Write-Output "::endgroup::"
+
+        # Exporta variáveis para outputs
+        Write-Output "files-copied=$filesCopied" >> $env:GITHUB_OUTPUT
+        Write-Output "folders-copied=$foldersCopied" >> $env:GITHUB_OUTPUT
+        Write-Output "mappings-processed=$mappingsProcessed" >> $env:GITHUB_OUTPUT

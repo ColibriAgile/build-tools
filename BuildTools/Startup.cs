@@ -54,6 +54,10 @@ public static class Startup
         services.AddSingleton<IGerarPermService, GerarPermService>();
         services.AddSingleton<GerarPermCommand>();
 
+        // Serviços de Geração de Eventos
+        services.AddSingleton<IGerarEventosService, GerarEventosService>();
+        services.AddSingleton<GerarEventosCommand>();
+
         var silenciosoOption = new Option<bool>("--silencioso", "-sl")
         {
             Description = "Executa o comando de forma silenciosa, exibindo apenas erros. (global)",
@@ -109,6 +113,7 @@ public static class Startup
         var notificarMarketCommand = serviceProvider.GetRequiredService<NotificarMarketCommand>();
         var assinaturaArquivoCommand = serviceProvider.GetRequiredService<AssinaturaArquivoCommand>();
         var gerarPermCommand = serviceProvider.GetRequiredService<GerarPermCommand>();
+        var gerarEventosCommand = serviceProvider.GetRequiredService<GerarEventosCommand>();
 
         rootCommand.Add(empacotarCommand);
         rootCommand.Add(empacotarScriptsCommand);
@@ -116,6 +121,7 @@ public static class Startup
         rootCommand.Add(notificarMarketCommand);
         rootCommand.Add(assinaturaArquivoCommand);
         rootCommand.Add(gerarPermCommand);
+        rootCommand.Add(gerarEventosCommand);
 
         return rootCommand;
     }
