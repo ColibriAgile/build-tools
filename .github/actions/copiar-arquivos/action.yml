@@ -87,12 +87,26 @@ runs:
           $targetDir = (Split-Path $target -Parent)
           $isTargetFolder = $target -match '[\\/]$' -or (Test-Path $source -PathType Container) -or $hasWildcard
           
+          Write-Host "🔍 Debug - Target: $target"
+          Write-Host "🔍 Debug - Target Dir: $targetDir"
+          Write-Host "🔍 Debug - Is Target Folder: $isTargetFolder"
+          Write-Host "🔍 Debug - Target Absolute Path: $(Resolve-Path $target -ErrorAction SilentlyContinue)"
+          
           if ($isTargetFolder) {
             # destino é pasta
             if (-not (Test-Path $target)) {
               Write-Host "📁 Criando pasta destino: $target"
-              New-Item -ItemType Directory -Force -Path $target | Out-Null
-              $foldersCopied++
+              try {
+                $result = New-Item -ItemType Directory -Force -Path $target -ErrorAction Stop
+                Write-Host "✅ Pasta criada com sucesso: $($result.FullName)"
+                $foldersCopied++
+              }
+              catch {
+                Write-Output "::error:: ❌ Falha ao criar pasta destino '$target': $($_.Exception.Message)"
+                Write-Host "🔍 Debug - Working Directory: $(Get-Location)"
+                Write-Host "🔍 Debug - Target Parent exists: $(Test-Path (Split-Path $target -Parent) -ErrorAction SilentlyContinue)"
+                exit 1
+              }
             }
             elseif ($cleanTarget) {
               Write-Host "🧹 Limpando pasta destino: $target"
@@ -104,7 +118,16 @@ runs:
           else {
             if (-not (Test-Path $targetDir)) {
               Write-Host "📁 Criando pasta destino: $targetDir"
-              New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+              try {
+                $result = New-Item -ItemType Directory -Force -Path $targetDir -ErrorAction Stop
+                Write-Host "✅ Pasta criada com sucesso: $($result.FullName)"
+              }
+              catch {
+                Write-Output "::error:: ❌ Falha ao criar pasta destino '$targetDir': $($_.Exception.Message)"
+                Write-Host "🔍 Debug - Working Directory: $(Get-Location)"
+                Write-Host "🔍 Debug - Target Dir Parent exists: $(Test-Path (Split-Path $targetDir -Parent) -ErrorAction SilentlyContinue)"
+                exit 1
+              }
             }
           }
 
@@ -113,10 +136,14 @@ runs:
             $copyArgs = @{ 'Recurse' = $true }
             if ($overwrite) { $copyArgs["Force"] = $true }
             
+            Write-Host "🔍 Debug - Source exists: $(Test-Path $source)"
+            Write-Host "🔍 Debug - Target exists: $(Test-Path $target)"
+            Write-Host "🔍 Debug - Copy args: $($copyArgs | ConvertTo-Json -Compress)"
+            
             if ($hasWildcard) {
               $sourceItems = Get-ChildItem $source -ErrorAction SilentlyContinue
               if ($sourceItems) {
-                Copy-Item $source -Destination $target @copyArgs
+                Copy-Item $source -Destination $target @copyArgs -ErrorAction Stop
                 $filesCopied += ($sourceItems | Where-Object { -not $_.PSIsContainer }).Count
                 $foldersCopied += ($sourceItems | Where-Object { $_.PSIsContainer }).Count
                 Write-Host "✅ Copiados $($sourceItems.Count) itens com wildcard"
@@ -125,13 +152,13 @@ runs:
               }
             }
             elseif (Test-Path $source -PathType Leaf) {
-              Copy-Item $source -Destination $target @copyArgs
+              Copy-Item $source -Destination $target @copyArgs -ErrorAction Stop
               $filesCopied++
               Write-Host "✅ Arquivo copiado"
             }
             elseif (Test-Path $source -PathType Container) {
               $sourceItems = Get-ChildItem $source -Recurse
-              Copy-Item "$source/*" -Destination $target @copyArgs
+              Copy-Item "$source/*" -Destination $target @copyArgs -ErrorAction Stop
               $filesCopied += ($sourceItems | Where-Object { -not $_.PSIsContainer }).Count
               $foldersCopied += ($sourceItems | Where-Object { $_.PSIsContainer }).Count
               Write-Host "✅ Pasta copiada com $($sourceItems.Count) itens"
@@ -145,7 +172,10 @@ runs:
             Write-Host "📋 Mapeamento concluído: $source -> $target"
           }
           catch {
-            Write-Output "::error:: ❌ Erro ao copiar $source para $target $($_.Exception.Message)"
+            Write-Output "::error:: ❌ Erro ao copiar '$source' para '$target': $($_.Exception.Message)"
+            Write-Host "🔍 Debug - Working Directory: $(Get-Location)"
+            Write-Host "🔍 Debug - Source absolute path: $(Resolve-Path $source -ErrorAction SilentlyContinue)"
+            Write-Host "🔍 Debug - Target absolute path: $(Resolve-Path $target -ErrorAction SilentlyContinue)"
             exit 1
           }
           
