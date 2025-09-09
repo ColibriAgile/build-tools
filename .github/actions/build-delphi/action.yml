@@ -25,6 +25,10 @@ runs:
     run: |
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
+      
+      # Importar módulo de utilitários Delphi usando caminho da action
+      Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
+      
       $arquivoDprRelativo = "${{ inputs.dpr-file }}"
       $pastaExeRelativa = "${{ inputs.exe-folder }}"
       $pastaBaseRelativa = "${{ inputs.base-folder }}"
@@ -36,76 +40,20 @@ runs:
       $pastaDcu = Join-Path $pastaBase dcu
       $resourceFile = [System.IO.Path]::ChangeExtension($arquivoDpr, "Resources.rc")            
       $resourceFileRes = [System.IO.Path]::ChangeExtension($resourceFile, ".res")
-            
-      # Adiciona as pastas de UI das bibliotecas
-      $agileLibUi = Join-Path $pastaBase "\_agile-lib\src\ui"
-      $colibriLibUi = Join-Path $pastaBase "\_colibri-lib\src\ui"
 
-      # Monta o delphiPath: concatena DELPHI_PATH + ';' + $pastaDcu + ';' + $pastaExe + pastas UI
-      $delphiPath = "$env:DELPHI_PATH;$pastaDcu;$pastaExe;$agileLibUi;$colibriLibUi"
-            
-      # Adiciona os paths do delphiPath ao PATH do processo atual
-      $env:PATH = "$delphiPath;$env:PATH"
+      # Configura ambiente Delphi usando função compartilhada
+      $delphiPath = Set-DelphiEnvironment -PastaBase $pastaBase -PastaDcu $pastaDcu -PastaSaida $pastaExe
 
       #Imprime o PATH do processo, um path por linha
       Write-Host "PATH do processo:"
       $env:PATH.Split(';') | ForEach-Object { Write-Host "  $_" }
 
-      $scopeNames = $env:DELPHI_SCOPE_NAMES
       $delphiExe = $env:DELPHI_EXE      
       $agileLibDpk = Join-Path $pastaBase "\_agile-lib\prj\agileLib.dpk"
       $colibriLibDpk = Join-Path $pastaBase "\_colibri-lib\prj\colibriLib.dpk"
-      $aliases = "Generics.Collections=System.Generics.Collections;Generics.Defaults=System.Generics.Defaults;WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE"
-      $dccOptions = "-H -B -Q -GD -W-SYMBOL_PLATFORM -W-UNIT_PLATFORM -U`"$delphiPath`" -N`"$pastaDcu`" -E`"$pastaExe`" -NS`"$scopeNames`" -A`"$aliases`""
-
-      # Função para dividir parâmetros respeitando aspas
-      function Split-CommandLineArgs {
-          param([string]$CommandLine)
-          $args = @()
-          $current = ""
-          $inQuotes = $false
-          $i = 0
-              
-          while ($i -lt $CommandLine.Length) {
-              $char = $CommandLine[$i]
-              if ($char -eq '"' -and ($i -eq 0 -or $CommandLine[$i - 1] -ne '`')) {
-                  $inQuotes = -not $inQuotes
-                  $current += $char
-              }
-              elseif ($char -eq ' ' -and -not $inQuotes) {
-                  if ($current -ne "") {
-                      $args += $current
-                      $current = ""
-                  }
-              }
-              else {
-                  $current += $char
-              }
-              $i++
-          }
-          if ($current -ne "") {
-              $args += $current
-          }
-          return $args
-      }
-
-      # Função para executar o compilador Delphi
-      function Invoke-DelphiCompiler {
-          param(
-              [string]$DelphiExe,
-              [string]$ProjectFile,
-              [string]$Options
-          )
-          
-          # Monta o comando completo como string
-          $fullCommand = "`"$ProjectFile`" $Options"
-          
-          # Executa usando Start-Process para melhor controle dos argumentos
-          $process = Start-Process -FilePath $DelphiExe -ArgumentList $fullCommand -Wait -PassThru -NoNewWindow
-          
-          # Atualiza a variável global LASTEXITCODE
-          $global:LASTEXITCODE = $process.ExitCode
-      }
+      
+      # Gera opções de compilação usando função compartilhada
+      $dccOptions = Get-DelphiCompileOptions -DelphiPath $delphiPath -PastaDcu $pastaDcu -PastaSaida $pastaExe
 
       # Força a criação da pasta dcu
       New-Item -ItemType Directory -Path $pastaDcu -Force

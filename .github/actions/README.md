@@ -5,6 +5,7 @@ Este diretório contém actions customizados reutilizáveis para automatizar pro
 ## Índice
 
 - [Visão Geral](#visão-geral)
+- [Scripts Compartilhados](#scripts-compartilhados)
 - [Diagrama de Dependências](#diagrama-de-dependências)
 - [Actions Disponíveis](#actions-disponíveis)
 - [Workflows Típicos](#workflows-típicos)
@@ -19,6 +20,26 @@ Os actions estão organizados em categorias funcionais:
 - **🚀 Deploy**: Publicação e distribuição
 - **🧪 Testes**: Execução de testes e cobertura
 - **⚙️ Utilitários**: Funções auxiliares e configuração
+
+## Scripts Compartilhados
+
+Para evitar duplicação de código, as actions utilizam módulos PowerShell compartilhados localizados em `.github/scripts/`:
+
+### DelphiUtils.psm1
+
+Módulo com funções utilitárias para compilação Delphi:
+
+- `Split-CommandLineArgs`: Divide argumentos de linha de comando respeitando aspas
+- `Invoke-DelphiCompiler`: Executa o compilador Delphi com controle de argumentos  
+- `Set-DelphiEnvironment`: Configura o ambiente Delphi (PATH, bibliotecas)
+- `Get-DelphiCompileOptions`: Gera opções padrão de compilação
+- `Invoke-XE2MSBuild`: Compila um projeto Delphi usando o MSBUILD
+
+**Actions que utilizam**: `build-delphi`, `build-delphi-msbuild`
+
+**Importação**: Utiliza `${{ github.action_path }}` para localizar o módulo corretamente quando usado em repositórios externos.
+
+Ver [documentação completa dos scripts](./scripts/README.md) para mais detalhes.
 
 ## Diagrama de Dependências
 
@@ -56,12 +77,14 @@ graph TD
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
+    build-delphi-msbuild-workflow([🔧 build-delphi-msbuild])
     build-sln-workflow([🔧 build-sln])
     build-python-workflow([🔧 build-python])
     invoke-workflow([📦 invoke])
     release-dir-workflow([🚀 release-dir])
     assinar-workflow([🔐 assinar])
     empacotar-scripts-workflow([📦 empacotar-scripts])
+    gerar-perm-workflow([🔐 gerar-perm])
     
     %% Fluxo principal build-dotnet-simples
     Start --> Step1
@@ -81,6 +104,7 @@ graph TD
     deploy-workflow -.-> BuildTools
     assinar-workflow -.-> BuildTools
     empacotar-scripts-workflow -.-> BuildTools
+    gerar-perm-workflow -.-> BuildTools
     
     %% Estilos por categoria
     classDef mainWorkflow fill:#e1f5fe,stroke:#01579b,stroke-width:3px
@@ -95,7 +119,7 @@ graph TD
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
     class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
-    class build-delphi-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
+    class build-delphi-workflow,build-delphi-msbuild-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow,gerar-perm-workflow buildTool
     class BuildTools external
 ```
 
@@ -120,15 +144,17 @@ graph TD
 #### Actions Independentes
 
 - **🔧 build-delphi** - Compilação Delphi (standalone)
+- **🔧 build-delphi-msbuild** - Compilação de projetos Delphi usando o MSBUILD (standalone)
 - **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
-- **� assinar** - Assinatura de arquivos .exe (standalone)
+- **🔐 assinar** - Assinatura de arquivos .exe (standalone)
 - **📦 publicar-artefatos** - Publicação de artefatos .cmpkg (standalone)
-- **�🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
+- **🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
 - **📥 download-release** - Download de artefatos (standalone)
 - **📦 invoke** - Empacotamento com Invoke+cxFreeze (standalone)
 - **🚀 release-dir** - Release de diretório (standalone)
 - **📦 empacotar-scripts** - Empacotamento de scripts (standalone)
+- **🔐 gerar-perm** - Geração de arquivos .perm criptografados (standalone)
 - **📢 notificar-slack** - Notificações (standalone)
 - **🧹 limpar-ambiente** - Limpeza de pastas (standalone)
 - **🧹 limpar-com-filtro** - Limpeza com filtros de padrão (standalone)
@@ -141,6 +167,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - `assinar` (assinatura de arquivos .exe)
 - `empacotar` (usado por `release-github`)
 - `empacotar-scripts`
+- `gerar-perm` (geração de arquivos .perm criptografados)
 - `deploy-s3`
 
 ## Actions Disponíveis
@@ -152,6 +179,12 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Compila projetos Delphi XE2
 - **Inputs**: `arquivo-dpr`, `pasta-base`, `pasta-exe`
 - **Características**: Suporte a bibliotecas Agile e Colibri, compilação de recursos
+
+#### build-delphi-msbuild
+
+- **Função**: Compila projetos Delphi (.dproj)
+- **Inputs**: `dproj-file`, `base-folder`, `exe-output-folder`, `dcu-folder` (opcional)
+- **Características**: Compilação de projetos Delphi (.dproj), usando o MSBUILD.
 
 #### build-sln
 
@@ -201,6 +234,14 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Empacota scripts SQL
 - **Inputs**: `pasta-scripts`, `pasta-saida`
 - **Dependência Externa**: Downloads BuildTools.exe automaticamente
+
+#### gerar-perm
+
+- **Função**: Gera arquivos .perm criptografados a partir de arquivos .yml
+- **Inputs**: `source`, `key`, `destination`, `silent`, `no-color`, `summary`, `extras`, `token`
+- **Outputs**: `perm-files-count`, `perm-files-list`, `destination-folder`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+- **Características**: Criptografia AES compatível com Python, suporte a máscaras de arquivo, configuração flexível
 
 #### gerar-instalador
 
@@ -288,9 +329,9 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 #### limpar-ambiente
 
-- **Função**: Remove pastas recursivamente
-- **Inputs**: `pastas`, `continuar-erro`, `verbose`
-- **Características**: Múltiplas pastas, tolerância a erros
+- **Função**: Remove pastas recursivamente com exclusões seletivas
+- **Inputs**: `folders`, `excludes`, `create-if-not-exist`, `continue-on-error`, `verbose`
+- **Características**: Múltiplas pastas, exclusões com wildcards, tolerância a erros, limpeza seletiva
 
 #### limpar-com-filtro
 
@@ -338,7 +379,25 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     arquivo-iss: ./setup.iss
 ```
 
-### 3. Deploy para S3
+### 3. Compilação de projetos Delphi usando o MSBUILD
+
+```yaml
+- name: Compilar Biblioteca Agile
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./_agile-lib/prj/agileLib.dpk
+    base-folder: ./
+
+- name: Compilar Biblioteca Colibri
+  id: build-colibri
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./_colibri-lib/prj/colibriLib.dpk
+    base-folder: ./
+    dcu-folder: ./temp/dcu
+```
+
+### 4. Deploy para S3
 
 ```yaml
 - name: Deploy para S3
@@ -350,7 +409,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     tag-prefix: "app-"
 ```
 
-### 4. Workflow com Assinatura de Arquivo
+### 5. Workflow com Assinatura de Arquivo
 
 ```yaml
 - name: Build aplicação
@@ -370,7 +429,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-### 5. Publicação de Artefatos
+### 6. Publicação de Artefatos
 
 ```yaml
 - name: Empacotar
@@ -391,7 +450,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     keep-latest: 10
 ```
 
-### 6. Testes com Cobertura
+### 7. Testes com Cobertura
 
 ```yaml
 - name: Executar Testes
@@ -403,7 +462,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     repo-key: ${{ secrets.REPO_KEY }}
 ```
 
-### 7. Validação de Arquivos
+### 8. Validação de Arquivos
 
 ```yaml
 - name: Validar artefatos críticos
@@ -429,7 +488,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     echo "Arquivos não encontrados: ${{ steps.validar-opcionais.outputs.missing-files-count }}"
 ```
 
-### 8. Limpeza com Filtros
+### 9. Limpeza com Filtros
 
 ```yaml
 - name: Limpar arquivos de build .NET

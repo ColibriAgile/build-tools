@@ -49,6 +49,11 @@ public static class Startup
         services.AddSingleton<IAssinadorArquivo, AssinadorArquivo>();
         services.AddSingleton<AssinaturaArquivoCommand>();
 
+        // Serviços de Geração de Arquivos .perm
+        services.AddSingleton<ICriptografiaService, CriptografiaService>();
+        services.AddSingleton<IGerarPermService, GerarPermService>();
+        services.AddSingleton<GerarPermCommand>();
+
         var silenciosoOption = new Option<bool>("--silencioso", "-sl")
         {
             Description = "Executa o comando de forma silenciosa, exibindo apenas erros. (global)",
@@ -103,12 +108,14 @@ public static class Startup
         var deployCommand = serviceProvider.GetRequiredService<DeployCommand>();
         var notificarMarketCommand = serviceProvider.GetRequiredService<NotificarMarketCommand>();
         var assinaturaArquivoCommand = serviceProvider.GetRequiredService<AssinaturaArquivoCommand>();
+        var gerarPermCommand = serviceProvider.GetRequiredService<GerarPermCommand>();
 
         rootCommand.Add(empacotarCommand);
         rootCommand.Add(empacotarScriptsCommand);
         rootCommand.Add(deployCommand);
         rootCommand.Add(notificarMarketCommand);
         rootCommand.Add(assinaturaArquivoCommand);
+        rootCommand.Add(gerarPermCommand);
 
         return rootCommand;
     }
