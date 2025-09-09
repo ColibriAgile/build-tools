@@ -99,6 +99,24 @@ runs:
               try {
                 $result = New-Item -ItemType Directory -Force -Path $target -ErrorAction Stop
                 Write-Host "✅ Pasta criada com sucesso: $($result.FullName)"
+                
+                # Verifica se a pasta realmente existe após criação
+                $targetExists = Test-Path $target
+                Write-Host "🔍 Debug - Target exists after creation: $targetExists"
+                
+                if (-not $targetExists) {
+                  Write-Output "::error:: ❌ Pasta foi criada mas não pode ser encontrada: $target"
+                  Write-Host "🔍 Debug - Trying to list parent directory:"
+                  $parentDir = Split-Path $target -Parent
+                  if (Test-Path $parentDir) {
+                    $parentItems = Get-ChildItem $parentDir -ErrorAction SilentlyContinue
+                    Write-Host "🔍 Debug - Parent directory contents: $($parentItems.Name -join ', ')"
+                  } else {
+                    Write-Host "🔍 Debug - Parent directory does not exist: $parentDir"
+                  }
+                  exit 1
+                }
+                
                 $foldersCopied++
               }
               catch {
@@ -139,6 +157,25 @@ runs:
             Write-Host "🔍 Debug - Source exists: $(Test-Path $source)"
             Write-Host "🔍 Debug - Target exists: $(Test-Path $target)"
             Write-Host "🔍 Debug - Copy args: $($copyArgs | ConvertTo-Json -Compress)"
+            
+            # Verificação adicional: garantir que o diretório destino existe
+            $finalTargetDir = if ($isTargetFolder) { $target } else { (Split-Path $target -Parent) }
+            $finalTargetExists = Test-Path $finalTargetDir
+            Write-Host "🔍 Debug - Final target directory: $finalTargetDir"
+            Write-Host "🔍 Debug - Final target directory exists: $finalTargetExists"
+            
+            if (-not $finalTargetExists) {
+              Write-Output "::error:: ❌ Diretório destino não existe antes da cópia: $finalTargetDir"
+              Write-Host "🔍 Debug - Attempting to create missing target directory"
+              try {
+                $newResult = New-Item -ItemType Directory -Force -Path $finalTargetDir -ErrorAction Stop
+                Write-Host "✅ Diretório destino criado: $($newResult.FullName)"
+              }
+              catch {
+                Write-Output "::error:: ❌ Falha ao criar diretório destino: $($_.Exception.Message)"
+                exit 1
+              }
+            }
             
             if ($hasWildcard) {
               $sourceItems = Get-ChildItem $source -ErrorAction SilentlyContinue
