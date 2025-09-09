@@ -239,6 +239,9 @@ function Get-DelphiCompileOptions {
 .PARAMETER ExeOut
     Pasta de saída para executáveis. Padrão: "temp"
     
+.PARAMETER AdditionalUnitPaths
+    Caminhos adicionais para busca de units e forms (separados por ponto e vírgula). Opcional: ""
+    
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj"
     Compila o projeto usando configurações padrão
@@ -260,7 +263,8 @@ function Invoke-XE2MSBuild {
     [string]$Platform = "Win32",
     [string]$DcuOut = "../../dcu",
     [string]$BplOut = "../../dcu",
-    [string]$ExeOut = "temp"
+    [string]$ExeOut = "temp",
+    [string]$AdditionalUnitPaths = ""
   )
 
   Write-Host "Iniciando a compilação..."
@@ -288,7 +292,16 @@ function Invoke-XE2MSBuild {
   $ms = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
   $dcuOutFull = [System.IO.Path]::GetFullPath($DcuOut)
   Write-Host "ℹ️ Usando MSBUILD » `"$ms`""
-  $unitSearchPath = "/p:DCC_UnitSearchPath=`"$dcuOutFull;D:/Vcl/Xe2lib;D:/Vcl/Xe2bpl`""
+  
+  # Constrói o UnitSearchPath básico
+  $basicUnitSearchPath = "$dcuOutFull;D:/Vcl/Xe2lib;D:/Vcl/Xe2bpl"
+  
+  # Adiciona caminhos adicionais se fornecidos
+  if (-not [string]::IsNullOrWhiteSpace($AdditionalUnitPaths)) {
+    $basicUnitSearchPath += ";$AdditionalUnitPaths"
+  }
+  
+  $unitSearchPath = "/p:DCC_UnitSearchPath=`"$basicUnitSearchPath`""
   $dcuOutputPath = "/p:DCC_DcuOutput=`"$DcuOut`""
   $bplOutputPath = "/p:DCC_BplOutput=`"$BplOut`""
   $exeOutputPath = "/p:DCC_ExeOutput=`"$ExeOut`""

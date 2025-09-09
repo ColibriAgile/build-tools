@@ -15,6 +15,9 @@ inputs:
   dcu-folder:
     description: Pasta para arquivos .dcu temporários (padrão será baseada na pasta base)
     required: false
+  additional-unit-paths:
+    description: Caminhos adicionais para busca de units e forms (separados por nova linha ou ponto e vírgula)
+    required: false
 
 runs:
   using: composite
@@ -56,6 +59,9 @@ runs:
       $pastaDcuRelativa = "${{ inputs.dcu-folder }}"
       $pastaSaidaRelativa = "${{ inputs.exe-output-folder }}"
 
+      # additional-unit-paths aceita múltiplos formatos (ponto e vírgula ou nova linha)
+      $caminhosAdicionais = $caminhosAdicionais -replace ';', [Environment]::NewLine
+
       # Converter caminhos relativos para absolutos
       $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
@@ -72,6 +78,9 @@ runs:
       Write-Host "📂 Pasta base: $pastaBase"
       Write-Host "📂 Pasta exe: $pastaExe"
       Write-Host "📂 Pasta DCU: $pastaDcu"
+      if (-not [string]::IsNullOrWhiteSpace($caminhosAdicionais)) {
+          Write-Host "📂 Caminhos adicionais: $caminhosAdicionais"
+      }
 
       # Verifica se o arquivo DPK existe
       if (-not (Test-Path $arquivoDproj)) {
@@ -80,7 +89,7 @@ runs:
       }
 
       Write-Host "::group::📋 Compilando com MSBUILD"
-      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe
+      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais
       Write-Host "::endgroup::"
 
       Write-Host "✅ Compilação concluída com sucesso!"           
