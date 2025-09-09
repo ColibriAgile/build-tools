@@ -1,0 +1,154 @@
+name: Gerar arquivos .perm criptografados
+description: >-
+  Gera arquivos .perm criptografados a partir de arquivos .yml utilizando o BuildTools. 
+  Baixa automaticamente a versão mais recente do BuildTools.exe do repositório ColibriAgile/build-tools e 
+  executa a geração de arquivos .perm, recebendo como parâmetros a origem dos arquivos .yml, a chave 
+  de criptografia e a pasta de destino. Ideal para automatizar a geração de arquivos de configuração criptografados em pipelines CI/CD.
+
+inputs:
+  source:
+    description: Caminho para um arquivo .yml ou máscara tipo 'pasta/*.yml'
+    required: true
+  key:
+    description: Chave string para criptografia dos arquivos
+    required: true
+  destination:
+    description: Pasta de destino para os arquivos .perm (opcional, padrão é o diretório atual)
+    required: false
+  silent:
+    description: Executa o comando de forma silenciosa, exibindo apenas erros (true/false)
+    required: false
+    default: 'false'
+  no-color:
+    description: Desabilita cores ANSI na saída (true/false)
+    required: false
+    default: 'false'
+  summary:
+    description: Formato do resumo a ser exibido (nenhum, console, markdown)
+    required: false
+    default: 'console'
+  extras:
+    description: Parâmetros extras para o BuildTools (opcional)
+    required: false
+  token:
+    description: PAT para acessar o repositório
+    required: true
+
+outputs:
+  perm-files-count:
+    description: Número de arquivos .perm gerados
+    value: ${{ steps.processar-resultado.outputs.count }}
+  perm-files-list:
+    description: Lista dos arquivos .perm gerados (separados por vírgula)
+    value: ${{ steps.processar-resultado.outputs.files }}
+  destination-folder:
+    description: Pasta onde os arquivos .perm foram gerados
+    value: ${{ steps.processar-resultado.outputs.destination }}
+
+runs:
+  using: composite
+  steps:
+    # Baixa o BuildTools.exe mais recente do repositório ColibriAgile/build-tools
+    - name: Baixar BuildTools.exe do GitHub Releases
+      uses: robinraju/release-downloader@v1
+      with:
+        repository: ColibriAgile/build-tools
+        latest: true
+        fileName: BuildTools.exe
+        token: ${{ inputs.token }}
+
+    # Executa o BuildTools.exe para gerar arquivos .perm conforme os parâmetros recebidos
+    - name: Executar BuildTools.exe (gerar-perm)
+      shell: pwsh
+      id: gerar-perm
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        
+        try {
+          $args = @(
+            "gerar-perm",
+            "--origem", "${{ inputs.source }}",
+            "--chave", "${{ inputs.key }}"
+          )
+          
+          # Adiciona parâmetro destino se fornecido
+          if ("${{ inputs.destination }}" -ne "") {
+            $args += "--destino"
+            $args += "${{ inputs.destination }}"
+          }
+          
+          # Adiciona parâmetros de controle se fornecidos
+          if ("${{ inputs.silent }}" -eq "true") {
+            $args += "--silencioso"
+          }
+          
+          if ("${{ inputs.no-color }}" -eq "true") {
+            $args += "--sem-cor"
+          }
+          
+          if ("${{ inputs.summary }}" -ne "" -and "${{ inputs.summary }}" -ne "nenhum") {
+            $args += "--resumo"
+            $args += "${{ inputs.summary }}"
+          }
+          
+          # Adiciona parâmetros extras se fornecidos
+          if ("${{ inputs.extras }}" -ne "") {
+            $args += "${{ inputs.extras }}".Split(" ", [StringSplitOptions]::RemoveEmptyEntries)
+          }
+          
+          Write-Host "🔧 Executando comando: .\BuildTools.exe $($args -join ' ')"
+          & .\BuildTools.exe @args
+          
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error:: ❌ BuildTools.exe retornou código de saída $LASTEXITCODE"
+            exit $LASTEXITCODE
+          }
+          
+        } catch {
+          Write-Output "::error:: ❌ Erro ao executar BuildTools.exe: $($_.Exception.Message)"
+          exit 1
+        }
+
+    # Processa o resultado e encontra os arquivos .perm gerados
+    - name: Processar resultado da geração
+      id: processar-resultado
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host "📁 Diretório atual: $currentDir"
+        
+        # Determina a pasta de destino
+        $pastaDestino = if ("${{ inputs.destination }}" -ne "") { 
+          "${{ inputs.destination }}" 
+        } else { 
+          $currentDir.Path 
+        }
+        
+        Write-Host "📂 Procurando arquivos .perm em: $pastaDestino"
+        
+        # Busca arquivos .perm na pasta de destino
+        $arquivosPerm = Get-ChildItem -Path $pastaDestino -Filter "*.perm" -File | Sort-Object Name
+        
+        if ($arquivosPerm.Count -eq 0) {
+          Write-Output "::error:: ❌ Nenhum arquivo .perm encontrado na pasta de destino: $pastaDestino"
+          exit 1
+        }
+        
+        # Prepara as informações de saída
+        $count = $arquivosPerm.Count
+        $filesList = ($arquivosPerm | ForEach-Object { $_.Name }) -join ","
+        $destinationPath = (Resolve-Path $pastaDestino).Path
+        
+        Write-Host "✅ Encontrados $count arquivo(s) .perm:"
+        $arquivosPerm | ForEach-Object { Write-Host "   📄 $($_.Name) ($($_.Length) bytes)" }
+        
+        # Define os outputs
+        "count=$count" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+        "files=$filesList" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+        "destination=$destinationPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+        
+        Write-Host "📊 Outputs definidos:"
+        Write-Host "   count: $count"
+        Write-Host "   files: $filesList"
+        Write-Host "   destination: $destinationPath"

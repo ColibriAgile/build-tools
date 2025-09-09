@@ -84,6 +84,7 @@ graph TD
     release-dir-workflow([🚀 release-dir])
     assinar-workflow([🔐 assinar])
     empacotar-scripts-workflow([📦 empacotar-scripts])
+    gerar-perm-workflow([🔐 gerar-perm])
     
     %% Fluxo principal build-dotnet-simples
     Start --> Step1
@@ -103,6 +104,7 @@ graph TD
     deploy-workflow -.-> BuildTools
     assinar-workflow -.-> BuildTools
     empacotar-scripts-workflow -.-> BuildTools
+    gerar-perm-workflow -.-> BuildTools
     
     %% Estilos por categoria
     classDef mainWorkflow fill:#e1f5fe,stroke:#01579b,stroke-width:3px
@@ -117,7 +119,7 @@ graph TD
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
     class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
-    class build-delphi-workflow,build-delphi-msbuild-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow buildTool
+    class build-delphi-workflow,build-delphi-msbuild-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow,gerar-perm-workflow buildTool
     class BuildTools external
 ```
 
@@ -145,13 +147,14 @@ graph TD
 - **🔧 build-delphi-msbuild** - Compilação de projetos Delphi usando o MSBUILD (standalone)
 - **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
-- **� assinar** - Assinatura de arquivos .exe (standalone)
+- **🔐 assinar** - Assinatura de arquivos .exe (standalone)
 - **📦 publicar-artefatos** - Publicação de artefatos .cmpkg (standalone)
-- **�🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
+- **🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
 - **📥 download-release** - Download de artefatos (standalone)
 - **📦 invoke** - Empacotamento com Invoke+cxFreeze (standalone)
 - **🚀 release-dir** - Release de diretório (standalone)
 - **📦 empacotar-scripts** - Empacotamento de scripts (standalone)
+- **🔐 gerar-perm** - Geração de arquivos .perm criptografados (standalone)
 - **📢 notificar-slack** - Notificações (standalone)
 - **🧹 limpar-ambiente** - Limpeza de pastas (standalone)
 - **🧹 limpar-com-filtro** - Limpeza com filtros de padrão (standalone)
@@ -164,6 +167,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - `assinar` (assinatura de arquivos .exe)
 - `empacotar` (usado por `release-github`)
 - `empacotar-scripts`
+- `gerar-perm` (geração de arquivos .perm criptografados)
 - `deploy-s3`
 
 ## Actions Disponíveis
@@ -230,6 +234,14 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Empacota scripts SQL
 - **Inputs**: `pasta-scripts`, `pasta-saida`
 - **Dependência Externa**: Downloads BuildTools.exe automaticamente
+
+#### gerar-perm
+
+- **Função**: Gera arquivos .perm criptografados a partir de arquivos .yml
+- **Inputs**: `source`, `key`, `destination`, `silent`, `no-color`, `summary`, `extras`, `token`
+- **Outputs**: `perm-files-count`, `perm-files-list`, `destination-folder`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+- **Características**: Criptografia AES compatível com Python, suporte a máscaras de arquivo, configuração flexível
 
 #### gerar-instalador
 
