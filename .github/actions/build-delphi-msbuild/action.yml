@@ -45,7 +45,7 @@ runs:
     run: |
       call "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
 
-  - name: Compilar biblioteca
+  - name: Compilar DPROJ com MSBUILD
     shell: pwsh
     run: |
       $currentDir = Get-Location
@@ -59,9 +59,6 @@ runs:
       $pastaDcuRelativa = "${{ inputs.dcu-folder }}"
       $pastaSaidaRelativa = "${{ inputs.exe-output-folder }}"
 
-      # additional-unit-paths aceita múltiplos formatos (ponto e vírgula ou nova linha)
-      $caminhosAdicionais = $caminhosAdicionais -replace ';', [Environment]::NewLine
-
       # Converter caminhos relativos para absolutos
       $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
@@ -73,14 +70,15 @@ runs:
       } else {
           $pastaDcu = [System.IO.Path]::GetFullPath($pastaDcuRelativa)
       }
+      
+      # Garante que as quebras de linha sejam substituídas por ponto e vírgula
+      $caminhosAdicionais = $caminhosAdicionais -replace "`r`n|`n|`r", ';'
 
       Write-Host "📂 Arquivo DPK: $arquivoDproj"
       Write-Host "📂 Pasta base: $pastaBase"
       Write-Host "📂 Pasta exe: $pastaExe"
       Write-Host "📂 Pasta DCU: $pastaDcu"
-      if (-not [string]::IsNullOrWhiteSpace($caminhosAdicionais)) {
-          Write-Host "📂 Caminhos adicionais: $caminhosAdicionais"
-      }
+      Write-Host "📂 Caminhos adicionais: $caminhosAdicionais"
 
       # Verifica se o arquivo DPK existe
       if (-not (Test-Path $arquivoDproj)) {
