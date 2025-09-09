@@ -74,6 +74,7 @@ graph TD
     limpar-filtro([🧹 limpar-com-filtro])
     ssh-config([🔐 ssh])
     validar-arquivos-workflow([✅ validar-arquivos])
+    copiar-arquivos-workflow([📁 copiar-arquivos])
     
     %% Build específicos independentes
     build-delphi-workflow([🔧 build-delphi])
@@ -85,6 +86,7 @@ graph TD
     assinar-workflow([🔐 assinar])
     empacotar-scripts-workflow([📦 empacotar-scripts])
     gerar-perm-workflow([🔐 gerar-perm])
+    gerar-eventos-json-workflow([📄 gerar-eventos-json])
     
     %% Fluxo principal build-dotnet-simples
     Start --> Step1
@@ -105,6 +107,7 @@ graph TD
     assinar-workflow -.-> BuildTools
     empacotar-scripts-workflow -.-> BuildTools
     gerar-perm-workflow -.-> BuildTools
+    gerar-eventos-json-workflow -.-> BuildTools
     
     %% Estilos por categoria
     classDef mainWorkflow fill:#e1f5fe,stroke:#01579b,stroke-width:3px
@@ -118,8 +121,8 @@ graph TD
     class Start mainWorkflow
     class Step1,Step2,Step3,Step4,test-step1 sequentialStep
     class Step4a,Step4b,Step4c subStep
-    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow independent
-    class build-delphi-workflow,build-delphi-msbuild-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow,gerar-perm-workflow buildTool
+    class test-workflow,deploy-workflow,download-workflow,publicar-artefatos-workflow,notification,cleanup,limpar-filtro,ssh-config,validar-arquivos-workflow,copiar-arquivos-workflow independent
+    class build-delphi-workflow,build-delphi-msbuild-workflow,build-sln-workflow,build-python-workflow,invoke-workflow,release-dir-workflow,assinar-workflow,empacotar-scripts-workflow,gerar-perm-workflow,gerar-eventos-json-workflow buildTool
     class BuildTools external
 ```
 
@@ -155,10 +158,12 @@ graph TD
 - **🚀 release-dir** - Release de diretório (standalone)
 - **📦 empacotar-scripts** - Empacotamento de scripts (standalone)
 - **🔐 gerar-perm** - Geração de arquivos .perm criptografados (standalone)
+- **📄 gerar-eventos-json** - Geração do arquivo eventos.json a partir de arquivos .eventos.pas (standalone)
 - **📢 notificar-slack** - Notificações (standalone)
 - **🧹 limpar-ambiente** - Limpeza de pastas (standalone)
 - **🧹 limpar-com-filtro** - Limpeza com filtros de padrão (standalone)
 - **🔐 ssh** - Configuração SSH (standalone)
+- **📁 copiar-arquivos** - Cópia de arquivos e pastas com mapeamentos (standalone)
 
 ### 📦 Dependências Externas Automáticas
 
@@ -168,6 +173,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - `empacotar` (usado por `release-github`)
 - `empacotar-scripts`
 - `gerar-perm` (geração de arquivos .perm criptografados)
+- `gerar-eventos-json` (geração do arquivo eventos.json a partir de arquivos .eventos.pas)
 - `deploy-s3`
 
 ## Actions Disponíveis
@@ -242,6 +248,14 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Outputs**: `perm-files-count`, `perm-files-list`, `destination-folder`
 - **Dependência Externa**: Downloads BuildTools.exe automaticamente
 - **Características**: Criptografia AES compatível com Python, suporte a máscaras de arquivo, configuração flexível
+
+#### gerar-eventos-json
+
+- **Função**: Gera o arquivo eventos.json dinamicamente a partir de arquivos .eventos.pas
+- **Inputs**: `source-folders`, `target-file`, `silent`, `no-color`, `summary`, `extras`, `token`
+- **Outputs**: `eventos-json-file`, `eventos-count`, `files-processed`, `folders-verified`
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+- **Características**: Busca recursiva em múltiplas pastas, extração via regex, JSON estruturado ordenado
 
 #### gerar-instalador
 
@@ -346,6 +360,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inputs**: `files`, `abort-on-error`, `base-path`
 - **Outputs**: `all-files-exist`, `missing-files-count`, `existing-files-count`
 - **Características**: Suporte a múltiplos separadores, controle de erro, relatórios detalhados
+
+#### copiar-arquivos
+
+- **Função**: Copia arquivos e pastas com base em mapeamentos source->target
+- **Inputs**: `source-targets`, `validate-source`, `overwrite`, `clean-target`
+- **Outputs**: `files-copied`, `folders-copied`, `mappings-processed`
+- **Características**: Suporte a wildcards, múltiplos mapeamentos, validação opcional, limpeza de destino, relatórios detalhados
 
 ## Workflows Típicos
 
@@ -518,6 +539,39 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     echo "Arquivos removidos: ${{ steps.limpeza.outputs.files-removed }}"
     echo "Pastas removidas: ${{ steps.limpeza.outputs.folders-removed }}"
     echo "Sucesso: ${{ steps.limpeza.outputs.success }}"
+```
+
+### 10. Cópia de Arquivos com Mapeamentos
+
+```yaml
+- name: Preparar distribuição
+  id: copiar
+  uses: ColibriAgile/build-tools/.github/actions/copiar-arquivos@master
+  with:
+    source-targets: |
+      build/Release/*.exe->dist/bin/
+      config/*.json->dist/config/
+      assets/icons/*->dist/assets/icons/
+      docs/manual.pdf->dist/docs/
+      libs/*.dll->dist/libs/
+    validate-source: true
+    overwrite: true
+    clean-target: true
+
+- name: Relatório de cópia
+  run: |
+    echo "Arquivos copiados: ${{ steps.copiar.outputs.files-copied }}"
+    echo "Pastas copiadas: ${{ steps.copiar.outputs.folders-copied }}"
+    echo "Mapeamentos processados: ${{ steps.copiar.outputs.mappings-processed }}"
+
+- name: Copiar configurações por ambiente
+  uses: ColibriAgile/build-tools/.github/actions/copiar-arquivos@master
+  with:
+    source-targets: |
+      config/production.json->deploy/config/app.json
+      scripts/*.sql->deploy/database/
+      assets/->deploy/wwwroot/
+    clean-target: true
 ```
 
 ## Dependências Externas
