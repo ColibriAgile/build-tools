@@ -16,7 +16,7 @@ inputs:
     description: Pasta para arquivos .dcu temporários (padrão será baseada na pasta base)
     required: false
   additional-unit-paths:
-    description: Caminhos adicionais para busca de units e forms (separados por nova linha ou ponto e vírgula)
+    description: Caminhos adicionais para busca de units e forms (separados por nova linha)
     required: false
 
 runs:
@@ -73,7 +73,22 @@ runs:
       
       # Garante que as quebras de linha sejam substituídas por ponto e vírgula
       $caminhosAdicionais = "${{ inputs.additional-unit-paths }}"
-      $caminhosAdicionais = $caminhosAdicionais -replace "`r`n|`n|`r", ';'
+      
+      # Percorro os caminhos, converto para full path e junto com ponto e vírgula
+      if (-not [string]::IsNullOrWhiteSpace($caminhosAdicionais)) {
+          $caminhosArray = $caminhosAdicionais -split "`r`n|`n|`r"
+          $caminhosFullPath = @()
+          foreach ($caminho in $caminhosArray) {
+              $caminhoTrimmed = $caminho.Trim()
+              if (-not [string]::IsNullOrWhiteSpace($caminhoTrimmed)) {
+                  $fullPath = [System.IO.Path]::GetFullPath($caminhoTrimmed)
+                  $caminhosFullPath += $fullPath
+              }
+          }
+          $caminhosAdicionais = ($caminhosFullPath -join ';')
+      } else {
+          $caminhosAdicionais = ""
+      }
 
       Write-Host "📂 Arquivo DPK: $arquivoDproj"
       Write-Host "📂 Pasta base: $pastaBase"
