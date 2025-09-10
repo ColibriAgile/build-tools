@@ -14,6 +14,8 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 | `base-folder` | Pasta raiz do repositório | ✅ | - |
 | `dcu-folder` | Pasta para arquivos .dcu temporários | ❌ | `{base-folder}/dcu` |
 | `exe-output-folder` | Pasta onde o exe será gerado | ❌ | `temp` |
+| `additional-unit-paths` | Caminhos adicionais para busca de units e forms (separados por nova linha) | ❌ | - |
+| `include-debug-info` | Se deve incluir informações de debug no executável (padrão é false para executável menor) | ❌ | `false` |
 
 
 ## 📝 Exemplo de Uso
@@ -40,6 +42,47 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     dcu-folder: ./temp/dcu
 ```
 
+### Uso com Caminhos Adicionais
+
+```yaml
+- name: Compilar biblioteca com dependências
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyLib/MyLib.dproj
+    base-folder: ./
+    additional-unit-paths: |
+      ./external-libs/components
+      ./shared-units
+      ./third-party/vcl
+```
+
+### Uso com Informações de Debug (para desenvolvimento)
+
+```yaml
+- name: Compilar biblioteca com debug
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyLib/MyLib.dproj
+    base-folder: ./
+    include-debug-info: 'true'
+```
+
+### Uso Completo com Todos os Parâmetros
+
+```yaml
+- name: Compilar biblioteca completa
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyLib/MyLib.dproj
+    base-folder: ./
+    dcu-folder: ./build/dcu
+    exe-output-folder: ./build/exe
+    include-debug-info: 'false'
+    additional-unit-paths: |
+      ./external-libs/components
+      ./shared-units
+```
+
 ### Uso com Outputs
 
 ```yaml
@@ -53,26 +96,39 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 
 ## 🔍 Funcionamento
 
-1. **Configuração do Ambiente**: Executa o script `rsvars.bat` do Delphi para configurar as variáveis de ambiente
-2. **Importação do Módulo**: Importa o módulo `DelphiUtils.psm1` usando `github.action_path` para localizar o script corretamente
-3. **Preparação dos Caminhos**: Converte caminhos relativos para absolutos e configura os diretórios necessários
-4. **Criação de Diretórios**: Força a criação das pastas DCU e de saída
-5. **Compilação**: Executa o compilador Delphi usando a função `Invoke-XE2MSBuild`
+1. **Validação**: Verifica se o arquivo .dproj existe e é válido
+2. **Configuração do Ambiente**: Executa o script `rsvars.bat` do Delphi para configurar as variáveis de ambiente
+3. **Importação do Módulo**: Importa o módulo `DelphiUtils.psm1` usando `github.action_path` para localizar o script corretamente
+4. **Preparação dos Caminhos**: Converte caminhos relativos para absolutos e configura os diretórios necessários
+5. **Processamento de Caminhos Adicionais**: Converte os caminhos adicionais (separados por nova linha) para formato adequado (separados por ponto e vírgula)
+6. **Configuração de Debug**: Define se informações de debug devem ser incluídas no executável
+7. **Criação de Diretórios**: Força a criação das pastas DCU e de saída
+8. **Compilação**: Executa o compilador Delphi usando a função `Invoke-XE2MSBuild` com controle de debug
 
 ## 🔧 Módulo Compartilhado
 
 Esta action utiliza o módulo PowerShell `DelphiUtils.psm1` localizado em `.github/scripts/`, que contém funções reutilizáveis para compilação Delphi:
 
-- `Invoke-XE2MSBuild`: Executa o compilador Delphi com controle de argumentos e validações
+- `Invoke-XE2MSBuild`: Executa o compilador Delphi com controle de argumentos, validações e opções de debug
+
+### 🎯 Recursos do Módulo
+
+- **Controle de Debug**: Suporte para compilação com ou sem informações de debug
+- **Otimização de Tamanho**: Por padrão, gera executáveis menores sem informações de debug
+- **Caminhos Flexíveis**: Suporte a caminhos adicionais para units e componentes
+- **Validação Robusta**: Verificação de arquivos e diretórios antes da compilação
 
 **Nota**: O módulo é importado usando `${{ github.action_path }}` que aponta para o diretório da action, permitindo uso correto em repositórios externos.
 
 ## ⚠️ Observações
 
-- A action sempre força a criação das pastas necessárias
-- O arquivo .bpl pode não ser gerado para todas as bibliotecas (isso é normal)
-- A compilação é feita no diretório onde está localizado o arquivo .dproj
-- Os caminhos da vcl (xe2lib e xe2bpl) são automaticamente adicionados ao PATH
+- **Tamanho do Executável**: Por padrão, a action gera executáveis otimizados sem informações de debug para reduzir o tamanho
+- **Debug durante Desenvolvimento**: Use `include-debug-info: 'true'` apenas durante desenvolvimento ou quando precisar fazer debug
+- **Caminhos Adicionais**: Os caminhos em `additional-unit-paths` devem ser separados por nova linha no YAML
+- **Criação Automática**: A action sempre força a criação das pastas necessárias
+- **Arquivos BPL**: O arquivo .bpl pode não ser gerado para todas as bibliotecas (isso é normal)
+- **Diretório de Trabalho**: A compilação é feita no diretório onde está localizado o arquivo .dproj
+- **PATH Automático**: Os caminhos da vcl (xe2lib e xe2bpl) são automaticamente adicionados ao PATH
 
 ## 🐛 Troubleshooting
 
@@ -86,6 +142,17 @@ Esta action utiliza o módulo PowerShell `DelphiUtils.psm1` localizado em `.gith
 - Verifique as dependências da biblioteca
 - Confirme se as variáveis de ambiente do Delphi estão configuradas
 - Verifique se todas as bibliotecas necessárias estão disponíveis no PATH
+- Se usando `additional-unit-paths`, confirme se os caminhos estão corretos
+
+### Executável muito grande
+
+- Verifique se `include-debug-info` está definido como `false` (padrão)
+- As informações de debug podem aumentar significativamente o tamanho do executável
+
+### Erro: "Unit não encontrada"
+
+- Adicione os caminhos necessários no parâmetro `additional-unit-paths`
+- Certifique-se de que as dependências estão no repositório ou PATH
 
 ### Arquivos não copiados
 

@@ -18,6 +18,10 @@ inputs:
   additional-unit-paths:
     description: Caminhos adicionais para busca de units e forms (separados por nova linha)
     required: false
+  include-debug-info:
+    description: Se deve incluir informações de debug no executável (padrão é false para executável menor)
+    default: 'false'
+    required: false
 
 runs:
   using: composite
@@ -90,11 +94,15 @@ runs:
           $caminhosAdicionais = ""
       }
 
+      # Converte o parâmetro de debug para boolean
+      $includeDebugInfo = [System.Convert]::ToBoolean("${{ inputs.include-debug-info }}")
+
       Write-Host "📂 Arquivo DPK: $arquivoDproj"
       Write-Host "📂 Pasta base: $pastaBase"
       Write-Host "📂 Pasta exe: $pastaExe"
       Write-Host "📂 Pasta DCU: $pastaDcu"
       Write-Host "📂 Caminhos adicionais: $caminhosAdicionais"
+      Write-Host "🐛 Incluir debug: $includeDebugInfo"
 
       # Verifica se o arquivo DPK existe
       if (-not (Test-Path $arquivoDproj)) {
@@ -103,7 +111,7 @@ runs:
       }
 
       Write-Host "::group::📋 Compilando com MSBUILD"
-      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais
+      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais -IncludeDebugInfo $includeDebugInfo
       Write-Host "::endgroup::"
 
       Write-Host "✅ Compilação concluída com sucesso!"           

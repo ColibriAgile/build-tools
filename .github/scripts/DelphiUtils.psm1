@@ -242,13 +242,20 @@ function Get-DelphiCompileOptions {
 .PARAMETER AdditionalUnitPaths
     Caminhos adicionais para busca de units e forms (separados por ponto e vírgula). Opcional: ""
     
+.PARAMETER IncludeDebugInfo
+    Se $true, inclui informações de debug no executável. Se $false (padrão), gera executável otimizado sem debug
+    
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj"
-    Compila o projeto usando configurações padrão
+    Compila o projeto usando configurações padrão (sem informações de debug)
     
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -Config "Debug" -Platform "Win64" -ExeOut "output"
-    Compila o projeto em modo Debug para plataforma Win64 com pasta de saída customizada
+    Compila o projeto em modo Debug para plataforma Win64 com pasta de saída customizada (sem informações de debug)
+    
+.EXAMPLE
+    Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -IncludeDebugInfo $true
+    Compila o projeto incluindo informações de debug no executável
     
 .NOTES
     Esta função requer que o RAD Studio 9.0 (XE2) esteja instalado em:
@@ -264,7 +271,8 @@ function Invoke-XE2MSBuild {
     [string]$DcuOut = "../../dcu",
     [string]$BplOut = "../../dcu",
     [string]$ExeOut = "temp",
-    [string]$AdditionalUnitPaths = ""
+    [string]$AdditionalUnitPaths = "",
+    [bool]$IncludeDebugInfo = $false
   )
 
   Write-Host "Iniciando a compilação..."
@@ -305,7 +313,17 @@ function Invoke-XE2MSBuild {
   $dcuOutputPath = "/p:DCC_DcuOutput=`"$DcuOut`""
   $bplOutputPath = "/p:DCC_BplOutput=`"$BplOut`""
   $exeOutputPath = "/p:DCC_ExeOutput=`"$ExeOut`""
-  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath"
+  
+  # Configura opções de debug baseado no parâmetro IncludeDebugInfo
+  if ($IncludeDebugInfo) {
+    $debugOptions = "/p:DCC_DebugInformation=true /p:DCC_LocalDebugSymbols=true"
+    Write-Host "ℹ️ Informações de debug serão incluídas no executável"
+  } else {
+    $debugOptions = "/p:DCC_DebugInformation=false /p:DCC_LocalDebugSymbols=false /p:DCC_MapFile=0"
+    Write-Host "ℹ️ Informações de debug foram desabilitadas (executável menor)"
+  }
+  
+  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath $debugOptions"
   Write-Host "🔧 Comando: $cmd"
   cmd /c $cmd
 
