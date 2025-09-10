@@ -1,4 +1,5 @@
 using BuildTools.Models;
+using BuildTools.Serialization;
 using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -63,7 +64,7 @@ public sealed partial class GerarEventosService : IGerarEventosService
             .ToDictionary(kvp => kvp.Key, kvp => kvp.Value.AsReadOnly() as IReadOnlyList<string>);
 
         // Cria a estrutura final do JSON
-        var estruturaJson = new { eventos = eventosOrdenados };
+        var estruturaJson = new EstruturaEventos { Eventos = eventosOrdenados };
 
         // Garante que o diretório de destino existe
         var diretorioDestino = _fileSystem.Path.GetDirectoryName(caminhoFinal);
@@ -72,13 +73,15 @@ public sealed partial class GerarEventosService : IGerarEventosService
             _fileSystem.Directory.CreateDirectory(diretorioDestino);
         }
 
-        // Escreve o arquivo JSON
-        var jsonString = JsonSerializer.Serialize(estruturaJson, new JsonSerializerOptions 
+        // Escreve o arquivo JSON usando o contexto AOT-compatível
+        var options = new JsonSerializerOptions 
         { 
             WriteIndented = true,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        });
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            TypeInfoResolver = BuildToolsJsonContext.Default
+        };
         
+        var jsonString = JsonSerializer.Serialize(estruturaJson, options);
         _fileSystem.File.WriteAllText(caminhoFinal, jsonString);
 
         return new GerarEventosResultado(
