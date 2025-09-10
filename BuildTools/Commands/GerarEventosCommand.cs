@@ -138,8 +138,8 @@ public sealed class GerarEventosCommand : Command
         {
             // Divide por vírgula ou quebra de linha e remove espaços
             var pastas = folder.Split([',', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
-                              .Select(p => p.Trim())
-                              .Where(p => !string.IsNullOrWhiteSpace(p));
+                .Select(p => p.Trim())
+                .Where(p => !string.IsNullOrWhiteSpace(p));
             
             pastasProcessadas.AddRange(pastas);
         }

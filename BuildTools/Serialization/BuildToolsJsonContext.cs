@@ -12,7 +12,11 @@ namespace BuildTools.Serialization;
 [JsonSerializable(typeof(ManifestoArquivo))]
 [JsonSerializable(typeof(ManifestoDeploy))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
+[JsonSerializable(typeof(Dictionary<string, IReadOnlyList<string>>))]
+[JsonSerializable(typeof(Dictionary<string, List<string>>))]
 [JsonSerializable(typeof(List<ManifestoArquivo>))]
+[JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(string))]
@@ -22,9 +26,9 @@ namespace BuildTools.Serialization;
 // Tipos anônimos para serialização
 [JsonSerializable(typeof(InfoPacote))]
 [JsonSerializable(typeof(PayloadMarketplace))]
+[JsonSerializable(typeof(EstruturaEventos))]
 
 [JsonSourceGenerationOptions(
-    PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower,
     WriteIndented = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
 )]
@@ -48,5 +52,14 @@ public sealed record PayloadMarketplace
 {
     public string Nome { get; set; } = string.Empty;
     public string Versao { get; set; } = string.Empty;
-  public Dictionary<string, object> Manifesto { get; set; } = [];
+    public Dictionary<string, object> Manifesto { get; set; } = [];
+}
+
+/// <summary>
+/// Representa a estrutura de eventos para serialização JSON.
+/// </summary>
+public sealed record EstruturaEventos
+{
+    [JsonPropertyName("eventos")]
+    public Dictionary<string, IReadOnlyList<string>> Eventos { get; set; } = [];
 }

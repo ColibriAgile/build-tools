@@ -87,12 +87,57 @@ runs:
           $targetDir = (Split-Path $target -Parent)
           $isTargetFolder = $target -match '[\\/]$' -or (Test-Path $source -PathType Container) -or $hasWildcard
           
+          Write-Output "🔍 ::debug:: - Target: $target"
+          Write-Output "🔍 ::debug:: - Target Dir: $targetDir"
+          Write-Output "🔍 ::debug:: - Is Target Folder: $isTargetFolder"
+          Write-Output "🔍 ::debug:: - Target Absolute Path: $(Resolve-Path $target -ErrorAction SilentlyContinue)"
+          
           if ($isTargetFolder) {
             # destino é pasta
             if (-not (Test-Path $target)) {
               Write-Host "📁 Criando pasta destino: $target"
-              New-Item -ItemType Directory -Force -Path $target | Out-Null
-              $foldersCopied++
+              try {
+                # Converte para caminho absoluto para evitar problemas
+                $absoluteTarget = if ([System.IO.Path]::IsPathRooted($target)) { $target } else { Join-Path (Get-Location) $target }
+                Write-Output "🔍 ::debug:: - Absolute target path: $absoluteTarget"
+                
+                $result = New-Item -ItemType Directory -Force -Path $absoluteTarget -ErrorAction Stop
+                Write-Host "✅ Pasta criada com sucesso: $($result.FullName)"
+                
+                # Força um refresh do sistema de arquivos
+                [System.IO.Directory]::Exists($absoluteTarget) | Out-Null
+                Start-Sleep -Milliseconds 100
+                
+                # Verifica se a pasta realmente existe após criação
+                $targetExists = Test-Path $absoluteTarget
+                Write-Output "🔍 ::debug:: - Absolute target exists after creation: $targetExists"
+                
+                # Também verifica com o caminho original
+                $originalTargetExists = Test-Path $target
+                Write-Output "🔍 ::debug:: - Original target exists after creation: $originalTargetExists"
+                
+                if (-not $targetExists -and -not $originalTargetExists) {
+                  Write-Output "::error:: ❌ Pasta foi criada mas não pode ser encontrada: $target (absoluto: $absoluteTarget)"
+                  Write-Output "🔍 ::debug:: - Trying to list parent directory:"
+                  $parentDir = Split-Path $absoluteTarget -Parent
+                  if (Test-Path $parentDir) {
+                    $parentItems = Get-ChildItem $parentDir -ErrorAction SilentlyContinue
+                    Write-Output "🔍 ::debug:: - Parent directory contents: $($parentItems.Name -join ', ')"
+                    Write-Output "🔍 ::debug:: - Looking for directory name: $(Split-Path $absoluteTarget -Leaf)"
+                  } else {
+                    Write-Output "🔍 ::debug:: - Parent directory does not exist: $parentDir"
+                  }
+                  exit 1
+                }
+                
+                $foldersCopied++
+              }
+              catch {
+                Write-Output "::error:: ❌ Falha ao criar pasta destino '$target': $($_.Exception.Message)"
+                Write-Output "🔍 ::debug:: - Working Directory: $(Get-Location)"
+                Write-Output "🔍 ::debug:: - Target Parent exists: $(Test-Path (Split-Path $target -Parent) -ErrorAction SilentlyContinue)"
+                exit 1
+              }
             }
             elseif ($cleanTarget) {
               Write-Host "🧹 Limpando pasta destino: $target"
@@ -104,7 +149,16 @@ runs:
           else {
             if (-not (Test-Path $targetDir)) {
               Write-Host "📁 Criando pasta destino: $targetDir"
-              New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+              try {
+                $result = New-Item -ItemType Directory -Force -Path $targetDir -ErrorAction Stop
+                Write-Host "✅ Pasta criada com sucesso: $($result.FullName)"
+              }
+              catch {
+                Write-Output "::error:: ❌ Falha ao criar pasta destino '$targetDir': $($_.Exception.Message)"
+                Write-Output "🔍 ::debug:: - Working Directory: $(Get-Location)"
+                Write-Output "🔍 ::debug:: - Target Dir Parent exists: $(Test-Path (Split-Path $targetDir -Parent) -ErrorAction SilentlyContinue)"
+                exit 1
+              }
             }
           }
 
@@ -113,10 +167,43 @@ runs:
             $copyArgs = @{ 'Recurse' = $true }
             if ($overwrite) { $copyArgs["Force"] = $true }
             
+            # Converte caminhos para absolutos para melhor compatibilidade
+            $absoluteSource = if ([System.IO.Path]::IsPathRooted($source)) { $source } else { Join-Path (Get-Location) $source }
+            $absoluteTarget = if ([System.IO.Path]::IsPathRooted($target)) { $target } else { Join-Path (Get-Location) $target }
+            
+            Write-Output "🔍 ::debug:: - Source exists: $(Test-Path $source)"
+            Write-Output "🔍 ::debug:: - Target exists: $(Test-Path $target)"
+            Write-Output "🔍 ::debug:: - Absolute source exists: $(Test-Path $absoluteSource)"
+            Write-Output "🔍 ::debug:: - Absolute target exists: $(Test-Path $absoluteTarget)"
+            Write-Output "🔍 ::debug:: - Copy args: $($copyArgs | ConvertTo-Json -Compress)"
+            
+            # Verificação adicional: garantir que o diretório destino existe
+            $finalTargetDir = if ($isTargetFolder) { $absoluteTarget } else { (Split-Path $absoluteTarget -Parent) }
+            $finalTargetExists = Test-Path $finalTargetDir
+            Write-Output "🔍 ::debug:: - Final target directory: $finalTargetDir"
+            Write-Output "🔍 ::debug:: - Final target directory exists: $finalTargetExists"
+            
+            if (-not $finalTargetExists) {
+              Write-Output "::error:: ❌ Diretório destino não existe antes da cópia: $finalTargetDir"
+              Write-Output "🔍 ::debug:: - Attempting to create missing target directory"
+              try {
+                $newResult = New-Item -ItemType Directory -Force -Path $finalTargetDir -ErrorAction Stop
+                Write-Host "✅ Diretório destino criado: $($newResult.FullName)"
+                # Força refresh novamente
+                [System.IO.Directory]::Exists($finalTargetDir) | Out-Null
+                Start-Sleep -Milliseconds 100
+              }
+              catch {
+                Write-Output "::error:: ❌ Falha ao criar diretório destino: $($_.Exception.Message)"
+                exit 1
+              }
+            }
+            
+            # Usa caminhos absolutos para a operação de cópia
             if ($hasWildcard) {
-              $sourceItems = Get-ChildItem $source -ErrorAction SilentlyContinue
+              $sourceItems = Get-ChildItem $absoluteSource -ErrorAction SilentlyContinue
               if ($sourceItems) {
-                Copy-Item $source -Destination $target @copyArgs
+                Copy-Item $absoluteSource -Destination $absoluteTarget @copyArgs -ErrorAction Stop
                 $filesCopied += ($sourceItems | Where-Object { -not $_.PSIsContainer }).Count
                 $foldersCopied += ($sourceItems | Where-Object { $_.PSIsContainer }).Count
                 Write-Host "✅ Copiados $($sourceItems.Count) itens com wildcard"
@@ -124,20 +211,20 @@ runs:
                 Write-Host "⚠️ Nenhum item encontrado para o padrão: $source"
               }
             }
-            elseif (Test-Path $source -PathType Leaf) {
-              Copy-Item $source -Destination $target @copyArgs
+            elseif (Test-Path $absoluteSource -PathType Leaf) {
+              Copy-Item $absoluteSource -Destination $absoluteTarget @copyArgs -ErrorAction Stop
               $filesCopied++
               Write-Host "✅ Arquivo copiado"
             }
-            elseif (Test-Path $source -PathType Container) {
-              $sourceItems = Get-ChildItem $source -Recurse
-              Copy-Item "$source/*" -Destination $target @copyArgs
+            elseif (Test-Path $absoluteSource -PathType Container) {
+              $sourceItems = Get-ChildItem $absoluteSource -Recurse
+              Copy-Item "$absoluteSource/*" -Destination $absoluteTarget @copyArgs -ErrorAction Stop
               $filesCopied += ($sourceItems | Where-Object { -not $_.PSIsContainer }).Count
               $foldersCopied += ($sourceItems | Where-Object { $_.PSIsContainer }).Count
               Write-Host "✅ Pasta copiada com $($sourceItems.Count) itens"
             }
             else {
-              Write-Output "::error:: ❌ Origem inválida ou não encontrada: $source"
+              Write-Output "::error:: ❌ Origem inválida ou não encontrada: $source (absoluto: $absoluteSource)"
               exit 1
             }
 
@@ -145,7 +232,10 @@ runs:
             Write-Host "📋 Mapeamento concluído: $source -> $target"
           }
           catch {
-            Write-Output "::error:: ❌ Erro ao copiar $source para $target $($_.Exception.Message)"
+            Write-Output "::error:: ❌ Erro ao copiar '$source' para '$target': $($_.Exception.Message)"
+            Write-Output "🔍 ::debug:: - Working Directory: $(Get-Location)"
+            Write-Output "🔍 ::debug:: - Source absolute path: $(Resolve-Path $source -ErrorAction SilentlyContinue)"
+            Write-Output "🔍 ::debug:: - Target absolute path: $(Resolve-Path $target -ErrorAction SilentlyContinue)"
             exit 1
           }
           
