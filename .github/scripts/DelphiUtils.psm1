@@ -316,10 +316,25 @@ function Invoke-XE2MSBuild {
   
   # Configura opções de debug baseado no parâmetro IncludeDebugInfo
   if ($IncludeDebugInfo) {
-    $debugOptions = "/p:DCC_DebugInformation=true /p:DCC_LocalDebugSymbols=true"
+    $debugOptions = @(
+      "/p:DCC_DebugInformation=true",
+      "/p:DCC_LocalDebugSymbols=true"
+    ) -join " "
     Write-Host "ℹ️ Informações de debug serão incluídas no executável"
   } else {
-    $debugOptions = "/p:DCC_DebugInformation=false /p:DCC_LocalDebugSymbols=false /p:DCC_MapFile=0 /p:DCC_SymbolReferenceInfo=0"
+    $debugOptions = @(
+      "/p:DCC_DebugInformation=false",
+      "/p:DCC_LocalDebugSymbols=false", 
+      "/p:DCC_MapFile=0",
+      "/p:DCC_SymbolReferenceInfo=0",
+      "/p:DCC_Optimize=true",
+      "/p:DCC_Define=`"RELEASE`"",
+      "/p:DCC_Assertions=false",
+      "/p:DCC_IOChecking=false",
+      "/p:DCC_RangeChecking=false",
+      "/p:DCC_OverflowChecking=false",
+      "/p:DCC_StackFrames=false"
+    ) -join " "
     Write-Host "ℹ️ Informações de debug foram desabilitadas (executável menor)"
   }
   
