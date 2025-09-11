@@ -126,7 +126,7 @@ runs:
 
     - name: Restaurar dependências
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
@@ -159,7 +159,7 @@ runs:
 
     - name: Executar testes com cobertura
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
@@ -257,7 +257,7 @@ runs:
     - name: Listar resultados dos testes (debug)
       if: always()
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
