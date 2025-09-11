@@ -10,7 +10,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 
 | Input | Descrição | Obrigatório | Padrão |
 |-------|-----------|-------------|---------|
-| `dproj-file` | Caminho completo para o arquivo .dproj da biblioteca | ✅ | - |
+| `dproj-file` | Caminho completo para o arquivo .dproj da biblioteca ou lista de arquivos (separados por nova linha) | ✅ | - |
 | `base-folder` | Pasta raiz do repositório | ✅ | - |
 | `dcu-folder` | Pasta para arquivos .dcu temporários | ❌ | `{base-folder}/dcu` |
 | `exe-output-folder` | Pasta onde o exe será gerado | ❌ | `temp` |
@@ -31,6 +31,20 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     dcu-folder: ./dcu
 ```
 
+### Uso com Múltiplos Arquivos .dproj
+
+```yaml
+- name: Compilar múltiplas bibliotecas
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: |
+      ./lib1/lib1.dproj
+      ./lib2/lib2.dproj
+      ./lib3/lib3.dproj
+    base-folder: ./
+    dcu-folder: ./dcu
+```
+
 ### Uso com Pasta DCU Customizada
 
 ```yaml
@@ -40,6 +54,22 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     dproj-file: ./_colibri-lib/prj/colibriLib.dproj
     base-folder: ./
     dcu-folder: ./temp/dcu
+```
+
+### Uso com Múltiplos Arquivos e Caminhos Adicionais
+
+```yaml
+- name: Compilar bibliotecas com dependências
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: |
+      ./MyLib1/MyLib1.dproj
+      ./MyLib2/MyLib2.dproj
+    base-folder: ./
+    additional-unit-paths: |
+      ./external-libs/components
+      ./shared-units
+      ./third-party/vcl
 ```
 
 ### Uso com Caminhos Adicionais
@@ -96,14 +126,14 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 
 ## 🔍 Funcionamento
 
-1. **Validação**: Verifica se o arquivo .dproj existe e é válido
+1. **Validação**: Verifica se todos os arquivos .dproj existem e são válidos
 2. **Configuração do Ambiente**: Executa o script `rsvars.bat` do Delphi para configurar as variáveis de ambiente
 3. **Importação do Módulo**: Importa o módulo `DelphiUtils.psm1` usando `github.action_path` para localizar o script corretamente
 4. **Preparação dos Caminhos**: Converte caminhos relativos para absolutos e configura os diretórios necessários
 5. **Processamento de Caminhos Adicionais**: Converte os caminhos adicionais (separados por nova linha) para formato adequado (separados por ponto e vírgula)
 6. **Configuração de Debug**: Define se informações de debug devem ser incluídas no executável
 7. **Criação de Diretórios**: Força a criação das pastas DCU e de saída
-8. **Compilação**: Executa o compilador Delphi usando a função `Invoke-XE2MSBuild` com controle de debug
+8. **Compilação**: Executa o compilador Delphi para cada arquivo .dproj usando a função `Invoke-XE2MSBuild` com controle de debug
 
 ## 🔧 Módulo Compartilhado
 
@@ -119,6 +149,35 @@ Esta action utiliza o módulo PowerShell `DelphiUtils.psm1` localizado em `.gith
 - **Validação Robusta**: Verificação de arquivos e diretórios antes da compilação
 
 **Nota**: O módulo é importado usando `${{ github.action_path }}` que aponta para o diretório da action, permitindo uso correto em repositórios externos.
+
+## 🔄 Suporte a Múltiplos Arquivos
+
+A action suporta compilar múltiplos arquivos .dproj em uma única execução. Para isso:
+
+### Como Usar
+
+1. **Arquivo Único** (compatibilidade total mantida):
+
+   ```yaml
+   dproj-file: ./MyLib/MyLib.dproj
+   ```
+
+2. **Múltiplos Arquivos** (nova funcionalidade):
+
+   ```yaml
+   dproj-file: |
+     ./MyLib1/MyLib1.dproj
+     ./MyLib2/MyLib2.dproj
+     ./MyLib3/MyLib3.dproj
+   ```
+
+### Comportamento
+
+- **Parâmetros Compartilhados**: Todos os arquivos .dproj usarão os mesmos parâmetros (`base-folder`, `dcu-folder`, `exe-output-folder`, `additional-unit-paths`, `include-debug-info`)
+- **Validação Individual**: Cada arquivo .dproj é validado antes da compilação
+- **Compilação Sequencial**: Os arquivos são compilados um por vez, na ordem especificada
+- **Falha Rápida**: Se um arquivo falhar na compilação, o processo é interrompido
+- **Logs Organizados**: Cada compilação é agrupada nos logs para facilitar a visualização
 
 ## ⚠️ Observações
 
