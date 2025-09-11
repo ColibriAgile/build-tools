@@ -171,32 +171,70 @@ runs:
         Write-Host "🔄 Fazendo checkout de $repo para pasta '$repoName'..."
         
         try {
-          # Executa git clone usando o SSH
-          $gitCloneCmd = "git clone git@github.com:$repo.git $repoName"
-          Write-Host "Executando: $gitCloneCmd"
-          
-          $env:GIT_SSH_COMMAND = "ssh -o StrictHostKeyChecking=no"
+          # Configurar SSH para este repositório
+          Write-Host "🔐 Configurando autenticação SSH..."
           
           # Cria arquivo temporário com a chave SSH
           $sshKeyFile = [System.IO.Path]::GetTempFileName()
-          Set-Content -Path $sshKeyFile -Value "${{ inputs.ssh-private-key }}" -Encoding UTF8
+          $sshKeyContent = "${{ inputs.ssh-private-key }}"
+          
+          # Garante que a chave termine com quebra de linha
+          if (-not $sshKeyContent.EndsWith("`n")) {
+            $sshKeyContent += "`n"
+          }
+          
+          Set-Content -Path $sshKeyFile -Value $sshKeyContent -Encoding UTF8 -NoNewline
           
           # Define permissões do arquivo de chave (equivalente ao chmod 600)
-          $acl = Get-Acl $sshKeyFile
-          $acl.SetAccessRuleProtection($true, $false)
-          $accessRule = New-Object System.Security.AccessControl.FileSystemAccessRule([System.Security.Principal.WindowsIdentity]::GetCurrent().Name, "FullControl", "Allow")
-          $acl.SetAccessRule($accessRule)
-          Set-Acl -Path $sshKeyFile -AclObject $acl
+          if ($IsWindows -or $env:OS -like "*Windows*") {
+            $acl = Get-Acl $sshKeyFile
+            $acl.SetAccessRuleProtection($true, $false)
+            $accessRule = New-Object System.Security.AccessControl.FileSystemAccessRule([System.Security.Principal.WindowsIdentity]::GetCurrent().Name, "FullControl", "Allow")
+            $acl.SetAccessRule($accessRule)
+            Set-Acl -Path $sshKeyFile -AclObject $acl
+          } else {
+            chmod 600 $sshKeyFile
+          }
           
-          $env:GIT_SSH_COMMAND = "ssh -i `"$sshKeyFile`" -o StrictHostKeyChecking=no"
+          # Configura SSH para usar a chave
+          $env:GIT_SSH_COMMAND = "ssh -i `"$sshKeyFile`" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
           
-          # Executa o clone
-          Invoke-Expression $gitCloneCmd
+          # Tenta usar HTTPS como fallback se disponível
+          $useHttps = -not [string]::IsNullOrEmpty("${{ inputs.repo-key }}")
           
-          if ($LASTEXITCODE -eq 0) {
+          if ($useHttps) {
+            Write-Host "🔄 Tentando clone via HTTPS com token..."
+            $httpsUrl = "https://${{ inputs.repo-key }}@github.com/$repo.git"
+            $gitCloneCmd = "git clone `"$httpsUrl`" `"$repoName`""
+            Write-Host "Executando: git clone https://***@github.com/$repo.git $repoName"
+            
+            try {
+              Invoke-Expression $gitCloneCmd
+              $cloneResult = $LASTEXITCODE
+            } catch {
+              Write-Host "⚠️ Falha no clone HTTPS: $_"
+              $cloneResult = 1
+            }
+            
+            if ($cloneResult -ne 0) {
+              Write-Host "🔄 Tentando clone via SSH..."
+              $gitCloneCmd = "git clone git@github.com:$repo.git `"$repoName`""
+              Write-Host "Executando: $gitCloneCmd"
+              Invoke-Expression $gitCloneCmd
+              $cloneResult = $LASTEXITCODE
+            }
+          } else {
+            Write-Host "🔄 Fazendo clone via SSH..."
+            $gitCloneCmd = "git clone git@github.com:$repo.git `"$repoName`""
+            Write-Host "Executando: $gitCloneCmd"
+            Invoke-Expression $gitCloneCmd
+            $cloneResult = $LASTEXITCODE
+          }
+          
+          if ($cloneResult -eq 0) {
             Write-Host "✅ Checkout de $repo concluído com sucesso"
           } else {
-            Write-Output "::error:: ❌ Falha no checkout de $repo (código de saída: $LASTEXITCODE)"
+            Write-Output "::error:: ❌ Falha no checkout de $repo (código de saída: $cloneResult)"
           }
           
           # Remove arquivo temporário da chave SSH
