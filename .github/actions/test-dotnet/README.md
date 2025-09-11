@@ -25,6 +25,7 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 | `additional-test-args` | Argumentos adicionais para o comando de teste (ex: --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64) | ❌ | `''` |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY) | ✅ | |
 | `repo-key` | Token para operações no repositório durante empacotamento (secrets.REPO_KEY) | ✅ | |
+| `additional-repos` | Lista de repositórios adicionais para checkout no formato Owner/repo, um por linha. Cada repo será clonado em uma pasta com o nome do repositório. | ❌ | `''` |
 
 ## Exemplo de Uso
 
@@ -43,13 +44,36 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
-    
     - name: Run .NET Tests
       uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
+```
+
+### Uso com Repositórios Adicionais
+
+```yaml
+name: Testes
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Run .NET Tests with Additional Repos
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
+      with:
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}
+        additional-repos: |
+          ColibriAgile/shared-library
+          ColibriAgile/test-utils
 ```
 
 ### Uso Completo
@@ -67,8 +91,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
-    
     - name: Run .NET Tests with Coverage
       uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
@@ -77,9 +99,41 @@ jobs:
         upload-codecov: 'true'
         codecov-token: ${{ secrets.CODECOV_TOKEN }}
         repository-slug: 'owner/repo'
-        verbosity: 'detailed'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
+        additional-repos: |
+          ColibriAgile/shared-components
+          ColibriAgile/test-utilities
+```
+
+## Repositórios Adicionais
+
+Esta action agora suporta o checkout de repositórios adicionais que podem ser necessários para os testes. Os repositórios são clonados em pastas separadas e ficam disponíveis durante toda a execução dos testes.
+
+### Estrutura de Arquivos com Repositórios Adicionais
+
+Quando repositórios adicionais são especificados, a estrutura de arquivos no workspace será:
+
+```text
+workspace/
+├── repo/                    # Repositório principal (onde estão os testes)
+├── comum/                   # Repositório comum (ColibriAgile/comum)
+├── shared-components/       # Repositório adicional 1
+└── test-utilities/          # Repositório adicional 2
+```
+
+### Exemplo de Uso com Repositórios Adicionais
+
+```yaml
+- name: Run Tests with Shared Components
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
+  with:
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+    additional-repos: |
+      ColibriAgile/shared-library
+      ColibriAgile/common-utils
+      MyOrg/test-helpers
 ```
 
 ### Diferentes Padrões de Projeto

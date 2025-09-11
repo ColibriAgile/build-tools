@@ -51,7 +51,7 @@ graph TD
     Start([🚀 build-dotnet-simples])
     
     %% Sequência de execução
-    Step1(1️⃣ checkout<br/>📥 Clone repositórios)
+    Step1(1️⃣ checkout<br/>📥 Clone repositórios<br/>+ adicionais opcionais)
     Step2(2️⃣ versao-ini<br/>📋 Ler versão)
     Step3(3️⃣ publish-dotnet<br/>🔧 Publicar .NET)
     Step4(4️⃣ release-github<br/>🚀 Release completo)
@@ -62,8 +62,8 @@ graph TD
     Step4c(4c️⃣ publicar-artefatos<br/>🚀 Publicar no GitHub)
     
     %% Actions independentes
-    test-workflow([🧪 test-dotnet])
-    test-step1(1️⃣ checkout<br/>📥 Clone repositórios)
+    test-workflow([🧪 test-dotnet<br/>🆕 Suporte repos adicionais])
+    test-step1(1️⃣ checkout<br/>📥 Clone repositórios<br/>+ adicionais opcionais)
     
     %% Actions utilitários independentes
     deploy-workflow([🚀 deploy-s3])
@@ -131,7 +131,7 @@ graph TD
 #### Workflow Principal: `build-dotnet-simples`
 
 1. **🚀 build-dotnet-simples** - Action principal que orquestra todo o processo
-2. **1️⃣ checkout** - Clone dos repositórios (principal + comum)
+2. **1️⃣ checkout** - Clone dos repositórios (principal + comum + adicionais opcionais)
 3. **2️⃣ versao-ini** - Leitura da versão do arquivo `versao.ini`
 4. **3️⃣ publish-dotnet** - Compilação e publicação da aplicação .NET
 5. **4️⃣ release-github** - Processo completo de release que inclui:
@@ -141,8 +141,8 @@ graph TD
 
 #### Workflow de Testes: `test-dotnet`
 
-1. **🧪 test-dotnet** - Action principal de testes
-2. **1️⃣ checkout** - Clone dos repositórios com submódulos
+1. **🧪 test-dotnet** - Action principal de testes com suporte a repositórios adicionais
+2. **1️⃣ checkout** - Clone dos repositórios (principal + comum + adicionais opcionais) com submódulos
 
 #### Actions Independentes
 
@@ -309,18 +309,18 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 #### test-dotnet
 
-- **Função**: Executa testes .NET com cobertura
-- **Inputs**: `project-suffix`, `codecov-token`, `ssh-private-key`
-- **Dependências**: checkout
-- **Características**: Descoberta automática de projetos, upload Codecov, exclusões
+- **Função**: Executa testes .NET com cobertura e suporte a repositórios adicionais
+- **Inputs**: `project-suffix`, `codecov-token`, `ssh-private-key`, `repo-key`, `additional-repos`
+- **Dependências**: checkout (customizado)
+- **Características**: Descoberta automática de projetos, upload Codecov, exclusões, checkout múltiplo
 
 ### ⚙️ Utilitários
 
 #### checkout
 
-- **Função**: Checkout de repositório principal e comum
-- **Inputs**: `pasta-base`, `ssh-private-key`, `repo-key`
-- **Características**: Suporte a branches production/outras, submódulos
+- **Função**: Checkout de repositório principal, comum e repositórios adicionais opcionais
+- **Inputs**: `base-folder`, `ssh-private-key`, `repo-key`, `additional-repos`
+- **Características**: Suporte a branches production/outras, submódulos, checkout múltiplo
 
 #### versao-ini
 
@@ -474,6 +474,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 ### 7. Testes com Cobertura
 
 ```yaml
+# Uso básico
 - name: Executar Testes
   uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
@@ -481,9 +482,54 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     codecov-token: ${{ secrets.CODECOV_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
+
+# Com repositórios adicionais
+- name: Executar Testes com Dependências
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
+  with:
+    project-suffix: .Testes
+    codecov-token: ${{ secrets.CODECOV_TOKEN }}
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+    additional-repos: |
+      ColibriAgile/shared-library
+      ColibriAgile/test-utils
 ```
 
-### 8. Validação de Arquivos
+### 8. Checkout com Repositórios Adicionais
+
+```yaml
+# Checkout para build complexo
+- name: Checkout com Dependências
+  uses: ColibriAgile/build-tools/.github/actions/checkout@master
+  with:
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+    additional-repos: |
+      ColibriAgile/shared-components
+      ColibriAgile/libraries
+      MyOrg/external-deps
+
+# Resultado: workspace com estrutura
+# ├── repo/                  # Repositório principal
+# ├── comum/                 # Repositório comum
+# ├── shared-components/     # Repo adicional 1
+# ├── libraries/             # Repo adicional 2
+# └── external-deps/         # Repo adicional 3
+
+- name: Build com Múltiplas Dependências
+  run: |
+    # Código principal
+    dotnet build repo/MeuApp.sln
+    
+    # Usar bibliotecas compartilhadas
+    cp shared-components/lib/*.dll repo/bin/
+    
+    # Usar utilitários externos
+    ./external-deps/scripts/post-build.sh
+```
+
+### 9. Validação de Arquivos
 
 ```yaml
 - name: Validar artefatos críticos
@@ -509,7 +555,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     echo "Arquivos não encontrados: ${{ steps.validar-opcionais.outputs.missing-files-count }}"
 ```
 
-### 9. Limpeza com Filtros
+### 10. Limpeza com Filtros
 
 ```yaml
 - name: Limpar arquivos de build .NET
@@ -541,7 +587,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     echo "Sucesso: ${{ steps.limpeza.outputs.success }}"
 ```
 
-### 10. Cópia de Arquivos com Mapeamentos
+### 11. Cópia de Arquivos com Mapeamentos
 
 ```yaml
 - name: Preparar distribuição
