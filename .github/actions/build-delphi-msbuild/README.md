@@ -16,6 +16,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 | `exe-output-folder` | Pasta onde o exe será gerado | ❌ | `temp` |
 | `additional-unit-paths` | Caminhos adicionais para busca de units e forms (separados por nova linha) | ❌ | - |
 | `include-debug-info` | Se deve incluir informações de debug no executável (padrão é false para executável menor) | ❌ | `false` |
+| `copy-dfms` | Se deve copiar todos os arquivos .dfm encontrados recursivamente para a pasta DCU | ❌ | `false` |
 
 
 ## 📝 Exemplo de Uso
@@ -97,6 +98,17 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     include-debug-info: 'true'
 ```
 
+### Uso com Cópia de Arquivos DFM
+
+```yaml
+- name: Compilar biblioteca e copiar DFMs
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyLib/prj/MyLib.dproj
+    base-folder: ./
+    copy-dfms: 'true'
+```
+
 ### Uso Completo com Todos os Parâmetros
 
 ```yaml
@@ -108,6 +120,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     dcu-folder: ./build/dcu
     exe-output-folder: ./build/exe
     include-debug-info: 'false'
+    copy-dfms: 'true'
     additional-unit-paths: |
       ./external-libs/components
       ./shared-units
@@ -134,6 +147,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 6. **Configuração de Debug**: Define se informações de debug devem ser incluídas no executável
 7. **Criação de Diretórios**: Força a criação das pastas DCU e de saída
 8. **Compilação**: Executa o compilador Delphi para cada arquivo .dproj usando a função `Invoke-XE2MSBuild` com controle de debug
+9. **Cópia de DFMs** (opcional): Se `copy-dfms` for `true`, busca recursivamente por arquivos .dfm na pasta um nível acima do diretório de cada .dproj e os copia para a pasta DCU
 
 ## 🔧 Módulo Compartilhado
 
@@ -179,6 +193,45 @@ A action suporta compilar múltiplos arquivos .dproj em uma única execução. P
 - **Falha Rápida**: Se um arquivo falhar na compilação, o processo é interrompido
 - **Logs Organizados**: Cada compilação é agrupada nos logs para facilitar a visualização
 
+## 📁 Cópia de Arquivos DFM
+
+A action suporta copiar automaticamente arquivos `.dfm` para a pasta DCU quando o parâmetro `copy-dfms` for definido como `true`.
+
+### Como Funciona
+
+1. **Busca Inteligente**: Para cada arquivo `.dproj`, a action identifica a pasta um nível acima do diretório do arquivo
+   - Exemplo: Se o `.dproj` estiver em `repo/source/prj/colibriPos.dproj`, busca a partir de `repo/source`
+
+2. **Busca Recursiva**: Procura por todos os arquivos `*.dfm` recursivamente a partir da pasta identificada
+
+3. **Cópia para DCU**: Copia todos os arquivos `.dfm` encontrados para a pasta especificada em `dcu-folder`
+
+4. **Evita Duplicações**: Se múltiplos arquivos `.dproj` apontam para a mesma pasta de busca, ela é processada apenas uma vez
+
+### Exemplo de Estrutura
+
+```text
+repo/
+├── source/
+│   ├── forms/
+│   │   ├── MainForm.dfm     ← Será copiado
+│   │   └── LoginForm.dfm    ← Será copiado
+│   ├── units/
+│   │   └── Utils.pas
+│   └── prj/
+│       └── MyApp.dproj      ← Busca a partir de 'source/'
+└── dcu/
+    ├── MainForm.dfm         ← Copiado aqui
+    └── LoginForm.dfm        ← Copiado aqui
+```
+
+### Logs
+
+- Logs organizados em grupos para cada arquivo `.dproj`
+- Contador de arquivos `.dfm` encontrados e copiados
+- Warnings para pastas não encontradas ou erros de cópia
+- Total final de arquivos copiados
+
 ## ⚠️ Observações
 
 - **Tamanho do Executável**: Por padrão, a action gera executáveis otimizados sem informações de debug para reduzir o tamanho
@@ -217,3 +270,10 @@ A action suporta compilar múltiplos arquivos .dproj em uma única execução. P
 
 - Verifique se a pasta de saída tem permissões de escrita
 - Confirme se os arquivos foram realmente gerados durante a compilação
+
+### Problemas com Cópia de DFMs
+
+- Verifique se `copy-dfms` está definido como `'true'` (com aspas)
+- Confirme se existem arquivos `.dfm` na pasta de busca
+- Verifique se a pasta DCU tem permissões de escrita
+- Se múltiplos `.dproj` apontam para a mesma pasta, ela será processada apenas uma vez
