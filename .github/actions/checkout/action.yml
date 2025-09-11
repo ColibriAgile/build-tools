@@ -1,5 +1,5 @@
-name: Checkout repositório principal/comum
-description: 'Faz o checkout do repositório principal e do repositório comum para acesso aos arquivos necessários.'
+name: Checkout repositório principal/comum/adicionais
+description: 'Faz o checkout do repositório principal, do repositório comum e de repositórios adicionais opcionais para acesso aos arquivos necessários.'
 
 inputs:
   base-folder:
@@ -11,7 +11,11 @@ inputs:
     required: true
   repo-key:
     description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
-    required: true  
+    required: true
+  additional-repos:
+    description: 'Lista de repositórios adicionais para checkout no formato Owner/repo, um por linha. Cada repo será clonado em uma pasta com o nome do repositório.'
+    default: ''
+    required: false  
 
 runs:
   using: 'composite'
@@ -88,3 +92,119 @@ runs:
       path: comum
       ref: master
       ssh-key: ${{ inputs.ssh-private-key }}
+
+  # Faz checkout dos repositórios adicionais se especificados
+  - name: Processar repositórios adicionais
+    if: inputs.additional-repos != ''
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      $additionalRepos = @"
+      ${{ inputs.additional-repos }}
+      "@
+      
+      if ([string]::IsNullOrWhiteSpace($additionalRepos)) {
+        Write-Host "⚠️ Nenhum repositório adicional especificado"
+        exit 0
+      }
+      
+      Write-Output "::group::📦 Processando repositórios adicionais"
+      
+      # Divide por linhas e remove linhas vazias
+      $repos = $additionalRepos -split "`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() }
+      
+      if ($repos.Count -eq 0) {
+        Write-Host "⚠️ Nenhum repositório válido encontrado na lista"
+        Write-Output "::endgroup::"
+        exit 0
+      }
+      
+      Write-Host "🔍 Encontrados $($repos.Count) repositório(s) adicional(is):"
+      foreach ($repo in $repos) {
+        Write-Host "  - $repo"
+      }
+      
+      # Salva a lista de repos no ambiente para o próximo step
+      $reposJson = $repos | ConvertTo-Json -Compress
+      Write-Output "ADDITIONAL_REPOS_LIST=$reposJson" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      
+      Write-Output "::endgroup::"
+
+  - name: Checkout repositórios adicionais
+    if: inputs.additional-repos != '' && env.ADDITIONAL_REPOS_LIST != ''
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      $reposJson = $env:ADDITIONAL_REPOS_LIST
+      if ([string]::IsNullOrWhiteSpace($reposJson)) {
+        Write-Host "⚠️ Lista de repositórios adicionais não encontrada"
+        exit 0
+      }
+      
+      try {
+        $repos = $reposJson | ConvertFrom-Json
+      } catch {
+        Write-Output "::error:: ❌ Erro ao processar lista de repositórios: $_"
+        exit 1
+      }
+      
+      Write-Output "::group::📥 Fazendo checkout dos repositórios adicionais"
+      
+      foreach ($repo in $repos) {
+        if ([string]::IsNullOrWhiteSpace($repo)) {
+          continue
+        }
+        
+        # Valida formato Owner/repo
+        if ($repo -notmatch '^[^/]+/[^/]+$') {
+          Write-Output "::warning:: ⚠️ Formato inválido para repositório: '$repo'. Use o formato 'Owner/repo'"
+          continue
+        }
+        
+        # Extrai o nome do repositório
+        $repoName = $repo.Split('/')[1]
+        
+        Write-Host "🔄 Fazendo checkout de $repo para pasta '$repoName'..."
+        
+        try {
+          # Executa git clone usando o SSH
+          $gitCloneCmd = "git clone git@github.com:$repo.git $repoName"
+          Write-Host "Executando: $gitCloneCmd"
+          
+          $env:GIT_SSH_COMMAND = "ssh -o StrictHostKeyChecking=no"
+          
+          # Cria arquivo temporário com a chave SSH
+          $sshKeyFile = [System.IO.Path]::GetTempFileName()
+          Set-Content -Path $sshKeyFile -Value "${{ inputs.ssh-private-key }}" -Encoding UTF8
+          
+          # Define permissões do arquivo de chave (equivalente ao chmod 600)
+          $acl = Get-Acl $sshKeyFile
+          $acl.SetAccessRuleProtection($true, $false)
+          $accessRule = New-Object System.Security.AccessControl.FileSystemAccessRule([System.Security.Principal.WindowsIdentity]::GetCurrent().Name, "FullControl", "Allow")
+          $acl.SetAccessRule($accessRule)
+          Set-Acl -Path $sshKeyFile -AclObject $acl
+          
+          $env:GIT_SSH_COMMAND = "ssh -i `"$sshKeyFile`" -o StrictHostKeyChecking=no"
+          
+          # Executa o clone
+          Invoke-Expression $gitCloneCmd
+          
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "✅ Checkout de $repo concluído com sucesso"
+          } else {
+            Write-Output "::error:: ❌ Falha no checkout de $repo (código de saída: $LASTEXITCODE)"
+          }
+          
+          # Remove arquivo temporário da chave SSH
+          Remove-Item $sshKeyFile -Force -ErrorAction SilentlyContinue
+          
+        } catch {
+          Write-Output "::error:: ❌ Erro durante checkout de $repo : $_"
+        }
+      }
+      
+      Write-Output "::endgroup::"
