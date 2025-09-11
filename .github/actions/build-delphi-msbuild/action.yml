@@ -171,7 +171,7 @@ runs:
 
   - name: Copiar arquivos DFM para pasta DCU
     shell: pwsh
-    if: ${{ inputs.copy-dfms == 'true' }}
+    if: ${{ inputs.copy-dfms == 'true' || inputs.copy-dfms == true }}
     run: |
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
