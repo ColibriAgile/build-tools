@@ -48,27 +48,24 @@ inputs:
 
   repo-key:
     description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
-    required: true
-
-  additional-repos:
-    description: 'Lista de repositórios adicionais para checkout no formato Owner/repo, um por linha. Cada repo será clonado em uma pasta com o nome do repositório.'
-    default: ''
-    required: false    
+    required: true    
 
 runs:
   using: 'composite'
   steps:
-    - name: Checkout repositórios
-      uses: ColibriAgile/build-tools/.github/actions/checkout@master
+    - name: Checkout       
+      uses: actions/checkout@v5
       with:
-        ssh-private-key: ${{ inputs.ssh-private-key }}
-        repo-key: ${{ inputs.repo-key }}
-        additional-repos: ${{ inputs.additional-repos }}        
+        path: repo
+        ref: ${{ github.ref_name }}
+        submodules: true
+        token: ${{ inputs.repo-key }}
+        ssh-key: ${{ inputs.ssh-private-key }}        
 
     - name: Descobrir projetos de teste
       id: discover-projects
       shell: pwsh
-      working-directory: repo/${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
@@ -129,7 +126,7 @@ runs:
 
     - name: Restaurar dependências
       shell: pwsh
-      working-directory: repo/${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
@@ -162,7 +159,7 @@ runs:
 
     - name: Executar testes com cobertura
       shell: pwsh
-      working-directory: repo/${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
@@ -260,7 +257,7 @@ runs:
     - name: Listar resultados dos testes (debug)
       if: always()
       shell: pwsh
-      working-directory: repo/${{ inputs.working-directory }}
+      working-directory: ${{ inputs.working-directory }}
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
@@ -282,7 +279,7 @@ runs:
       uses: actions/upload-artifact@v4
       with:
         name: test-results-${{ github.run_id }}
-        path: repo/${{ inputs.working-directory }}/TestResults/**/*.trx
+        path: ${{ inputs.working-directory }}/TestResults/**/*.trx
         if-no-files-found: warn
 
     - name: Publicar cobertura de código
@@ -290,7 +287,7 @@ runs:
       uses: actions/upload-artifact@v4
       with:
         name: code-coverage-${{ github.run_id }}
-        path: repo/${{ inputs.working-directory }}/TestResults/**/coverage.cobertura.xml
+        path: ${{ inputs.working-directory }}/TestResults/**/coverage.cobertura.xml
         if-no-files-found: warn
 
     - name: Enviar cobertura para o Codecov
@@ -299,7 +296,7 @@ runs:
       with:
         token: ${{ inputs.codecov-token }}
         slug: ${{ inputs.repository-slug }}
-        directory: repo/${{ inputs.working-directory }}/TestResults/
+        directory: ${{ inputs.working-directory }}/TestResults/
         fail_ci_if_error: false
         flags: unittests
         verbose: true
@@ -309,6 +306,6 @@ runs:
       uses: dorny/test-reporter@v2
       with:
         name: Resultados dos Testes .NET
-        path: repo/${{ inputs.working-directory }}/TestResults/**/*.trx
+        path: ${{ inputs.working-directory }}/TestResults/**/*.trx
         reporter: dotnet-trx
         fail-on-error: false
