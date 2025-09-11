@@ -324,6 +324,8 @@ function Invoke-XE2MSBuild {
   } else {
     $debugOptions = @(
       "/p:DCC_DebugInformation=false",
+      "/p:DCC_RemoteDebug=false",
+      "/p:DCC_DebugInfoInExe=false",
       "/p:DCC_LocalDebugSymbols=false", 
       "/p:DCC_MapFile=0",
       "/p:DCC_SymbolReferenceInfo=0",
