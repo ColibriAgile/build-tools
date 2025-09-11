@@ -146,8 +146,10 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 5. **Processamento de Caminhos Adicionais**: Converte os caminhos adicionais (separados por nova linha) para formato adequado (separados por ponto e vírgula)
 6. **Configuração de Debug**: Define se informações de debug devem ser incluídas no executável
 7. **Criação de Diretórios**: Força a criação das pastas DCU e de saída
-8. **Compilação**: Executa o compilador Delphi para cada arquivo .dproj usando a função `Invoke-XE2MSBuild` com controle de debug
-9. **Cópia de DFMs** (opcional): Se `copy-dfms` for `true`, busca recursivamente por arquivos .dfm na pasta um nível acima do diretório de cada .dproj e os copia para a pasta DCU
+8. **Compilação e Cópia**: Para cada arquivo .dproj:
+   - Executa o compilador Delphi usando a função `Invoke-XE2MSBuild`
+   - **Imediatamente após** cada build bem-sucedido, copia os arquivos .dfm (se `copy-dfms` habilitado)
+   - Isso garante que os DFMs ficam disponíveis para o próximo projeto na sequência
 
 ## 🔧 Módulo Compartilhado
 
@@ -199,14 +201,18 @@ A action suporta copiar automaticamente arquivos `.dfm` para a pasta DCU quando 
 
 ### Como Funciona
 
-1. **Busca Inteligente**: Para cada arquivo `.dproj`, a action identifica a pasta um nível acima do diretório do arquivo
+1. **Execução Sequencial**: A cópia é feita **imediatamente após cada build bem-sucedido**
+2. **Disponibilidade Imediata**: Os DFMs ficam disponíveis para o próximo projeto na sequência de compilação
+3. **Busca Inteligente**: Para cada arquivo `.dproj`, identifica a pasta um nível acima do seu diretório
    - Exemplo: Se o `.dproj` estiver em `repo/source/prj/colibriPos.dproj`, busca a partir de `repo/source`
+4. **Busca Recursiva**: Procura por todos os arquivos `*.dfm` recursivamente a partir da pasta identificada
+5. **Cópia para DCU**: Copia todos os arquivos `.dfm` encontrados para a pasta especificada em `dcu-folder`
 
-2. **Busca Recursiva**: Procura por todos os arquivos `*.dfm` recursivamente a partir da pasta identificada
+### Vantagem da Nova Implementação
 
-3. **Cópia para DCU**: Copia todos os arquivos `.dfm` encontrados para a pasta especificada em `dcu-folder`
-
-4. **Evita Duplicações**: Se múltiplos arquivos `.dproj` apontam para a mesma pasta de busca, ela é processada apenas uma vez
+- **Dependências Resolvidas**: Se o `Projeto1.dproj` gera DFMs que o `Projeto2.dproj` precisa, eles estarão disponíveis
+- **Compilação Sequencial**: Cada projeto tem acesso aos recursos gerados pelos projetos anteriores
+- **Eficiência**: Não há step separado, a cópia acontece no contexto do build
 
 ### Exemplo de Estrutura
 
@@ -227,10 +233,10 @@ repo/
 
 ### Logs
 
-- Logs organizados em grupos para cada arquivo `.dproj`
-- Contador de arquivos `.dfm` encontrados e copiados
+- Integrados com os logs de compilação de cada projeto
+- Contador de arquivos `.dfm` encontrados e copiados por projeto
 - Warnings para pastas não encontradas ou erros de cópia
-- Total final de arquivos copiados
+- Total de arquivos copiados por projeto
 
 ## ⚠️ Observações
 

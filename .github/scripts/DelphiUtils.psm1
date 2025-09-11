@@ -349,5 +349,96 @@ function Invoke-XE2MSBuild {
   }
 }
 
+<#
+.SYNOPSIS
+    Copia arquivos .dfm para a pasta DCU a partir de um arquivo .dproj
+    
+.DESCRIPTION
+    Esta função busca recursivamente por arquivos .dfm na pasta um nível acima 
+    do diretório do arquivo .dproj e os copia para a pasta DCU especificada
+    
+.PARAMETER DprojPath
+    Caminho completo para o arquivo .dproj
+    
+.PARAMETER DcuFolder
+    Pasta de destino onde os arquivos .dfm serão copiados
+    
+.EXAMPLE
+    Copy-DfmsToDcuFolder -DprojPath "C:\src\prj\MyApp.dproj" -DcuFolder "C:\dcu"
+    Busca .dfm em "C:\src" e copia para "C:\dcu"
+    
+.NOTES
+    - Busca recursivamente na pasta um nível acima do diretório do .dproj
+    - Cria a pasta DCU se ela não existir
+    - Retorna o número de arquivos copiados
+#>
+function Copy-DfmsToDcuFolder {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DprojPath,
+        
+    [Parameter(Mandatory = $true)]
+    [string]$DcuFolder
+  )
+    
+  # Valida se o arquivo .dproj existe
+  if (-not (Test-Path $DprojPath)) {
+    Write-Output "::warning:: ⚠️ Arquivo DPROJ não encontrado: $DprojPath"
+    return 0
+  }
+    
+  # Calcula a pasta de busca (um nível acima do diretório do .dproj)
+  $diretorioDproj = [System.IO.Path]::GetDirectoryName($DprojPath)
+  $pastaUmNivelAcima = [System.IO.Path]::GetDirectoryName($diretorioDproj)
+    
+  Write-Host "📂 Arquivo DPROJ: $DprojPath"
+  Write-Host "📂 Diretório do DPROJ: $diretorioDproj"
+  Write-Host "📂 Pasta de busca (um nível acima): $pastaUmNivelAcima"
+  Write-Host "📂 Pasta DCU de destino: $DcuFolder"
+    
+  # Verifica se a pasta de busca existe
+  if (-not (Test-Path $pastaUmNivelAcima)) {
+    Write-Output "::warning:: ⚠️ Pasta de busca não encontrada: $pastaUmNivelAcima"
+    return 0
+  }
+    
+  # Garante que a pasta DCU existe
+  if (-not (Test-Path $DcuFolder)) {
+    New-Item -ItemType Directory -Path $DcuFolder -Force | Out-Null
+    Write-Host "📁 Pasta DCU criada: $DcuFolder"
+  }
+    
+  # Busca recursivamente por arquivos .dfm
+  $totalCopiados = 0
+  try {
+    $arquivosDfm = Get-ChildItem -Path $pastaUmNivelAcima -Filter "*.dfm" -Recurse -File
+        
+    if ($arquivosDfm.Count -eq 0) {
+      Write-Host "ℹ️ Nenhum arquivo .dfm encontrado em: $pastaUmNivelAcima"
+    } else {
+      Write-Host "📋 Encontrados $($arquivosDfm.Count) arquivo(s) .dfm em: $pastaUmNivelAcima"
+            
+      foreach ($dfm in $arquivosDfm) {
+        $destino = Join-Path $DcuFolder $dfm.Name
+                
+        try {
+          Copy-Item -Path $dfm.FullName -Destination $destino -Force
+          Write-Host "✅ Copiado: $($dfm.Name)"
+          $totalCopiados++
+        }
+        catch {
+          Write-Output "::warning:: ⚠️ Erro ao copiar $($dfm.Name): $($_.Exception.Message)"
+        }
+      }
+    }
+  }
+  catch {
+    Write-Output "::warning:: ⚠️ Erro ao buscar arquivos .dfm em $pastaUmNivelAcima : $($_.Exception.Message)"
+  }
+    
+  Write-Host "📄 Total de arquivos .dfm copiados: $totalCopiados"
+  return $totalCopiados
+}
+
 # Exporta as funções para uso externo
-Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild
+Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder
