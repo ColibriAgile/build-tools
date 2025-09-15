@@ -12,6 +12,10 @@ inputs:
   repo-key:
     description: 'Token para operações no repositório durante empacotamento (secrets.REPO_KEY)'
     required: true  
+  additional-repo:
+    description: 'Repositório adicional para checkout do branch master(formato: owner/repo). Se vazio, não faz checkout adicional.'
+    default: ''
+    required: false
 
 runs:
   using: 'composite'
@@ -79,6 +83,17 @@ runs:
       submodules: true
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
+
+  # Faz checkout do repositório adicional, se informado
+  - name: Checkout (adicional)
+    if: ${{ inputs.additional-repo != '' }}
+    uses: actions/checkout@v5
+    with:
+      repository: ${{ inputs.additional-repo }}      
+      ref: master
+      submodules: true
+      ssh-key: ${{ inputs.ssh-private-key }}
+      token: ${{ inputs.repo-key }}
 
   # Faz checkout do repositório comum compartilhado
   - name: Checkout (comum)

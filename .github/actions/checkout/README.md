@@ -16,6 +16,7 @@ Esta action personalizada realiza o checkout do repositório principal e do repo
 | `pasta-base` | Pasta onde o repositório será clonado. Se omitido, será usado o diretório atual. | Não | string |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios (geralmente `secrets.SSH_PRIVATE_KEY`) | Sim | string |
 | `repo-key` | Token para operações no repositório durante empacotamento (geralmente `secrets.REPO_KEY`) | Sim | string |
+| `additional-repo` | Um repositório adicional para checkout do branch master(formato: owner/repo). Se vazio, não faz checkout adicional | Não | string |
 
 ## Outputs
 
@@ -45,7 +46,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, colibri]
     
     steps:
     - name: Fazer checkout dos repositórios
@@ -54,6 +55,7 @@ jobs:
         pasta-base: 'MeuApp'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
+        additional-repo: ColibriAgile/binarios
     
     - name: Usar pasta base
       run: |
