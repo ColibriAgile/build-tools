@@ -37,6 +37,14 @@ runs:
       Write-Host "BASE_FOLDER=$caminho"
       Write-Output "BASE_FOLDER=$caminho" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # Extrai o nome do repositório adicional se informado
+      $repoAdicional = "${{ inputs.additional-repo }}"
+      if (-not [string]::IsNullOrWhiteSpace($repoAdicional)) {
+        $repoAdicionalFolder = $repoAdicional.Split('/')[1]
+        Write-Host "REPO_ADICIONAL_FOLDER=$repoAdicionalFolder"
+        Write-Output "REPO_ADICIONAL_FOLDER=$repoAdicionalFolder" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      }
+
   - name: Pre-clean (RUNNER_WORKSPACE e RUNNER_TEMP)
     shell: pwsh
     run: |
@@ -90,7 +98,7 @@ runs:
     uses: actions/checkout@v5
     with:
       repository: ${{ inputs.additional-repo }}
-      path: ${{ split(inputs.additional-repo, '/')[1] }}
+      path: ${{ env.REPO_ADICIONAL_FOLDER }}
       ref: master
       submodules: true
       ssh-key: ${{ inputs.ssh-private-key }}
