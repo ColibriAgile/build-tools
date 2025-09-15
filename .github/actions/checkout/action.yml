@@ -89,7 +89,8 @@ runs:
     if: ${{ inputs.additional-repo != '' }}
     uses: actions/checkout@v5
     with:
-      repository: ${{ inputs.additional-repo }}      
+      repository: ${{ inputs.additional-repo }}
+      path: ${{ split(inputs.additional-repo, '/')[1] }}
       ref: master
       submodules: true
       ssh-key: ${{ inputs.ssh-private-key }}
