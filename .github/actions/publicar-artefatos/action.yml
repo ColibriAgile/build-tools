@@ -132,9 +132,33 @@ runs:
   # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas branch != production)
   - name: Upload dos CMPKGs como artefatos (somente branch != production)
     if: github.ref != 'refs/heads/production' && success()
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      $cmpkgFiles = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}" -split ','
+      $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+      
+      Write-Host "📦 Preparando upload de $($validFiles.Count) arquivo(s) .cmpkg como artefatos"
+      
+      # Prepara lista de arquivos no formato correto para upload-artifact
+      # Cada arquivo em uma linha separada
+      $filesForUpload = $validFiles -join [Environment]::NewLine
+      
+      # Define no ambiente para o próximo step
+      "ARTIFACT_FILES<<EOF" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      $filesForUpload | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      "EOF" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      
+      Write-Host "✅ Lista de arquivos preparada para upload:"
+      $validFiles | ForEach-Object { Write-Host "   📎 $(Split-Path $_ -Leaf)" }
+
+  - name: Executar upload dos artefatos
+    if: github.ref != 'refs/heads/production' && success()
     uses: actions/upload-artifact@v4
     with:
-      path: ${{ steps.processar-cmpkg.outputs.cmpkg-files }}
+      path: ${{ env.ARTIFACT_FILES }}
       name: cmpkg-artifacts-${{ github.run_number }}
       if-no-files-found: error
       retention-days: 2
@@ -168,7 +192,7 @@ runs:
       }
       
       # Prepara string com os arquivos (cada um em uma linha)
-      $filesForRelease = $allFiles -join "`n"
+      $filesForRelease = $allFiles -join [Environment]::NewLine
       
       # Define output usando here-document para múltiplas linhas
       "files-for-release<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
