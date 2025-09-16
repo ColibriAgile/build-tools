@@ -3,7 +3,7 @@ description: 'Publica aplicação .NET com configurações customizáveis'
 
 inputs:
   csproj-file:
-    description: 'Caminho do arquivo .csproj a ser construído.'
+    description: 'Caminho(s) do(s) arquivo(s) .csproj a ser(em) construído(s). Pode ser um único arquivo ou múltiplos arquivos separados por quebra de linha.'
     required: true
   target-folder:
     description: 'Pasta de destino para a publicação.'
@@ -25,50 +25,89 @@ runs:
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
-        Write-Host ">> Publicando projeto: ${{ inputs.csproj-file }}"
         
-        # Prepara argumentos base
-        $publishArgs = [System.Collections.Generic.List[string]]::new()
+        # Processa lista de arquivos .csproj
+        $csprojFiles = "${{ inputs.csproj-file }}" -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }
+        $totalFiles = $csprojFiles.Count
+        
+        Write-Host "📦 Total de projetos para publicar: $totalFiles"
+        Write-Output "::group::📋 Lista de projetos"
+        $csprojFiles | ForEach-Object { Write-Host "  • $_" }
+        Write-Output "::endgroup::"
+        
+        $successCount = 0
+        $failedProjects = @()
+        
+        # Processa cada arquivo .csproj
+        for ($i = 0; $i -lt $csprojFiles.Count; $i++) {
+          $csprojFile = $csprojFiles[$i]
+          $projectNumber = $i + 1
+          
+          Write-Output "::group::🚀 Publicando projeto $projectNumber/$totalFiles`: $csprojFile"
+          Write-Host ">> Publicando projeto: $csprojFile"
+          
+          # Prepara argumentos base
+          $publishArgs = [System.Collections.Generic.List[string]]::new()
 
-        # Argumentos fixos
-        $publishArgs.Add("--configuration")
-        $publishArgs.Add("Release")
-        $publishArgs.Add("--output")
-        $publishArgs.Add("${{ inputs.target-folder }}")
+          # Argumentos fixos
+          $publishArgs.Add("--configuration")
+          $publishArgs.Add("Release")
+          $publishArgs.Add("--output")
+          $publishArgs.Add("${{ inputs.target-folder }}")
 
-        $version = "${{ inputs.version }}"
-        if (-not [string]::IsNullOrWhiteSpace($version)) {
-          $publishArgs.Add("--property:Version=$version")
-          $publishArgs.Add("--property:FileVersion=$version")
-        }
-
-        $publishArgs.Add("--property:DebugType=None")
-        $publishArgs.Add("--property:DebugSymbols=false")
-
-        # Argumentos adicionais personalizados
-        $extraArgs = "${{ inputs.additional-publish-args }}"
-        if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
-          # Divide por espaço/quebra de linha e adiciona cada argumento
-          $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
-            $publishArgs.Add($_)
+          $version = "${{ inputs.version }}"
+          if (-not [string]::IsNullOrWhiteSpace($version)) {
+            $publishArgs.Add("--property:Version=$version")
+            $publishArgs.Add("--property:FileVersion=$version")
           }
-        }
 
-        # Converte para array
-        $publishArgsArray = $publishArgs.ToArray()
-        
-        # Monta string final para log
-        $commandLine = "dotnet publish ${{ inputs.csproj-file }} " + ($publishArgsArray -join " ")
-        Write-Host ">> Comando: $commandLine"
+          $publishArgs.Add("--property:DebugType=None")
+          $publishArgs.Add("--property:DebugSymbols=false")
 
-        dotnet publish "${{ inputs.csproj-file }}" @publishArgsArray
-        
-        if ($LASTEXITCODE -ne 0) {
-          Write-Output "::error:: ❌ Falha ao publicar o projeto: ${{ inputs.csproj-file }}"
-          exit $LASTEXITCODE
+          # Argumentos adicionais personalizados
+          $extraArgs = "${{ inputs.additional-publish-args }}"
+          if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
+            # Divide por espaço/quebra de linha e adiciona cada argumento
+            $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
+              $publishArgs.Add($_)
+            }
+          }
+
+          # Converte para array
+          $publishArgsArray = $publishArgs.ToArray()
+          
+          # Monta string final para log
+          $commandLine = "dotnet publish $csprojFile " + ($publishArgsArray -join " ")
+          Write-Host ">> Comando: $commandLine"
+
+          dotnet publish "$csprojFile" @publishArgsArray
+          
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error:: ❌ Falha ao publicar o projeto: $csprojFile"
+            $failedProjects += $csprojFile
+            Write-Output "::endgroup::"
+            continue
+          }
+          
+          $successCount++
+          Write-Host "✅ Publicação do projeto $csprojFile concluída com sucesso!"
+          Write-Output "::endgroup::"
         }
         
-        Write-Host ">> Publicação concluída com sucesso!"
+        # Resumo final
+        Write-Output "::group::📊 Resumo da publicação"
+        Write-Host "✅ Projetos publicados com sucesso: $successCount/$totalFiles"
+        
+        if ($failedProjects.Count -gt 0) {
+          Write-Host "❌ Projetos que falharam:"
+          $failedProjects | ForEach-Object { Write-Host "  • $_" }
+          Write-Output "::endgroup::"
+          Write-Output "::error:: ❌ $($failedProjects.Count) projeto(s) falharam na publicação"
+          exit 1
+        }
+        
+        Write-Host "🎉 Todas as publicações foram concluídas com sucesso!"
+        Write-Output "::endgroup::"
 
     - name: Listar conteúdo da pasta de publicação (apenas em debug)
       shell: pwsh
