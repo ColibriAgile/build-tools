@@ -214,9 +214,9 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 #### publish-dotnet
 
-- **Função**: Publica aplicações .NET
-- **Inputs**: `arquivo-csproj`, `pasta-destino`, `versao`
-- **Características**: Configurações customizáveis, argumentos adicionais
+- **Função**: Publica aplicações .NET (suporta múltiplos projetos)
+- **Inputs**: `csproj-file` (único ou múltiplos), `target-folder`, `version`, `additional-publish-args`
+- **Características**: Configurações customizáveis, argumentos adicionais, processamento sequencial de múltiplos projetos, logs organizados
 
 ### 📦 Empacotamento
 

@@ -3,10 +3,10 @@ description: 'Publica aplicação .NET com configurações customizáveis'
 
 inputs:
   csproj-file:
-    description: 'Caminho do arquivo .csproj a ser construído.'
+    description: 'Caminho(s) do(s) arquivo(s) .csproj a ser(em) construído(s). Pode ser um único arquivo ou múltiplos arquivos separados por quebra de linha. Para especificar pasta de output específica, use o formato: caminho/para/projeto.csproj->pasta/de/saida'
     required: true
   target-folder:
-    description: 'Pasta de destino para a publicação.'
+    description: 'Pasta de destino padrão para a publicação (usado quando não especificado pasta específica por projeto).'
     required: true
   version:
     description: 'Versão do projeto para ser aplicada durante a publicação.'
@@ -25,58 +25,159 @@ runs:
       run: |
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
-        Write-Host ">> Publicando projeto: ${{ inputs.csproj-file }}"
         
-        # Prepara argumentos base
-        $publishArgs = [System.Collections.Generic.List[string]]::new()
-
-        # Argumentos fixos
-        $publishArgs.Add("--configuration")
-        $publishArgs.Add("Release")
-        $publishArgs.Add("--output")
-        $publishArgs.Add("${{ inputs.target-folder }}")
-
-        $version = "${{ inputs.version }}"
-        if (-not [string]::IsNullOrWhiteSpace($version)) {
-          $publishArgs.Add("--property:Version=$version")
-          $publishArgs.Add("--property:FileVersion=$version")
+        # Processa lista de arquivos .csproj com suporte a diferentes tipos de quebra de linha
+        $rawInput = "${{ inputs.csproj-file }}"
+        Write-Host "🔍 Input bruto recebido: '$rawInput'"
+        
+        # Normaliza quebras de linha e divide
+        $csprojEntries = $rawInput -replace "`r`n", "`n" -replace "`r", "`n" -split "`n" | Where-Object { $_.Trim() -ne "" } | ForEach-Object { $_.Trim() }
+        $totalFiles = $csprojEntries.Count
+        
+        Write-Host "📦 Total de projetos para publicar: $totalFiles"
+        Write-Output "::group::📋 Lista de projetos processados"
+        
+        # Debug: mostra cada entrada processada
+        for ($i = 0; $i -lt $csprojEntries.Count; $i++) {
+          Write-Host "  Entrada $($i+1): '$($csprojEntries[$i])'"
         }
-
-        $publishArgs.Add("--property:DebugType=None")
-        $publishArgs.Add("--property:DebugSymbols=false")
-
-        # Argumentos adicionais personalizados
-        $extraArgs = "${{ inputs.additional-publish-args }}"
-        if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
-          # Divide por espaço/quebra de linha e adiciona cada argumento
-          $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
-            $publishArgs.Add($_)
+        Write-Output "::endgroup::"
+        
+        Write-Output "::group::📋 Lista de projetos com destinos"
+        
+        # Processa entradas e cria array de objetos com projeto e pasta de destino
+        $projects = @()
+        foreach ($entry in $csprojEntries) {
+          Write-Host "🔍 Processando entrada: '$entry'"
+          
+          if ($entry -match '^(.+?)\s*->\s*(.+)$') {
+            # Formato: projeto.csproj->pasta/de/saida
+            $csprojFile = $matches[1].Trim()
+            $outputFolder = $matches[2].Trim()
+            $projects += @{
+              CsprojFile = $csprojFile
+              OutputFolder = $outputFolder
+            }
+            Write-Host "  • $csprojFile → $outputFolder"
+          } else {
+            # Formato simples: projeto.csproj (usa target-folder padrão)
+            $csprojFile = $entry.Trim()
+            $outputFolder = "${{ inputs.target-folder }}"
+            $projects += @{
+              CsprojFile = $csprojFile
+              OutputFolder = $outputFolder
+            }
+            Write-Host "  • $csprojFile → $outputFolder (padrão)"
           }
         }
-
-        # Converte para array
-        $publishArgsArray = $publishArgs.ToArray()
+        Write-Output "::endgroup::"
         
-        # Monta string final para log
-        $commandLine = "dotnet publish ${{ inputs.csproj-file }} " + ($publishArgsArray -join " ")
-        Write-Host ">> Comando: $commandLine"
-
-        dotnet publish "${{ inputs.csproj-file }}" @publishArgsArray
+        $successCount = 0
+        $failedProjects = @()
         
-        if ($LASTEXITCODE -ne 0) {
-          Write-Output "::error:: ❌ Falha ao publicar o projeto: ${{ inputs.csproj-file }}"
-          exit $LASTEXITCODE
+        # Processa cada projeto
+        for ($i = 0; $i -lt $projects.Count; $i++) {
+          $project = $projects[$i]
+          $csprojFile = $project.CsprojFile
+          $outputFolder = $project.OutputFolder
+          $projectNumber = $i + 1
+          
+          Write-Output "::group::🚀 Publicando projeto $projectNumber/$totalFiles`: $csprojFile"
+          Write-Host ">> Publicando projeto: $csprojFile"
+          Write-Host ">> Pasta de destino: $outputFolder"
+          
+          # Prepara argumentos base
+          $publishArgs = [System.Collections.Generic.List[string]]::new()
+
+          # Argumentos fixos
+          $publishArgs.Add("--configuration")
+          $publishArgs.Add("Release")
+          $publishArgs.Add("--output")
+          $publishArgs.Add($outputFolder)
+
+          $version = "${{ inputs.version }}"
+          if (-not [string]::IsNullOrWhiteSpace($version)) {
+            $publishArgs.Add("--property:Version=$version")
+            $publishArgs.Add("--property:FileVersion=$version")
+          }
+
+          $publishArgs.Add("--property:DebugType=None")
+          $publishArgs.Add("--property:DebugSymbols=false")
+
+          # Argumentos adicionais personalizados
+          $extraArgs = "${{ inputs.additional-publish-args }}"
+          if (-not [string]::IsNullOrWhiteSpace($extraArgs)) {
+            # Divide por espaço/quebra de linha e adiciona cada argumento
+            $extraArgs -split '\s+' | Where-Object { $_ } | ForEach-Object {
+              $publishArgs.Add($_)
+            }
+          }
+
+          # Converte para array
+          $publishArgsArray = $publishArgs.ToArray()
+          
+          # Monta string final para log
+          $commandLine = "dotnet publish $csprojFile " + ($publishArgsArray -join " ")
+          Write-Host ">> Comando: $commandLine"
+
+          dotnet publish "$csprojFile" @publishArgsArray
+          
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error:: ❌ Falha ao publicar o projeto: $csprojFile"
+            $failedProjects += $csprojFile
+            Write-Output "::endgroup::"
+            continue
+          }
+          
+          $successCount++
+          Write-Host "✅ Publicação do projeto $csprojFile concluída com sucesso!"
+          Write-Output "::endgroup::"
         }
         
-        Write-Host ">> Publicação concluída com sucesso!"
+        # Resumo final
+        Write-Output "::group::📊 Resumo da publicação"
+        Write-Host "✅ Projetos publicados com sucesso: $successCount/$totalFiles"
+        
+        if ($failedProjects.Count -gt 0) {
+          Write-Host "❌ Projetos que falharam:"
+          $failedProjects | ForEach-Object { Write-Host "  • $_" }
+          Write-Output "::endgroup::"
+          Write-Output "::error:: ❌ $($failedProjects.Count) projeto(s) falharam na publicação"
+          exit 1
+        }
+        
+        Write-Host "🎉 Todas as publicações foram concluídas com sucesso!"
+        Write-Output "::endgroup::"
 
-    - name: Listar conteúdo da pasta de publicação (apenas em debug)
+    - name: Listar conteúdo das pastas de publicação (apenas em debug)
       shell: pwsh
       run: |
         if ($env:ACTIONS_STEP_DEBUG -eq "true") {
-          Write-Output "::debug::>> Conteúdo da pasta de publicação:"
-          Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse | ForEach-Object {
-            Write-Output "::debug::$($_.FullName)"
+          # Processa novamente as entradas para listar conteúdo de cada pasta
+          $rawInput = "${{ inputs.csproj-file }}"
+          $csprojEntries = $rawInput -replace "`r`n", "`n" -replace "`r", "`n" -split "`n" | Where-Object { $_.Trim() -ne "" } | ForEach-Object { $_.Trim() }
+          $outputFolders = @()
+          
+          foreach ($entry in $csprojEntries) {
+            if ($entry -match '^(.+?)\s*->\s*(.+)$') {
+              $outputFolders += $matches[2].Trim()
+            } else {
+              $outputFolders += "${{ inputs.target-folder }}"
+            }
+          }
+          
+          # Remove duplicatas
+          $uniqueFolders = $outputFolders | Select-Object -Unique
+          
+          foreach ($folder in $uniqueFolders) {
+            Write-Output "::debug::🐛 Conteúdo da pasta de publicação: $folder"
+            if (Test-Path $folder) {
+              Get-ChildItem -Path $folder -Recurse | ForEach-Object {
+                Write-Output "::debug::$($_.FullName)"
+              }
+            } else {
+              Write-Output "::debug::Pasta não encontrada: $folder"
+            }
           }
         }
 

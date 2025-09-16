@@ -3,7 +3,7 @@ description: Executa o build de uma biblioteca Delphi (.dproj) usando o MSBUILD
 
 inputs:
   dproj-file:
-    description: Caminho completo para o arquivo .dproj da biblioteca
+    description: Caminho completo para o arquivo .dproj da biblioteca ou lista de arquivos (separados por nova linha)
     required: true
   base-folder:
     description: Pasta raiz do repositório
@@ -18,26 +18,54 @@ inputs:
   additional-unit-paths:
     description: Caminhos adicionais para busca de units e forms (separados por nova linha)
     required: false
+  include-debug-info:
+    description: Se deve incluir informações de debug no executável (padrão é false para executável menor)
+    default: 'false'
+    required: false
+  copy-dfms:
+    description: Se deve copiar todos os arquivos .dfm encontrados recursivamente para a pasta DCU
+    default: 'false'
+    required: false
 
 runs:
   using: composite
   steps:
-  - name: Valida se o arquivo é um .dproj e se é válido
+  - name: Valida se os arquivos são .dproj e se são válidos
     shell: pwsh
     run: |
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
-      $arquivoDprojRelativo = "${{ inputs.dproj-file }}"
-      $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
-
-      if (-not (Test-Path $arquivoDproj)) {
-          Write-Output "::error:: ❌ Arquivo DPROJ não encontrado: $arquivoDproj"
-          exit 1
+      
+      # Processa entrada como múltiplos arquivos ou arquivo único
+      $entradaDproj = "${{ inputs.dproj-file }}"
+      $arquivosDproj = @()
+      
+      # Divide por quebras de linha e processa cada entrada
+      $linhas = $entradaDproj -split "`r`n|`n|`r"
+      foreach ($linha in $linhas) {
+          $linha = $linha.Trim()
+          if (-not [string]::IsNullOrWhiteSpace($linha)) {
+              $arquivosDproj += $linha
+          }
       }
+      
+      Write-Host "📋 Total de arquivos .dproj para processar: $($arquivosDproj.Count)"
+      
+      # Valida cada arquivo
+      foreach ($arquivoDprojRelativo in $arquivosDproj) {
+          $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
+          
+          Write-Host "🔍 Validando: $arquivoDproj"
+          
+          if (-not (Test-Path $arquivoDproj)) {
+              Write-Output "::error:: ❌ Arquivo DPROJ não encontrado: $arquivoDproj"
+              exit 1
+          }
 
-      if ([System.IO.Path]::GetExtension($arquivoDproj).ToLower() -ne ".dproj") {
-          Write-Output "::error:: ❌ O arquivo especificado não é um .dproj válido: $arquivoDproj"
-          exit 1
+          if ([System.IO.Path]::GetExtension($arquivoDproj).ToLower() -ne ".dproj") {
+              Write-Output "::error:: ❌ O arquivo especificado não é um .dproj válido: $arquivoDproj"
+              exit 1
+          }
       }
 
   - name: Configurar ambiente Delphi
@@ -54,13 +82,24 @@ runs:
       # Importar módulo de utilitários Delphi usando caminho da action
       Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
-      $arquivoDprojRelativo = "${{ inputs.dproj-file }}"
+      # Processa entrada como múltiplos arquivos ou arquivo único
+      $entradaDproj = "${{ inputs.dproj-file }}"
+      $arquivosDproj = @()
+      
+      # Divide por quebras de linha e processa cada entrada
+      $linhas = $entradaDproj -split "`r`n|`n|`r"
+      foreach ($linha in $linhas) {
+          $linha = $linha.Trim()
+          if (-not [string]::IsNullOrWhiteSpace($linha)) {
+              $arquivosDproj += $linha
+          }
+      }
+      
       $pastaBaseRelativa = "${{ inputs.base-folder }}"
       $pastaDcuRelativa = "${{ inputs.dcu-folder }}"
       $pastaSaidaRelativa = "${{ inputs.exe-output-folder }}"
 
       # Converter caminhos relativos para absolutos
-      $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
       $pastaBase = [System.IO.Path]::GetFullPath($pastaBaseRelativa)
       $pastaExe = [System.IO.Path]::GetFullPath($pastaSaidaRelativa)
       
@@ -90,20 +129,49 @@ runs:
           $caminhosAdicionais = ""
       }
 
-      Write-Host "📂 Arquivo DPK: $arquivoDproj"
+      # Converte o parâmetro de debug para boolean
+      $includeDebugInfo = [System.Convert]::ToBoolean("${{ inputs.include-debug-info }}")
+
       Write-Host "📂 Pasta base: $pastaBase"
       Write-Host "📂 Pasta exe: $pastaExe"
       Write-Host "📂 Pasta DCU: $pastaDcu"
       Write-Host "📂 Caminhos adicionais: $caminhosAdicionais"
+      Write-Host "🐛 Incluir debug: $includeDebugInfo"
+      Write-Host "📋 Total de arquivos para compilar: $($arquivosDproj.Count)"
 
-      # Verifica se o arquivo DPK existe
-      if (-not (Test-Path $arquivoDproj)) {
-          Write-Output "::error:: ❌ Arquivo DPK não encontrado: $arquivoDproj"
-          exit 1
+      # Compila cada arquivo .dproj
+      $contador = 0
+      foreach ($arquivoDprojRelativo in $arquivosDproj) {
+          $contador++
+          $arquivoDproj = [System.IO.Path]::GetFullPath($arquivoDprojRelativo)
+          
+          Write-Output "::group::📋 Compilando arquivo $contador/$($arquivosDproj.Count): $([System.IO.Path]::GetFileName($arquivoDproj))"
+          Write-Output "📂 Arquivo DPROJ: $arquivoDproj"
+
+          # Verifica se o arquivo DPROJ existe
+          if (-not (Test-Path $arquivoDproj)) {
+              Write-Output "::error:: ❌ Arquivo DPROJ não encontrado: $arquivoDproj"
+              exit 1
+          }
+
+          try {
+              Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais -IncludeDebugInfo $includeDebugInfo
+              Write-Host "✅ Compilação de $([System.IO.Path]::GetFileName($arquivoDproj)) concluída com sucesso!"
+              
+              # Copia DFMs se habilitado
+              if ([System.Convert]::ToBoolean("${{ inputs.copy-dfms }}")) {
+                  Write-Host "📋 Copiando arquivos .dfm para pasta DCU..."
+                  $dfmsCopiados = Copy-DfmsToDcuFolder -DprojPath $arquivoDproj -DcuFolder $pastaDcu
+                  Write-Host "📄 $dfmsCopiados arquivo(s) .dfm copiados para $([System.IO.Path]::GetFileName($arquivoDproj))"
+              }
+          }
+          catch {
+              Write-Output "::error:: ❌ Erro ao compilar $([System.IO.Path]::GetFileName($arquivoDproj)): $($_.Exception.Message)"
+              exit 1
+          }
+          finally {
+              Write-Output "::endgroup::"
+          }
       }
 
-      Write-Host "::group::📋 Compilando com MSBUILD"
-      Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais
-      Write-Host "::endgroup::"
-
-      Write-Host "✅ Compilação concluída com sucesso!"           
+      Write-Host "🎉 Compilação de todos os arquivos concluída com sucesso!"           
