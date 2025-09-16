@@ -3,7 +3,7 @@ description: 'Publica artefatos ou release (.cmpkg) no GitHub com comportamento 
 
 inputs:
   cmpkg-path:
-    description: 'Caminho completo do arquivo .cmpkg gerado'
+    description: 'Caminho completo do arquivo .cmpkg ou pasta contendo arquivos .cmpkg'
     required: true
   version:
     description: 'Versão do projeto para o release'
@@ -21,12 +21,15 @@ inputs:
     default: '5'
 
 outputs:
-  cmpkg-name:
-    description: 'Nome do arquivo .cmpkg'
-    value: ${{ steps.extrair-nome.outputs.cmpkg-name }}
+  cmpkg-files:
+    description: 'Lista dos arquivos .cmpkg encontrados (separados por vírgula)'
+    value: ${{ steps.processar-cmpkg.outputs.cmpkg-files }}
+  cmpkg-count:
+    description: 'Quantidade de arquivos .cmpkg encontrados'
+    value: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}
   cmpkg-dir:
-    description: 'Diretório do arquivo .cmpkg'
-    value: ${{ steps.extrair-nome.outputs.cmpkg-dir }}
+    description: 'Diretório base dos arquivos .cmpkg'
+    value: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}
   tag-prefix-formatado:
     description: 'Prefixo da tag formatado com barra no final (se informado)'
     value: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}
@@ -34,25 +37,59 @@ outputs:
 runs:
   using: composite
   steps:
-  - name: Extrair o nome do arquivo CMPKG
-    id: extrair-nome
+  - name: Processar arquivos CMPKG
+    id: processar-cmpkg
     shell: pwsh
     run: |
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
+      
       $cmpkgPath = "${{ inputs.cmpkg-path }}"
-      Write-Host "📎 Caminho completo recebido: $cmpkgPath"
-      $cmpkgName = [System.IO.Path]::GetFileName($cmpkgPath)
-      Write-Host "📦 Nome do arquivo CMPKG extraído: $cmpkgName"
-      "cmpkg-name=$cmpkgName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-      # Extrai o caminho sem o nome do arquivo
-      $cmpkgDir = [System.IO.Path]::GetDirectoryName($cmpkgPath)
-      Write-Host "📁 Diretório do arquivo CMPKG: $cmpkgDir"
+      Write-Host "📎 Caminho recebido: $cmpkgPath"
+      
+      $cmpkgFiles = @()
+      $cmpkgDir = ""
+      
+      # Verifica se é um arquivo ou pasta
+      if (Test-Path $cmpkgPath -PathType Leaf) {
+          Write-Host "📄 Caminho é um arquivo"
+          if ($cmpkgPath.EndsWith('.cmpkg')) {
+              $cmpkgFiles += $cmpkgPath
+              $cmpkgDir = [System.IO.Path]::GetDirectoryName($cmpkgPath)
+              Write-Host "✅ Arquivo .cmpkg encontrado: $(Split-Path $cmpkgPath -Leaf)"
+          } else {
+              Write-Output "::error:: ❌ O arquivo informado não tem extensão .cmpkg"
+              exit 1
+          }
+      } elseif (Test-Path $cmpkgPath -PathType Container) {
+          Write-Host "📁 Caminho é uma pasta"
+          $cmpkgDir = $cmpkgPath
+          $foundFiles = Get-ChildItem -Path $cmpkgPath -Filter "*.cmpkg" -File
+          
+          if ($foundFiles.Count -eq 0) {
+              Write-Output "::error:: ❌ Nenhum arquivo .cmpkg encontrado na pasta: $cmpkgPath"
+              exit 1
+          }
+          
+          foreach ($file in $foundFiles) {
+              $cmpkgFiles += $file.FullName
+              Write-Host "✅ Arquivo .cmpkg encontrado: $($file.Name)"
+          }
+      } else {
+          Write-Output "::error:: ❌ Caminho não existe ou não é válido: $cmpkgPath"
+          exit 1
+      }
+      
+      # Define outputs
+      $cmpkgFilesStr = $cmpkgFiles -join ','
+      "cmpkg-files=$cmpkgFilesStr" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      "cmpkg-count=$($cmpkgFiles.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       "cmpkg-dir=$cmpkgDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       
       # Debug: Verificar se os valores foram definidos
       Write-Host "🔍 Verificando outputs definidos:"
-      Write-Host "   cmpkg-name: $cmpkgName"
+      Write-Host "   cmpkg-files: $cmpkgFilesStr"
+      Write-Host "   cmpkg-count: $($cmpkgFiles.Count)"
       Write-Host "   cmpkg-dir: $cmpkgDir"
 
   - name: Processar tag prefix
@@ -86,22 +123,62 @@ runs:
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       Write-Host "🔍 Outputs disponíveis:"
-      Write-Host "   cmpkg-name: ${{ steps.extrair-nome.outputs.cmpkg-name }}"
-      Write-Host "   cmpkg-dir: ${{ steps.extrair-nome.outputs.cmpkg-dir }}"
+      Write-Host "   cmpkg-files: ${{ steps.processar-cmpkg.outputs.cmpkg-files }}"
+      Write-Host "   cmpkg-count: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
+      Write-Host "   cmpkg-dir: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
       Write-Host "   tag-prefix-formatado: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}"
       Write-Host "📎 Input cmpkg-path: ${{ inputs.cmpkg-path }}"
 
-  # Faz upload do pacote CMPKG como artefato no GitHub (apenas branch != production)
-  - name: Upload do CMPKG como artefato (somente branch != production)
+  # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas branch != production)
+  - name: Upload dos CMPKGs como artefatos (somente branch != production)
     if: github.ref != 'refs/heads/production' && success()
     uses: actions/upload-artifact@v4
     with:
-      path: ${{ inputs.cmpkg-path }}
-      name: ${{ steps.extrair-nome.outputs.cmpkg-name }}
+      path: ${{ steps.processar-cmpkg.outputs.cmpkg-files }}
+      name: cmpkg-artifacts-${{ github.run_number }}
       if-no-files-found: error
       retention-days: 2
       
-  # Cria uma release no GitHub e anexa os artefatos (apenas branch production)
+  # Prepara arquivos para release (apenas branch production)
+  - name: Preparar arquivos para release (somente branch production)
+    if: github.ref == 'refs/heads/production' && success()
+    id: preparar-release
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      $cmpkgFiles = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}" -split ','
+      $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+      $cmpkgDir = "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
+      
+      Write-Host "🚀 Preparando release com $($validFiles.Count) arquivo(s) .cmpkg"
+      
+      # Lista todos os arquivos para a release
+      $allFiles = @()
+      $allFiles += $validFiles
+      
+      # Adiciona manifesto.dat se existir
+      $manifestoPath = Join-Path $cmpkgDir "manifesto.dat"
+      if (Test-Path $manifestoPath) {
+          $allFiles += $manifestoPath
+          Write-Host "✅ manifesto.dat encontrado e será incluído na release"
+      } else {
+          Write-Host "ℹ️ manifesto.dat não encontrado"
+      }
+      
+      # Prepara string com os arquivos (cada um em uma linha)
+      $filesForRelease = $allFiles -join "`n"
+      
+      # Define output usando here-document para múltiplas linhas
+      "files-for-release<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      $filesForRelease | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      
+      Write-Host "📋 Arquivos que serão incluídos na release:"
+      $allFiles | ForEach-Object { Write-Host "   📎 $(Split-Path $_ -Leaf)" }
+
+  # Cria release no GitHub (apenas branch production)
   - name: Criar release no GitHub (somente branch production)
     if: github.ref == 'refs/heads/production' && success()
     uses: softprops/action-gh-release@v2
@@ -110,9 +187,7 @@ runs:
       tag_name: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}${{ inputs.version }}
       target_commitish: production
       generate_release_notes: true
-      files: |
-        ${{ inputs.cmpkg-path }}
-        ${{ steps.extrair-nome.outputs.cmpkg-dir }}/manifesto.dat
+      files: ${{ steps.preparar-release.outputs.files-for-release }}
 
   # Apaga releases antigos, mantendo apenas os mais recentes
   - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
@@ -129,5 +204,13 @@ runs:
   - name: Listar conteúdo da pasta destino
     shell: pwsh
     run: |
-      Write-Host ">> Conteúdo da pasta destino (.cmpkg):"
-      Get-ChildItem -Path "${{ steps.extrair-nome.outputs.cmpkg-dir }}" -Recurse
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      Write-Host "📋 Resumo da execução:"
+      Write-Host "   Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
+      Write-Host "   Pasta base: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
+      
+      Write-Host ""
+      Write-Host "📂 Conteúdo da pasta destino:"
+      Get-ChildItem -Path "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}" -Recurse
