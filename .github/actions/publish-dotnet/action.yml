@@ -3,10 +3,10 @@ description: 'Publica aplicação .NET com configurações customizáveis'
 
 inputs:
   csproj-file:
-    description: 'Caminho(s) do(s) arquivo(s) .csproj a ser(em) construído(s). Pode ser um único arquivo ou múltiplos arquivos separados por quebra de linha.'
+    description: 'Caminho(s) do(s) arquivo(s) .csproj a ser(em) construído(s). Pode ser um único arquivo ou múltiplos arquivos separados por quebra de linha. Para especificar pasta de output específica, use o formato: caminho/para/projeto.csproj->pasta/de/saida'
     required: true
   target-folder:
-    description: 'Pasta de destino para a publicação.'
+    description: 'Pasta de destino padrão para a publicação (usado quando não especificado pasta específica por projeto).'
     required: true
   version:
     description: 'Versão do projeto para ser aplicada durante a publicação.'
@@ -27,24 +27,50 @@ runs:
         Write-Host "📁 Diretório atual: $currentDir"
         
         # Processa lista de arquivos .csproj
-        $csprojFiles = "${{ inputs.csproj-file }}" -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }
-        $totalFiles = $csprojFiles.Count
+        $csprojEntries = "${{ inputs.csproj-file }}" -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }
+        $totalFiles = $csprojEntries.Count
         
         Write-Host "📦 Total de projetos para publicar: $totalFiles"
         Write-Output "::group::📋 Lista de projetos"
-        $csprojFiles | ForEach-Object { Write-Host "  • $_" }
+        
+        # Processa entradas e cria array de objetos com projeto e pasta de destino
+        $projects = @()
+        foreach ($entry in $csprojEntries) {
+          if ($entry -match '^(.+)->(.+)$') {
+            # Formato: projeto.csproj->pasta/de/saida
+            $csprojFile = $matches[1].Trim()
+            $outputFolder = $matches[2].Trim()
+            $projects += @{
+              CsprojFile = $csprojFile
+              OutputFolder = $outputFolder
+            }
+            Write-Host "  • $csprojFile → $outputFolder"
+          } else {
+            # Formato simples: projeto.csproj (usa target-folder padrão)
+            $csprojFile = $entry.Trim()
+            $outputFolder = "${{ inputs.target-folder }}"
+            $projects += @{
+              CsprojFile = $csprojFile
+              OutputFolder = $outputFolder
+            }
+            Write-Host "  • $csprojFile → $outputFolder (padrão)"
+          }
+        }
         Write-Output "::endgroup::"
         
         $successCount = 0
         $failedProjects = @()
         
-        # Processa cada arquivo .csproj
-        for ($i = 0; $i -lt $csprojFiles.Count; $i++) {
-          $csprojFile = $csprojFiles[$i]
+        # Processa cada projeto
+        for ($i = 0; $i -lt $projects.Count; $i++) {
+          $project = $projects[$i]
+          $csprojFile = $project.CsprojFile
+          $outputFolder = $project.OutputFolder
           $projectNumber = $i + 1
           
           Write-Output "::group::🚀 Publicando projeto $projectNumber/$totalFiles`: $csprojFile"
           Write-Host ">> Publicando projeto: $csprojFile"
+          Write-Host ">> Pasta de destino: $outputFolder"
           
           # Prepara argumentos base
           $publishArgs = [System.Collections.Generic.List[string]]::new()
@@ -53,7 +79,7 @@ runs:
           $publishArgs.Add("--configuration")
           $publishArgs.Add("Release")
           $publishArgs.Add("--output")
-          $publishArgs.Add("${{ inputs.target-folder }}")
+          $publishArgs.Add($outputFolder)
 
           $version = "${{ inputs.version }}"
           if (-not [string]::IsNullOrWhiteSpace($version)) {
@@ -109,13 +135,34 @@ runs:
         Write-Host "🎉 Todas as publicações foram concluídas com sucesso!"
         Write-Output "::endgroup::"
 
-    - name: Listar conteúdo da pasta de publicação (apenas em debug)
+    - name: Listar conteúdo das pastas de publicação (apenas em debug)
       shell: pwsh
       run: |
         if ($env:ACTIONS_STEP_DEBUG -eq "true") {
-          Write-Output "::debug::>> Conteúdo da pasta de publicação:"
-          Get-ChildItem -Path "${{ inputs.target-folder }}" -Recurse | ForEach-Object {
-            Write-Output "::debug::$($_.FullName)"
+          # Processa novamente as entradas para listar conteúdo de cada pasta
+          $csprojEntries = "${{ inputs.csproj-file }}" -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }
+          $outputFolders = @()
+          
+          foreach ($entry in $csprojEntries) {
+            if ($entry -match '^(.+)->(.+)$') {
+              $outputFolders += $matches[2].Trim()
+            } else {
+              $outputFolders += "${{ inputs.target-folder }}"
+            }
+          }
+          
+          # Remove duplicatas
+          $uniqueFolders = $outputFolders | Select-Object -Unique
+          
+          foreach ($folder in $uniqueFolders) {
+            Write-Output "::debug::>> Conteúdo da pasta de publicação: $folder"
+            if (Test-Path $folder) {
+              Get-ChildItem -Path $folder -Recurse | ForEach-Object {
+                Write-Output "::debug::$($_.FullName)"
+              }
+            } else {
+              Write-Output "::debug::Pasta não encontrada: $folder"
+            }
           }
         }
 
