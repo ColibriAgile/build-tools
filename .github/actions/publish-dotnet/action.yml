@@ -26,17 +26,31 @@ runs:
         $currentDir = Get-Location
         Write-Host "📁 Diretório atual: $currentDir"
         
-        # Processa lista de arquivos .csproj
-        $csprojEntries = "${{ inputs.csproj-file }}" -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }
+        # Processa lista de arquivos .csproj com suporte a diferentes tipos de quebra de linha
+        $rawInput = "${{ inputs.csproj-file }}"
+        Write-Host "🔍 Input bruto recebido: '$rawInput'"
+        
+        # Normaliza quebras de linha e divide
+        $csprojEntries = $rawInput -replace "`r`n", "`n" -replace "`r", "`n" -split "`n" | Where-Object { $_.Trim() -ne "" } | ForEach-Object { $_.Trim() }
         $totalFiles = $csprojEntries.Count
         
         Write-Host "📦 Total de projetos para publicar: $totalFiles"
-        Write-Output "::group::📋 Lista de projetos"
+        Write-Output "::group::📋 Lista de projetos processados"
+        
+        # Debug: mostra cada entrada processada
+        for ($i = 0; $i -lt $csprojEntries.Count; $i++) {
+          Write-Host "  Entrada $($i+1): '$($csprojEntries[$i])'"
+        }
+        Write-Output "::endgroup::"
+        
+        Write-Output "::group::📋 Lista de projetos com destinos"
         
         # Processa entradas e cria array de objetos com projeto e pasta de destino
         $projects = @()
         foreach ($entry in $csprojEntries) {
-          if ($entry -match '^(.+)->(.+)$') {
+          Write-Host "🔍 Processando entrada: '$entry'"
+          
+          if ($entry -match '^(.+?)\s*->\s*(.+)$') {
             # Formato: projeto.csproj->pasta/de/saida
             $csprojFile = $matches[1].Trim()
             $outputFolder = $matches[2].Trim()
@@ -140,11 +154,12 @@ runs:
       run: |
         if ($env:ACTIONS_STEP_DEBUG -eq "true") {
           # Processa novamente as entradas para listar conteúdo de cada pasta
-          $csprojEntries = "${{ inputs.csproj-file }}" -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }
+          $rawInput = "${{ inputs.csproj-file }}"
+          $csprojEntries = $rawInput -replace "`r`n", "`n" -replace "`r", "`n" -split "`n" | Where-Object { $_.Trim() -ne "" } | ForEach-Object { $_.Trim() }
           $outputFolders = @()
           
           foreach ($entry in $csprojEntries) {
-            if ($entry -match '^(.+)->(.+)$') {
+            if ($entry -match '^(.+?)\s*->\s*(.+)$') {
               $outputFolders += $matches[2].Trim()
             } else {
               $outputFolders += "${{ inputs.target-folder }}"
@@ -155,7 +170,7 @@ runs:
           $uniqueFolders = $outputFolders | Select-Object -Unique
           
           foreach ($folder in $uniqueFolders) {
-            Write-Output "::debug::>> Conteúdo da pasta de publicação: $folder"
+            Write-Output "::debug::🐛 Conteúdo da pasta de publicação: $folder"
             if (Test-Path $folder) {
               Get-ChildItem -Path $folder -Recurse | ForEach-Object {
                 Write-Output "::debug::$($_.FullName)"
