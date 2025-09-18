@@ -17,6 +17,9 @@ inputs:
   csproj-file:
     description: 'Caminho do arquivo .csproj a ser construído.'
     required: true
+  scripts-folder:
+    description: 'Pasta onde os scripts de build estão localizados (ex: repo/_scripts).'
+    required: false    
   additional-publish-args:
     description: 'Argumentos adicionais para o comando de publicação (ex: --property:PublishSingleFile=true).'
     required: false
@@ -95,6 +98,7 @@ runs:
     uses: ColibriAgile/build-tools/.github/actions/release-github@master
     with:
       version: ${{ steps.obter-versao.outputs.version }}
+      scripts-folder: ${{ inputs.scripts-folder }}
       iss-file: ${{ inputs.build-folder }}
       tag-prefix: ${{ inputs.tag-prefix }}
       source-folder: ${{ env.PASTA_ORIGEM }}
