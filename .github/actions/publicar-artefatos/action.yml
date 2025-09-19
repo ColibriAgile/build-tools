@@ -209,7 +209,7 @@ runs:
     with:
       name: ${{ github.event.repository.name }} v${{ inputs.version }}
       tag_name: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}${{ inputs.version }}
-      target_commitish: production
+      target_commitish: ${{ github.ref_name }}
       generate_release_notes: true
       files: ${{ steps.preparar-release.outputs.files-for-release }}
 
