@@ -37,6 +37,19 @@ outputs:
 runs:
   using: composite
   steps:
+
+  - name: Anotar início da Action no log
+    shell: pwsh
+    run: |
+      Write-Host ""
+      Write-Host "::group::🚀 Iniciando action: PUBLICAR-ARTEFATOS"
+      Write-Host "======================================================="
+      Write-Host "🔗 Repositório: $env:GITHUB_REPOSITORY"
+      Write-Host "🏷️ Branch: $env:GITHUB_REF_NAME"
+      Write-Host "🆔 Run number: $env:GITHUB_RUN_NUMBER"
+      Write-Host "======================================================="
+      Write-Host ""
+  
   - name: Processar arquivos CMPKG
     id: processar-cmpkg
     shell: pwsh
@@ -238,3 +251,9 @@ runs:
       Write-Host ""
       Write-Host "📂 Conteúdo da pasta destino:"
       Get-ChildItem -Path "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}" -Recurse
+
+  - name: Fechar grupo de log
+    shell: pwsh
+    run: |
+      Write-Host "::endgroup::"    
+      
