@@ -75,7 +75,7 @@ runs:
     uses: actions/checkout@v5
     with:
       path: repo
-      ref: production
+      ref: ${{ github.ref_name }}
       submodules: true
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
