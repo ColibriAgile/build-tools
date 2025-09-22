@@ -45,7 +45,8 @@ runs:
     shell: pwsh
     run: |
       Write-Host ""
-      Write-Host "::group::🚀 Iniciando action: PUBLICAR-ARTEFATOS"
+      Write-Host "======================================================="
+      Write-Host "🚀 Iniciando action: PUBLICAR-ARTEFATOS"
       Write-Host "======================================================="
       Write-Host "🔗 Repositório: $env:GITHUB_REPOSITORY"
       Write-Host "🏷️ Branch: $env:GITHUB_REF_NAME"
@@ -57,6 +58,7 @@ runs:
     id: processar-cmpkg
     shell: pwsh
     run: |
+      Write-Host "::group::📁 Processando arquivos CMPKG"
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       
@@ -102,16 +104,19 @@ runs:
       "cmpkg-count=$($cmpkgFiles.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       "cmpkg-dir=$cmpkgDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       
-      # Debug: Verificar se os valores foram definidos
+      # Resumo visível (fora do grupo)
+      Write-Host "::endgroup::"
       Write-Host "🔍 Verificando outputs definidos:"
       Write-Host "   cmpkg-files: $cmpkgFilesStr"
       Write-Host "   cmpkg-count: $($cmpkgFiles.Count)"
       Write-Host "   cmpkg-dir: $cmpkgDir"
+      
 
   - name: Processar tag prefix
     id: processar-tag-prefix
     shell: pwsh
     run: |
+      Write-Host "::group::🏷️ Processando tag prefix"
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       
@@ -130,11 +135,20 @@ runs:
       
       "tag-prefix-formatado=$tagPrefix" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       Write-Host "🔍 Tag prefix formatado definido: '$tagPrefix'"
+      Write-Host "::endgroup::"
+      
+      # Resumo visível (fora do grupo)
+      if ($tagPrefix -ne '') {
+          Write-Host "✅ Tag prefix configurado: '$tagPrefix'"
+      } else {
+          Write-Host "ℹ️ Sem prefixo de tag configurado"
+      }
 
   - name: Gerar nome inteligente do artefato
     id: gerar-nome-artefato
     shell: pwsh
     run: |
+      Write-Host "::group::🎯 Gerando nome inteligente do artefato"
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       
@@ -216,6 +230,7 @@ runs:
       
       # Define output
       "artifact-name=$artifactName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      Write-Host "::endgroup::"
       Write-Host "🔍 Nome final do artefato: '$artifactName'"
 
   # Debug: Verificar outputs antes do upload
@@ -238,6 +253,7 @@ runs:
     if: "!startsWith(github.ref, 'refs/heads/production') && success()"
     shell: pwsh
     run: |
+      Write-Host "::group::📦 Preparando upload de artefatos"
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       
@@ -257,6 +273,10 @@ runs:
       
       Write-Host "✅ Lista de arquivos preparada para upload:"
       $validFiles | ForEach-Object { Write-Host "   📎 $(Split-Path $_ -Leaf)" }
+      Write-Host "::endgroup::"
+      
+      # Resultado principal visível (fora do grupo)
+      Write-Host "📦 Preparado para upload: $($validFiles.Count) arquivo(s) como '${{ steps.gerar-nome-artefato.outputs.artifact-name }}'"
 
   - name: Executar upload dos artefatos
     if: "!startsWith(github.ref, 'refs/heads/production') && success()"
@@ -329,22 +349,19 @@ runs:
     env:
       GITHUB_TOKEN: ${{ inputs.repo-key }}
       
-  - name: Listar conteúdo da pasta destino
+  - name: Resumo final da execução
     shell: pwsh
     run: |
+      Write-Host "::group::📂 Detalhes da pasta destino"
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
-      
-      Write-Host "📋 Resumo da execução:"
-      Write-Host "   Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
-      Write-Host "   Pasta base: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
-      
+      Write-Host "� Pasta base: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
       Write-Host ""
       Write-Host "📂 Conteúdo da pasta destino:"
       Get-ChildItem -Path "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}" -Recurse
-
-  - name: Fechar grupo de log
-    shell: pwsh
-    run: |
-      Write-Host "::endgroup::"    
+      Write-Host "::endgroup::"
       
+      # Resumo final visível (fora do grupo)
+      Write-Host "🎉 Action concluída com sucesso!"
+      Write-Host "   📦 Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
+      Write-Host "   🎯 Nome do artefato: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}"
