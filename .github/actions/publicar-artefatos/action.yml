@@ -33,6 +33,9 @@ outputs:
   tag-prefix-formatado:
     description: 'Prefixo da tag formatado com barra no final (se informado)'
     value: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}
+  artifact-name:
+    description: 'Nome final gerado para o artefato'
+    value: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}
 
 runs:
   using: composite
@@ -128,6 +131,78 @@ runs:
       "tag-prefix-formatado=$tagPrefix" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       Write-Host "🔍 Tag prefix formatado definido: '$tagPrefix'"
 
+  - name: Gerar nome inteligente do artefato
+    id: gerar-nome-artefato
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      $cmpkgFiles = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}" -split ','
+      $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+      
+      Write-Host "🎯 Gerando nome inteligente do artefato..."
+      Write-Host "   Arquivos encontrados: $($validFiles.Count)"
+      
+      if ($validFiles.Count -eq 1) {
+          # Um único arquivo: usa o nome base do arquivo
+          $fileName = [System.IO.Path]::GetFileNameWithoutExtension($validFiles[0])
+          $artifactName = "$fileName-${{ github.run_number }}"
+          Write-Host "✅ Arquivo único detectado: '$artifactName'"
+      } else {
+          # Múltiplos arquivos: analisa padrões comuns
+          $fileNames = $validFiles | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) }
+          
+          # Procura por prefixo comum
+          $commonPrefix = ""
+          if ($fileNames.Count -gt 1) {
+              $firstFile = $fileNames[0]
+              $commonLength = 0
+              
+              for ($i = 0; $i -lt $firstFile.Length; $i++) {
+                  $char = $firstFile[$i]
+                  $allMatch = $true
+                  
+                  foreach ($fileName in $fileNames[1..($fileNames.Count-1)]) {
+                      if ($i -ge $fileName.Length -or $fileName[$i] -ne $char) {
+                          $allMatch = $false
+                          break
+                      }
+                  }
+                  
+                  if ($allMatch) {
+                      $commonLength = $i + 1
+                  } else {
+                      break
+                  }
+              }
+              
+              if ($commonLength -gt 3) {
+                  $commonPrefix = $firstFile.Substring(0, $commonLength).TrimEnd('-', '_', '.')
+              }
+          }
+          
+          if ($commonPrefix -ne "" -and $commonPrefix.Length -gt 3) {
+              $artifactName = "$commonPrefix-multi-${{ github.run_number }}"
+              Write-Host "✅ Prefixo comum detectado: '$commonPrefix' -> '$artifactName'"
+          } else {
+              # Fallback: lista os primeiros nomes ou usa genérico
+              if ($fileNames.Count -le 3) {
+                  $shortNames = $fileNames | ForEach-Object { ($_ -split '[-_]')[0] }
+                  $namesPart = ($shortNames | Select-Object -Unique) -join '-'
+                  $artifactName = "$namesPart-${{ github.run_number }}"
+                  Write-Host "✅ Nomes combinados: '$artifactName'"
+              } else {
+                  $artifactName = "cmpkg-multi-$($fileNames.Count)-${{ github.run_number }}"
+                  Write-Host "✅ Múltiplos arquivos genérico: '$artifactName'"
+              }
+          }
+      }
+      
+      # Define output
+      "artifact-name=$artifactName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      Write-Host "🔍 Nome final do artefato: '$artifactName'"
+
   # Debug: Verificar outputs antes do upload
   - name: Debug - Verificar outputs do step anterior
     if: "!startsWith(github.ref, 'refs/heads/production') && success()"
@@ -140,6 +215,7 @@ runs:
       Write-Host "   cmpkg-count: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
       Write-Host "   cmpkg-dir: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
       Write-Host "   tag-prefix-formatado: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}"
+      Write-Host "   artifact-name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}"
       Write-Host "📎 Input cmpkg-path: ${{ inputs.cmpkg-path }}"
 
   # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas branch != production)
@@ -172,7 +248,7 @@ runs:
     uses: actions/upload-artifact@v4
     with:
       path: ${{ env.ARTIFACT_FILES }}
-      name: cmpkg-artifacts-${{ github.run_number }}
+      name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}
       if-no-files-found: error
       retention-days: 2
       

@@ -13,7 +13,7 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
 
 | Input | Descrição | Obrigatório | Padrão |
 |-------|-----------|-------------|---------|
-| `cmpkg-path` | Caminho completo do arquivo .cmpkg gerado | ✅ | - |
+| `cmpkg-path` | Caminho completo do arquivo .cmpkg ou pasta contendo arquivos .cmpkg | ✅ | - |
 | `version` | Versão do projeto para o release | ✅ | - |
 | `tag-prefix` | Prefixo da tag a ser usada no release | ❌ | `''` |
 | `repo-key` | Token para operações no repositório | ✅ | - |
@@ -23,8 +23,11 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
 
 | Output | Descrição |
 |--------|-----------|
-| `cmpkg-name` | Nome do arquivo .cmpkg |
-| `cmpkg-dir` | Diretório do arquivo .cmpkg |
+| `cmpkg-files` | Lista dos arquivos .cmpkg encontrados (separados por vírgula) |
+| `cmpkg-count` | Quantidade de arquivos .cmpkg encontrados |
+| `cmpkg-dir` | Diretório base dos arquivos .cmpkg |
+| `tag-prefix-formatado` | Prefixo da tag formatado com barra no final (se informado) |
+| `artifact-name` | Nome final gerado para o artefato |
 
 ## 🔧 Funcionalidades
 
@@ -73,7 +76,7 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
     repo-key: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-### Uso Avançado com Prefixo
+### Uso Avançado com Prefixo de Tag
 
 ```yaml
 - name: Publicar Artefatos com Prefixo
@@ -84,6 +87,30 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
     tag-prefix: "app-"
     repo-key: ${{ secrets.GITHUB_TOKEN }}
     keep-latest: 10
+```
+
+### Uso com Múltiplos Arquivos (Nomeação Automática)
+
+```yaml
+- name: Publicar Múltiplos Artefatos
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ./dist/  # Pasta com: WebApp-v1.0.0.cmpkg, WebAPI-v1.0.0.cmpkg
+    version: 1.0.0
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+    # Resultado: artefato será nomeado como "Web-multi-123" (onde 123 é o run_number)
+```
+
+### Uso com Arquivo Único (Nomeação pelo Arquivo)
+
+```yaml
+- name: Publicar Artefato Único
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ./dist/MeuSistema-Web-v2.1.0.cmpkg
+    version: 2.1.0
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+    # Resultado: artefato será nomeado como "MeuSistema-Web-v2.1.0-123"
 ```
 
 ### Integração com Outros Actions
@@ -104,6 +131,27 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
     version: ${{ steps.version.outputs.versao }}
     repo-key: ${{ secrets.GITHUB_TOKEN }}
 ```
+
+## 🎯 Nomeação Inteligente de Artefatos
+
+O action implementa uma lógica inteligente para nomear os artefatos automaticamente baseada nos arquivos encontrados:
+
+| Cenário | Exemplo de Arquivos | Nome Gerado |
+|---------|-------------------|-------------|
+| **Arquivo único** | `WebApp-v1.0.0.cmpkg` | `WebApp-v1.0.0-123` |
+| **Prefixo comum** | `WebApp-API.cmpkg` + `WebApp-UI.cmpkg` | `WebApp-multi-123` |
+| **Nomes similares** | `Sistema-Web.cmpkg` + `Sistema-API.cmpkg` | `Sistema-multi-123` |
+| **Poucos arquivos** | `Frontend.cmpkg` + `Backend.cmpkg` | `Frontend-Backend-123` |
+| **Muitos arquivos** | 5+ arquivos diferentes | `cmpkg-multi-5-123` |
+
+*Onde 123 é o `github.run_number`*
+
+### Vantagens da Nomeação Inteligente
+
+- ✅ **Identificação clara**: Vê o que foi empacotado pelo nome do artefato
+- ✅ **Automático**: Não precisa configurar nada, funciona automaticamente
+- ✅ **Retrocompatibilidade**: Funciona com código existente sem modificações
+- ✅ **Inteligência**: Detecta padrões nos nomes dos arquivos .cmpkg
 
 ## 📋 Arquivos Incluídos no Release
 
