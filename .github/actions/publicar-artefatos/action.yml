@@ -146,12 +146,27 @@ runs:
       
       if ($validFiles.Count -eq 1) {
           # Um único arquivo: usa o nome base do arquivo
-          $fileName = [System.IO.Path]::GetFileNameWithoutExtension($validFiles[0])
-          $artifactName = "$fileName-${{ github.run_number }}"
-          Write-Host "✅ Arquivo único detectado: '$artifactName'"
+          $fullPath = $validFiles[0]
+          $fileName = Split-Path $fullPath -Leaf  # Pega só o nome do arquivo com extensão
+          $fileNameWithoutExt = [System.IO.Path]::GetFileNameWithoutExtension($fileName)  # Remove a extensão
+          $artifactName = "$fileNameWithoutExt-${{ github.run_number }}"
+          Write-Host "✅ Arquivo único detectado:"
+          Write-Host "   Caminho completo: $fullPath"
+          Write-Host "   Nome do arquivo: $fileName"
+          Write-Host "   Nome sem extensão: $fileNameWithoutExt"
+          Write-Host "   Nome do artefato: $artifactName"
       } else {
           # Múltiplos arquivos: analisa padrões comuns
-          $fileNames = $validFiles | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) }
+          $fileNames = $validFiles | ForEach-Object { 
+              $fileName = Split-Path $_ -Leaf
+              [System.IO.Path]::GetFileNameWithoutExtension($fileName) 
+          }
+          
+          Write-Host "✅ Múltiplos arquivos detectados:"
+          for ($i = 0; $i -lt $validFiles.Count; $i++) {
+              Write-Host "   [$i] Caminho: $($validFiles[$i])"
+              Write-Host "   [$i] Nome sem extensão: $($fileNames[$i])"
+          }
           
           # Procura por prefixo comum
           $commonPrefix = ""
