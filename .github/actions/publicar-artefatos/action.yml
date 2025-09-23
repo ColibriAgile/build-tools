@@ -385,7 +385,7 @@ runs:
       Write-Host "📁 Diretório atual: $currentDir"
       Write-Host "📂 Pasta base: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
       Write-Host "📂 Conteúdo da pasta destino:"
-      Get-ChildItem -Path "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}" -Recurse | Select-Object Name, Length | Format-Table -AutoSize'
+      Get-ChildItem -Path "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}" -Recurse | Select-Object Name, Length | Format-Table -AutoSize
       Write-Host ""
       Write-Host "🎉 Action concluída com sucesso!"
       Write-Host "   📦 Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
