@@ -132,16 +132,8 @@ runs:
           Write-Host "✅ Tag prefix já termina com '/': '$tagPrefix'"
       } else {
           Write-Host "ℹ️ Tag prefix vazio, nenhum ajuste necessário"
-      }
-      
+      }     
       "tag-prefix-formatado=$tagPrefix" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-      Write-Host "🔍 Tag prefix formatado definido: '$tagPrefix'"
-      Write-Host ""
-      if ($tagPrefix -ne '') {
-          Write-Host "✅ Tag prefix configurado: '$tagPrefix'"
-      } else {
-          Write-Host "ℹ️ Sem prefixo de tag configurado"
-      }
 
   - name: Gerar nome inteligente do artefato
     id: gerar-nome-artefato
@@ -179,11 +171,6 @@ runs:
       if ($validFiles.Count -eq 1) {
           # Um único arquivo: usa o nome base do arquivo
           $fullPath = $validFiles[0]
-          Write-Host "🔍 Debug do caminho:"
-          Write-Host "   Caminho original: '$fullPath'"
-          Write-Host "   Comprimento: $($fullPath.Length)"
-          
-          # Método mais robusto para extrair nome do arquivo
           $fileName = [System.IO.Path]::GetFileName($fullPath)
           Write-Host "   Nome do arquivo extraído: '$fileName'"
           
@@ -216,6 +203,7 @@ runs:
           for ($i = 0; $i -lt $validFiles.Count; $i++) {
               Write-Host "   [$i] Caminho: $($validFiles[$i])"
               Write-Host "   [$i] Nome sem extensão: $($fileNames[$i])"
+              Write-Host ""
           }
           
           # Procura por prefixo comum
@@ -266,8 +254,6 @@ runs:
       
       # Define output
       "artifact-name=$artifactName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-      Write-Host "🔍 Nome final do artefato: '$artifactName'"
-      Write-Host ""
       Write-Host "🎯 Nome do artefato gerado: '$artifactName'"
 
   # Debug: Verificar outputs antes do upload
@@ -393,7 +379,7 @@ runs:
     shell: pwsh
     run: |
       Write-Host "=========================================="
-      Write-Host "📦 RESUMO FINAL
+      Write-Host "📦 RESUMO FINAL"
       Write-Host "=========================================="
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
