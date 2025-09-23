@@ -47,7 +47,7 @@ runs:
     run: |
       Write-Host ""
       Write-Host ""
-      Write-Host "===========================================""   
+      Write-Host "=========================================="   
       Write-Host "🚀 Iniciando PUBLICAR-ARTEFATOS"
       Write-Host "🔗 $env:GITHUB_REPOSITORY - Branch: $env:GITHUB_REF_NAME - Run: $env:GITHUB_RUN_NUMBER"
       Write-Host ""
