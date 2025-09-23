@@ -83,7 +83,7 @@ runs:
         $currentDir = Get-Location
         Write-Host ""
         Write-Host "=========================================="
-        Write-Host "📁 DESCOBRIR PROJETOS DE TESTE"
+        Write-Host "🚀 DESCOBRIR PROJETOS DE TESTE"
         Write-Host "📁 $currentDir"
         Write-Host "=========================================="
         
@@ -128,7 +128,11 @@ runs:
             exit 1
         }
         
-        Write-Host "✅ Encontrados $($testProjects.Count) projeto(s) de teste:"
+        Write-Host ""
+        Write-Host "=========================================="
+        Write-Host "🔍 $($testProjects.Count) TESTES ENCONTRADOS"        
+        Write-Host "=========================================="
+
         foreach ($project in $testProjects) {
             $relativePath = [System.IO.Path]::GetRelativePath((Get-Location), $project)
             Write-Host "  📦 $relativePath"
@@ -149,7 +153,7 @@ runs:
         $currentDir = Get-Location
         Write-Host ""
         Write-Host "=========================================="
-        Write-Host "📁 RESTAURAR DEPENDÊNCIAS"
+        Write-Host "🚀 RESTAURAR DEPENDÊNCIAS"
         Write-Host "📁 $currentDir"
         Write-Host "=========================================="
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
@@ -185,7 +189,7 @@ runs:
         $currentDir = Get-Location
         Write-Host ""
         Write-Host "=========================================="
-        Write-Host "📁 EXECUTAR TESTES COM COBERTURA"
+        Write-Host "🚀 EXECUTAR TESTES COM COBERTURA"
         Write-Host "📁 $currentDir"
         Write-Host "=========================================="        
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
@@ -201,7 +205,10 @@ runs:
         
         foreach ($project in $projects) {
             $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)
-            Write-Host "🧪 Executando testes para: $projectName"
+            Write-Host ""
+            Write-Host "=========================================="
+            Write-Host "🧪 EXECUTANDO $projectName"
+            Write-Host "=========================================="
             
             # Preparar parâmetros base para dotnet test
             $testParams = [System.Collections.Generic.List[string]]::new()
@@ -244,7 +251,7 @@ runs:
                 
                 # 🔹 Monta string final para log
                 $commandLine = "dotnet test $projectFile " + ($testParamsArray -join " ")
-                Write-Host ">> Comando final: $commandLine"
+                Write-Output ">> Comando final: $commandLine"
                 
                 # Executar dotnet test com todos os parâmetros
                 dotnet test "$projectFile" @testParamsArray
@@ -258,7 +265,7 @@ runs:
                 
                 # 🔹 Monta string final para log
                 $commandLine = "dotnet test $project " + ($testParamsArray -join " ")
-                Write-Host ">> Comando final: $commandLine"
+                Write-Output ">> Comando final: $commandLine"
                 
                 # Executar dotnet test com todos os parâmetros
                 dotnet test "$project" @testParamsArray
@@ -286,7 +293,7 @@ runs:
         $currentDir = Get-Location
         Write-Host ""
         Write-Host "=========================================="
-        Write-Host "📁 LISTAR RESULTADOS DOS TESTES"
+        Write-Host "🚀 LISTAR RESULTADOS DOS TESTES"
         Write-Host "📁 $currentDir"
         Write-Host "=========================================="      
 
@@ -334,6 +341,7 @@ runs:
       if: always()
       uses: dorny/test-reporter@v2
       with:
+        working-directory: ${{ inputs.working-directory }}/repo
         name: Resultados dos Testes .NET
         path: ${{ inputs.working-directory }}/repo/TestResults/**/*.trx
         reporter: dotnet-trx
