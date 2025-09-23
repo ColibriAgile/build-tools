@@ -40,37 +40,28 @@ outputs:
 runs:
   using: composite
   steps:
-
-  - name: Anotar início da Action no log
-    shell: pwsh
-    run: |
-      Write-Host "=========================================="
-      Write-Host "🚀 Iniciando action: PUBLICAR-ARTEFATOS"
-      Write-Host "=========================================="
-      Write-Host "🔗 Repositório: $env:GITHUB_REPOSITORY"
-      Write-Host "🏷️ Branch: $env:GITHUB_REF_NAME"
-      Write-Host "🆔 Run number: $env:GITHUB_RUN_NUMBER"
-      Write-Host ""
   
   - name: Processar arquivos CMPKG
     id: processar-cmpkg
     shell: pwsh
     run: |
-      Write-Host "=========================================="
-      Write-Host "📁 PROCESSANDO ARQUIVOS CMPKG"
-      Write-Host "=========================================="
+      Write-Host ""
+      Write-Host ""
+      Write-Host "===========================================""   
+      Write-Host "🚀 Iniciando PUBLICAR-ARTEFATOS"
+      Write-Host "🔗 $env:GITHUB_REPOSITORY - Branch: $env:GITHUB_REF_NAME - Run: $env:GITHUB_RUN_NUMBER"
+      Write-Host ""
+      Write-Host ""
+      Write-Host "👣 Processando arquivos CMPKG..."
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
-      
+
       $cmpkgPath = "${{ inputs.cmpkg-path }}"
-      Write-Host "📎 Caminho recebido: $cmpkgPath"
-      
       $cmpkgFiles = @()
       $cmpkgDir = ""
       
       # Verifica se é um arquivo ou pasta
       if (Test-Path $cmpkgPath -PathType Leaf) {
-          Write-Host "📄 Caminho é um arquivo"
           if ($cmpkgPath.EndsWith('.cmpkg')) {
               $cmpkgFiles += $cmpkgPath
               $cmpkgDir = [System.IO.Path]::GetDirectoryName($cmpkgPath)
@@ -80,7 +71,6 @@ runs:
               exit 1
           }
       } elseif (Test-Path $cmpkgPath -PathType Container) {
-          Write-Host "📁 Caminho é uma pasta"
           $cmpkgDir = $cmpkgPath
           $foundFiles = Get-ChildItem -Path $cmpkgPath -Filter "*.cmpkg" -File
           
@@ -104,52 +94,41 @@ runs:
       "cmpkg-count=$($cmpkgFiles.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       "cmpkg-dir=$cmpkgDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       
-      Write-Host "🔍 Verificando outputs definidos:"
-      Write-Host "   cmpkg-files: $cmpkgFilesStr"
-      Write-Host "   cmpkg-count: $($cmpkgFiles.Count)"
-      Write-Host "   cmpkg-dir: $cmpkgDir"
-      Write-Host ""
-      Write-Host "✅ Processamento concluído: $($cmpkgFiles.Count) arquivo(s) .cmpkg encontrado(s)"
+      Write-Host "✅ Resultado: $($cmpkgFiles.Count) arquivo(s) .cmpkg processado(s)"
 
   - name: Processar tag prefix
     id: processar-tag-prefix
     shell: pwsh
     run: |
-      Write-Host "=========================================="
-      Write-Host "🏷️ PROCESSANDO TAG PREFIX"
-      Write-Host "=========================================="
-      $currentDir = Get-Location
-      Write-Host "📁 Diretório atual: $currentDir"
+      Write-Host ""
+      Write-Host ""
+      Write-Host ""
+      Write-Host "👣 Processando tag prefix..."
       
       $tagPrefix = "${{ inputs.tag-prefix }}"
-      Write-Host "🏷️ Tag prefix recebido: '$tagPrefix'"
       
       # Se o tag-prefix não estiver vazio e não terminar com '/', adiciona a barra
       if ($tagPrefix -ne '' -and -not $tagPrefix.EndsWith('/')) {
           $tagPrefix = $tagPrefix + '/'
-          Write-Host "✅ Tag prefix ajustado para: '$tagPrefix'"
-      } elseif ($tagPrefix -ne '') {
-          Write-Host "✅ Tag prefix já termina com '/': '$tagPrefix'"
-      } else {
-          Write-Host "ℹ️ Tag prefix vazio, nenhum ajuste necessário"
-      }     
+      }
+      
       "tag-prefix-formatado=$tagPrefix" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      if ($tagPrefix -eq '') {
+          Write-Host "✅ Resultado: Sem prefixo de tag configurado"
+      } else {
+          Write-Host "✅ Resultado: Prefixo formatado como '$tagPrefix'"
+      }
 
   - name: Gerar nome inteligente do artefato
     id: gerar-nome-artefato
     shell: pwsh
     run: |
-      Write-Host "=========================================="
-      Write-Host "🎯 GERANDO NOME INTELIGENTE DO ARTEFATO"
-      Write-Host "=========================================="
-      $currentDir = Get-Location
-      Write-Host "📁 Diretório atual: $currentDir"
+      Write-Host ""
+      Write-Host ""
+      Write-Host ""
+      Write-Host "👣 Gerando nome inteligente do artefato..."
       
       $cmpkgFilesRaw = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}"
-      Write-Host "🎯 Gerando nome inteligente do artefato..."
-      Write-Host "🔍 Debug dos dados recebidos:"
-      Write-Host "   Valor bruto: '$cmpkgFilesRaw'"
-      Write-Host "   Comprimento: $($cmpkgFilesRaw.Length)"
       
       # Split mais seguro
       if ([string]::IsNullOrWhiteSpace($cmpkgFilesRaw)) {
@@ -166,13 +145,10 @@ runs:
           $validFiles = @($cmpkgFilesRaw.Trim())
       }
       
-      Write-Host "   Arquivos encontrados: $($validFiles.Count)"
-      
       if ($validFiles.Count -eq 1) {
           # Um único arquivo: usa o nome base do arquivo
           $fullPath = $validFiles[0]
           $fileName = [System.IO.Path]::GetFileName($fullPath)
-          Write-Host "   Nome do arquivo extraído: '$fileName'"
           
           # Remove extensão de forma mais segura
           if ($fileName.EndsWith('.cmpkg')) {
@@ -182,11 +158,7 @@ runs:
           }
           
           $artifactName = "$fileNameWithoutExt-${{ github.run_number }}"
-          Write-Host "✅ Arquivo único detectado:"
-          Write-Host "   Caminho completo: '$fullPath'"
-          Write-Host "   Nome do arquivo: '$fileName'"
-          Write-Host "   Nome sem extensão: '$fileNameWithoutExt'"
-          Write-Host "   Nome do artefato: '$artifactName'"
+          Write-Host "✅ Arquivo único: '$fileName' -> '$artifactName'"
       } else {
           # Múltiplos arquivos: analisa padrões comuns
           $fileNames = $validFiles | ForEach-Object { 
@@ -199,12 +171,7 @@ runs:
               }
           }
           
-          Write-Host "✅ Múltiplos arquivos detectados:"
-          for ($i = 0; $i -lt $validFiles.Count; $i++) {
-              Write-Host "   [$i] Caminho: $($validFiles[$i])"
-              Write-Host "   [$i] Nome sem extensão: $($fileNames[$i])"
-              Write-Host ""
-          }
+          Write-Host "✅ Múltiplos arquivos detectados: $($validFiles.Count) arquivos"
           
           # Procura por prefixo comum
           $commonPrefix = ""
@@ -237,55 +204,37 @@ runs:
           
           if ($commonPrefix -ne "" -and $commonPrefix.Length -gt 3) {
               $artifactName = "$commonPrefix-multi-${{ github.run_number }}"
-              Write-Host "✅ Prefixo comum detectado: '$commonPrefix' -> '$artifactName'"
+              Write-Host "✅ Prefixo comum detectado: '$commonPrefix'"
           } else {
               # Fallback: lista os primeiros nomes ou usa genérico
               if ($fileNames.Count -le 3) {
                   $shortNames = $fileNames | ForEach-Object { ($_ -split '[-_]')[0] }
                   $namesPart = ($shortNames | Select-Object -Unique) -join '-'
                   $artifactName = "$namesPart-${{ github.run_number }}"
-                  Write-Host "✅ Nomes combinados: '$artifactName'"
+                  Write-Host "✅ Nomes combinados usados"
               } else {
                   $artifactName = "cmpkg-multi-$($fileNames.Count)-${{ github.run_number }}"
-                  Write-Host "✅ Múltiplos arquivos genérico: '$artifactName'"
+                  Write-Host "✅ Nome genérico para múltiplos arquivos"
               }
           }
       }
       
       # Define output
       "artifact-name=$artifactName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-      Write-Host "🎯 Nome do artefato gerado: '$artifactName'"
-
-  # Debug: Verificar outputs antes do upload
-  - name: Debug - Verificar outputs do step anterior
-    if: "!startsWith(github.ref, 'refs/heads/production') && success()"
-    shell: pwsh
-    run: |
-      $currentDir = Get-Location
-      Write-Host "📁 Diretório atual: $currentDir"
-      Write-Host "🔍 Outputs disponíveis:"
-      Write-Host "   cmpkg-files: ${{ steps.processar-cmpkg.outputs.cmpkg-files }}"
-      Write-Host "   cmpkg-count: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
-      Write-Host "   cmpkg-dir: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
-      Write-Host "   tag-prefix-formatado: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}"
-      Write-Host "   artifact-name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}"
-      Write-Host "📎 Input cmpkg-path: ${{ inputs.cmpkg-path }}"
+      Write-Host "✅ Resultado: Nome do artefato = '$artifactName'"
 
   # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas branch != production)
   - name: Upload dos CMPKGs como artefatos (somente branch != production)
     if: "!startsWith(github.ref, 'refs/heads/production') && success()"
     shell: pwsh
     run: |
-      Write-Host "=========================================="
-      Write-Host "📦 PREPARANDO UPLOAD DE ARTEFATOS"
-      Write-Host "=========================================="
-      $currentDir = Get-Location
-      Write-Host "📁 Diretório atual: $currentDir"
+      Write-Host ""
+      Write-Host ""
+      Write-Host ""
+      Write-Host "👣 Preparando upload de artefatos..."
       
       $cmpkgFiles = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}" -split ','
       $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-      
-      Write-Host "📦 Preparando upload de $($validFiles.Count) arquivo(s) .cmpkg como artefatos"
       
       # Prepara lista de arquivos no formato correto para upload-artifact
       # Cada arquivo em uma linha separada
@@ -296,10 +245,7 @@ runs:
       $filesForUpload | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       "EOF" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       
-      Write-Host "✅ Lista de arquivos preparada para upload:"
-      $validFiles | ForEach-Object { Write-Host "   📎 $(Split-Path $_ -Leaf)" }
-      Write-Host ""
-      Write-Host "📦 Preparado para upload: $($validFiles.Count) arquivo(s) como '${{ steps.gerar-nome-artefato.outputs.artifact-name }}'"
+      Write-Host "✅ Resultado: $($validFiles.Count) arquivo(s) preparado(s) para upload como '${{ steps.gerar-nome-artefato.outputs.artifact-name }}'"
 
   - name: Executar upload dos artefatos
     if: "!startsWith(github.ref, 'refs/heads/production') && success()"
@@ -316,17 +262,14 @@ runs:
     id: preparar-release
     shell: pwsh
     run: |
-      Write-Host "=========================================="
-      Write-Host "📦 PREPARANDO RELEASE"
-      Write-Host "=========================================="
-      $currentDir = Get-Location
-      Write-Host "📁 Diretório atual: $currentDir"
+      Write-Host ""
+      Write-Host ""
+      Write-Host ""
+      Write-Host "👣 Preparando release..."
       
       $cmpkgFiles = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}" -split ','
       $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
       $cmpkgDir = "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
-      
-      Write-Host "🚀 Preparando release com $($validFiles.Count) arquivo(s) .cmpkg"
       
       # Lista todos os arquivos para a release
       $allFiles = @()
@@ -336,9 +279,7 @@ runs:
       $manifestoPath = Join-Path $cmpkgDir "manifesto.dat"
       if (Test-Path $manifestoPath) {
           $allFiles += $manifestoPath
-          Write-Host "✅ manifesto.dat encontrado e será incluído na release"
-      } else {
-          Write-Host "ℹ️ manifesto.dat não encontrado"
+          Write-Host "✅ manifesto.dat incluído na release"
       }
       
       # Prepara string com os arquivos (cada um em uma linha)
@@ -349,8 +290,7 @@ runs:
       $filesForRelease | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       
-      Write-Host "📋 Arquivos que serão incluídos na release:"
-      $allFiles | ForEach-Object { Write-Host "   📎 $(Split-Path $_ -Leaf)" }
+      Write-Host "✅ Resultado: $($allFiles.Count) arquivo(s) preparado(s) para release"
 
   # Cria release no GitHub (apenas branch production)
   - name: Criar release no GitHub (somente branch production)
@@ -378,15 +318,6 @@ runs:
   - name: Resumo final da execução
     shell: pwsh
     run: |
-      Write-Host "=========================================="
-      Write-Host "📦 RESUMO FINAL"
-      Write-Host "=========================================="
-      $currentDir = Get-Location
-      Write-Host "📁 Diretório atual: $currentDir"
-      Write-Host "📂 Pasta base: ${{ steps.processar-cmpkg.outputs.cmpkg-dir }}"
-      Write-Host "📂 Conteúdo da pasta destino:"
-      Get-ChildItem -Path "${{ steps.processar-cmpkg.outputs.cmpkg-dir }}" -Recurse | Select-Object Name, Length | Format-Table -AutoSize
-      Write-Host ""
       Write-Host "🎉 Action concluída com sucesso!"
       Write-Host "   📦 Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
       Write-Host "   🎯 Nome do artefato: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}"
