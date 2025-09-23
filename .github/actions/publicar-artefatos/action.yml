@@ -44,21 +44,18 @@ runs:
   - name: Anotar início da Action no log
     shell: pwsh
     run: |
-      Write-Host ""
-      Write-Host "======================================================="
+      Write-Host "=========================================="
       Write-Host "🚀 Iniciando action: PUBLICAR-ARTEFATOS"
-      Write-Host "======================================================="
+      Write-Host "=========================================="
       Write-Host "🔗 Repositório: $env:GITHUB_REPOSITORY"
       Write-Host "🏷️ Branch: $env:GITHUB_REF_NAME"
       Write-Host "🆔 Run number: $env:GITHUB_RUN_NUMBER"
-      Write-Host "======================================================="
       Write-Host ""
   
   - name: Processar arquivos CMPKG
     id: processar-cmpkg
     shell: pwsh
     run: |
-      Write-Host ""
       Write-Host "=========================================="
       Write-Host "📁 PROCESSANDO ARQUIVOS CMPKG"
       Write-Host "=========================================="
@@ -113,13 +110,11 @@ runs:
       Write-Host "   cmpkg-dir: $cmpkgDir"
       Write-Host ""
       Write-Host "✅ Processamento concluído: $($cmpkgFiles.Count) arquivo(s) .cmpkg encontrado(s)"
-      
 
   - name: Processar tag prefix
     id: processar-tag-prefix
     shell: pwsh
     run: |
-      Write-Host ""
       Write-Host "=========================================="
       Write-Host "🏷️ PROCESSANDO TAG PREFIX"
       Write-Host "=========================================="
@@ -152,22 +147,38 @@ runs:
     id: gerar-nome-artefato
     shell: pwsh
     run: |
-      Write-Host ""
       Write-Host "=========================================="
       Write-Host "🎯 GERANDO NOME INTELIGENTE DO ARTEFATO"
       Write-Host "=========================================="
       $currentDir = Get-Location
       Write-Host "📁 Diretório atual: $currentDir"
       
-      $cmpkgFiles = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}" -split ','
-      $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-      
+      $cmpkgFilesRaw = "${{ steps.processar-cmpkg.outputs.cmpkg-files }}"
       Write-Host "🎯 Gerando nome inteligente do artefato..."
+      Write-Host "🔍 Debug dos dados recebidos:"
+      Write-Host "   Valor bruto: '$cmpkgFilesRaw'"
+      Write-Host "   Comprimento: $($cmpkgFilesRaw.Length)"
+      
+      # Split mais seguro
+      if ([string]::IsNullOrWhiteSpace($cmpkgFilesRaw)) {
+          Write-Output "::error:: ❌ Nenhum arquivo cmpkg foi informado"
+          exit 1
+      }
+      
+      $validFiles = @()
+      if ($cmpkgFilesRaw.Contains(',')) {
+          $cmpkgFiles = $cmpkgFilesRaw -split ','
+          $validFiles = $cmpkgFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+      } else {
+          # Arquivo único
+          $validFiles = @($cmpkgFilesRaw.Trim())
+      }
+      
       Write-Host "   Arquivos encontrados: $($validFiles.Count)"
       
       if ($validFiles.Count -eq 1) {
           # Um único arquivo: usa o nome base do arquivo
-          $fullPath = $validFiles[0].Trim()  # Remove espaços em branco
+          $fullPath = $validFiles[0]
           Write-Host "🔍 Debug do caminho:"
           Write-Host "   Caminho original: '$fullPath'"
           Write-Host "   Comprimento: $($fullPath.Length)"
@@ -192,7 +203,7 @@ runs:
       } else {
           # Múltiplos arquivos: analisa padrões comuns
           $fileNames = $validFiles | ForEach-Object { 
-              $fullPath = $_.Trim()
+              $fullPath = $_
               $fileName = [System.IO.Path]::GetFileName($fullPath)
               if ($fileName.EndsWith('.cmpkg')) {
                   $fileName.Substring(0, $fileName.Length - 6)  # Remove '.cmpkg'
@@ -279,7 +290,6 @@ runs:
     if: "!startsWith(github.ref, 'refs/heads/production') && success()"
     shell: pwsh
     run: |
-      Write-Host ""
       Write-Host "=========================================="
       Write-Host "📦 PREPARANDO UPLOAD DE ARTEFATOS"
       Write-Host "=========================================="
@@ -320,7 +330,6 @@ runs:
     id: preparar-release
     shell: pwsh
     run: |
-      Write-Host ""
       Write-Host "=========================================="
       Write-Host "📦 PREPARANDO RELEASE"
       Write-Host "=========================================="
@@ -383,7 +392,6 @@ runs:
   - name: Resumo final da execução
     shell: pwsh
     run: |
-      Write-Host ""
       Write-Host "=========================================="
       Write-Host "📦 RESUMO FINAL
       Write-Host "=========================================="
