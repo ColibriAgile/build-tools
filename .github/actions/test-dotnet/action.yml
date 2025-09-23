@@ -53,6 +53,19 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Anotar início da Action no log
+      shell: pwsh
+      run: |
+        Write-Host ""
+        Write-Host "======================================================="
+        Write-Host "🚀 Iniciando action: TEST-DOTNET"
+        Write-Host "======================================================="
+        Write-Host "🔗 Repositório: $env:GITHUB_REPOSITORY"
+        Write-Host "🏷️ Branch: $env:GITHUB_REF_NAME"
+        Write-Host "🆔 Run number: $env:GITHUB_RUN_NUMBER"
+        Write-Host "======================================================="
+        Write-Host ""
+
     - name: Checkout       
       uses: actions/checkout@v5
       with:
@@ -68,7 +81,12 @@ runs:
       working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
-        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host ""
+        Write-Host "=========================================="
+        Write-Host "📁 DESCOBRIR PROJETOS DE TESTE"
+        Write-Host "📁 $currentDir"
+        Write-Host "=========================================="
+        
         $suffix = "${{ inputs.project-suffix }}"
         $excludePaths = "${{ inputs.exclude-paths }}"
         Write-Host "🔍 Procurando por projetos terminados em '$suffix.csproj'..."
@@ -129,8 +147,11 @@ runs:
       working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
-        Write-Host "📁 Diretório atual: $currentDir"
-        Write-Host "🔄 Restaurando dependências..."
+        Write-Host ""
+        Write-Host "=========================================="
+        Write-Host "📁 RESTAURAR DEPENDÊNCIAS"
+        Write-Host "📁 $currentDir"
+        Write-Host "=========================================="
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
         
         foreach ($project in $projects) {
@@ -162,8 +183,11 @@ runs:
       working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
-        Write-Host "📁 Diretório atual: $currentDir"
-        Write-Host "🧪 Executando testes com cobertura de código..."
+        Write-Host ""
+        Write-Host "=========================================="
+        Write-Host "📁 EXECUTAR TESTES COM COBERTURA"
+        Write-Host "📁 $currentDir"
+        Write-Host "=========================================="        
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
         
         # Limpar diretório de resultados
@@ -260,7 +284,12 @@ runs:
       working-directory: ${{ inputs.working-directory }}/repo
       run: |
         $currentDir = Get-Location
-        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host ""
+        Write-Host "=========================================="
+        Write-Host "📁 LISTAR RESULTADOS DOS TESTES"
+        Write-Host "📁 $currentDir"
+        Write-Host "=========================================="      
+
         Write-Host "📋 Conteúdo do diretório TestResults:"
         if (Test-Path "TestResults") {
             Get-ChildItem "TestResults" -Recurse | Select-Object FullName, Length | Format-Table
@@ -279,7 +308,7 @@ runs:
       uses: actions/upload-artifact@v4
       with:
         name: test-results-${{ github.run_id }}
-        path: ${{ inputs.working-directory }}/TestResults/**/*.trx
+        path: ${{ inputs.working-directory }}/repo/TestResults/**/*.trx
         if-no-files-found: warn
 
     - name: Publicar cobertura de código
