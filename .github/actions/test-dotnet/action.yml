@@ -343,6 +343,6 @@ runs:
       with:
         working-directory: ${{ inputs.working-directory }}/repo
         name: Resultados dos Testes .NET
-        path: ${{ inputs.working-directory }}/repo/TestResults/**/*.trx
+        path: TestResults/**/*.trx
         reporter: dotnet-trx
         fail-on-error: false
