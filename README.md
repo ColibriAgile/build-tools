@@ -288,6 +288,43 @@ O endpoint completo é construído concatenando a URL base do marketplace com o 
 
 ⚠️ **O endpoint `/api/secure/pacote/sync/` NÃO faz upload de arquivos**. Ele apenas **notifica** o marketplace sobre pacotes que já foram enviados para o AWS S3. O upload real dos arquivos `.cmpkg` é feito diretamente no S3.
 
+### Diagnóstico de Erros 500 (Internal Server Error)
+
+Um erro 500 no endpoint de notificação pode indicar vários problemas. O BuildTools agora inclui diagnósticos avançados:
+
+#### **🔍 Logs de Diagnóstico Disponíveis**
+
+```log
+[DEBUG] Chamando endpoint: https://marketplace.colibricloud.com/api/secure/pacote/sync/
+[DEBUG] Timeout configurado: 5 minutos
+[DEBUG] Tamanho do payload: 1234 bytes
+[DEBUG] Token length: 267 chars
+[DEBUG] Testando conectividade com marketplace.colibricloud.com...
+[DEBUG] Conectividade OK - Status: 200
+[ERROR] Erro ao notificar market: 500 - INTERNAL SERVER ERROR
+[ERROR] Response body: {"error":"Validation failed","details":"..."}
+[ERROR] URL chamada: https://marketplace.colibricloud.com/api/secure/pacote/sync/
+```
+
+#### **🚨 Possíveis Causas de Erro 500**
+
+| Causa | Descrição | Como Identificar |
+|-------|-----------|------------------|
+| **Conectividade** | Requisição não chega ao marketplace | Logs não aparecem no servidor do marketplace |
+| **Load Balancer** | Middleware rejeitando requisição | Teste de conectividade falha |
+| **Validação de Dados** | Payload inválido no servidor | Response body contém detalhes do erro |
+| **Token JWT** | Autenticação falhando | Token length muito pequeno ou grande |
+| **Infraestrutura** | Recursos insuficientes no servidor | Erro genérico sem response body |
+| **Timeout** | Processamento muito lento | Conexão é interrompida |
+
+#### **🛠️ Passos para Diagnosticar**
+
+1. **Verificar conectividade**: Se teste de conectividade falha, problema de rede/DNS
+2. **Analisar response body**: Contém detalhes específicos do erro do servidor
+3. **Validar tamanho do payload**: Payloads muito grandes (>1MB) podem causar problemas
+4. **Verificar token JWT**: Token deve ter ~250-300 caracteres
+5. **Consultar logs do marketplace**: Se disponível, verificar se requisição chegou
+
 ### Exemplo de Uso Programático
 
 ```csharp

@@ -41,7 +41,13 @@ public static class Startup
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
 
         services.AddSingleton<IJwtService, JwtService>();
-        services.AddSingleton<HttpClient>();
+        services.AddSingleton<HttpClient>(provider =>
+        {
+            var httpClient = new HttpClient();
+            httpClient.Timeout = TimeSpan.FromMinutes(5); // Timeout de 5 minutos
+            httpClient.DefaultRequestHeaders.Add("User-Agent", "Colibri-BuildTools/1.0");
+            return httpClient;
+        });
         services.AddSingleton<DeployCommand>();
         services.AddSingleton<NotificarMarketCommand>();
 
