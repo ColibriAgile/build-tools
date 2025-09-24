@@ -13,10 +13,14 @@ runs:
   using: "composite"
   steps:
     - name: Enviar notificação
-      shell: sh
+      shell: bash
       run: |
         # Garante que o script pare em caso de erro
         set -e
+        
+        # Define codificação UTF-8 para preservar acentos
+        export LANG=C.UTF-8
+        export LC_ALL=C.UTF-8
 
         # Detecta se está rodando em workflow_run (workflow disparado por outro workflow)
         if [ -n "${{ github.event.workflow_run.name }}" ]; then
