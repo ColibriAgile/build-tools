@@ -218,6 +218,97 @@ BuildTools notificar-market ./pasta-com-manifesto --mkt-url https://custom.marke
 BuildTools notificar-market ./pasta-com-manifesto --ambiente producao --silencioso
 ```
 
+## Detalhes Técnicos do Endpoint do Marketplace
+
+O BuildTools utiliza um endpoint específico do marketplace para notificar sobre novos pacotes. Esta seção explica os detalhes técnicos da integração.
+
+### Endpoint de Notificação
+
+**URL:** `/api/secure/pacote/sync/`
+
+O endpoint completo é construído concatenando a URL base do marketplace com o path:
+```
+{url_marketplace}/api/secure/pacote/sync/
+```
+
+### Método HTTP e Autenticação
+
+- **Método:** `POST`
+- **Content-Type:** `application/json; charset=utf-8`
+- **Autenticação:** Header customizado `TOKEN` (não utiliza `Authorization: Bearer`)
+
+### Estrutura do Payload
+
+```json
+{
+  "nome": "nome_do_pacote",
+  "versao": "1.0.0",
+  "manifesto": {
+    // Dados completos do manifesto.dat
+    "nome": "nome_do_pacote",
+    "versao": "1.0.0",
+    "sigla_empresa": "EMP",
+    "arquivos": [...],
+    // Outras propriedades do manifesto...
+  }
+}
+```
+
+### URLs do Marketplace por Ambiente
+
+| Ambiente | URL Base |
+|----------|----------|
+| **desenvolvimento** | `https://qa-marketplace.colibricloud.com` |
+| **stage** | `https://qa-marketplace.colibricloud.com` |
+| **producao** | `https://marketplace.colibricloud.com` |
+| **teste** | `http://localhost:8888` |
+
+### Fluxo de Deploy Completo
+
+1. **Upload S3**: O arquivo `.cmpkg` é enviado para o bucket AWS S3
+   - Desenvolvimento: `packages-dev/`
+   - Stage: `packages-stage/`
+   - Produção: `packages/`
+
+2. **Notificação Marketplace**: Após o upload bem-sucedido, o marketplace é notificado
+   - Headers de autenticação são configurados
+   - Payload JSON é enviado via POST
+   - Response é validado (HTTP 200-299 = sucesso)
+
+3. **Validação**: Se a notificação falhar, o processo de deploy reporta erro
+
+### Tratamento de Erros
+
+- **Token vazio**: Header `TOKEN` será enviado vazio
+- **Erro HTTP**: Status codes 4xx/5xx resultam em falha da notificação
+- **Exceções de rede**: Capturadas e reportadas como falha
+- **Timeout**: Controlado pelo HttpClient padrão
+
+### Importante: Não é Upload de Arquivo
+
+⚠️ **O endpoint `/api/secure/pacote/sync/` NÃO faz upload de arquivos**. Ele apenas **notifica** o marketplace sobre pacotes que já foram enviados para o AWS S3. O upload real dos arquivos `.cmpkg` é feito diretamente no S3.
+
+### Exemplo de Uso Programático
+
+```csharp
+// Configuração do cliente HTTP
+httpClient.DefaultRequestHeaders.Clear();
+httpClient.DefaultRequestHeaders.Add("TOKEN", jwtToken);
+
+// Payload de notificação
+var payload = new {
+    nome = "MeuPacote",
+    versao = "1.0.0",
+    manifesto = dadosCompletosDoManifestoDat
+};
+
+// Requisição POST
+var response = await httpClient.PostAsync(
+    "https://marketplace.colibricloud.com/api/secure/pacote/sync/",
+    new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+);
+```
+
 ## Funcionalidade de Scripts
 
 O parâmetro `--scripts` do comando `empacotar` agora suporta DOIS cenários:
