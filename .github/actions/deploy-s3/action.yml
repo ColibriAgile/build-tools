@@ -71,6 +71,7 @@ runs:
       shell: pwsh
       run: |
         echo " "
+        echo "📁 Arquivos baixados:"
         Get-ChildItem -Path ./pacote
         echo " "
 
