@@ -11,6 +11,10 @@ namespace BuildTools.Serialization;
 [JsonSerializable(typeof(Manifesto))]
 [JsonSerializable(typeof(ManifestoArquivo))]
 [JsonSerializable(typeof(ManifestoDeploy))]
+[JsonSerializable(typeof(VersaoBaseConfig))]
+[JsonSerializable(typeof(VersaoBaseResultado))]
+[JsonSerializable(typeof(List<VersaoBaseConfig>))]
+[JsonSerializable(typeof(List<VersaoBaseResultado>))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
 [JsonSerializable(typeof(Dictionary<string, IReadOnlyList<string>>))]
 [JsonSerializable(typeof(Dictionary<string, List<string>>))]
@@ -33,7 +37,7 @@ namespace BuildTools.Serialization;
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
 )]
 
-public partial class BuildToolsJsonContext : JsonSerializerContext;
+public sealed partial class BuildToolsJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// Representa informações do pacote para serialização.

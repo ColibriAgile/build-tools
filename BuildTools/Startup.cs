@@ -28,6 +28,7 @@ public static class Startup
         services.AddSingleton<IZipService, ZipService>();
         services.AddSingleton<IManifestoService, ManifestoService>();
         services.AddSingleton<IManifestoGeradorService, ManifestoGeradorService>();
+        services.AddSingleton<IVersaoBaseService, VersaoBaseService>();
         services.AddSingleton<IArquivoService, ArquivoService>();
         services.AddSingleton<IEmpacotadorScriptsService, EmpacotadorScriptsService>();
         services.AddSingleton<IEmpacotadorService, EmpacotadorService>();

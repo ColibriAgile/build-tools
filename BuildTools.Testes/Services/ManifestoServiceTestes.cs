@@ -7,6 +7,261 @@ using System.Text.Json;
 namespace BuildTools.Testes.Services;
 
 /// <summary>
+/// Testes unitários para VersaoBaseService.
+/// </summary>
+[ExcludeFromCodeCoverage]
+public sealed class VersaoBaseServiceTestes
+{
+    private const string PASTA_TESTE = @"C:\teste";
+    private readonly MockFileSystem _fileSystem = new();
+    private readonly VersaoBaseService _service;
+
+    public VersaoBaseServiceTestes()
+        => _service = new VersaoBaseService(_fileSystem);
+
+    [Fact]
+    public void ObterVersaoDbScripts_QuandoArquivoNaoExiste_DeveLancarFileNotFoundException()
+    {
+        // Arrange
+        const string ARQUIVO = $"{PASTA_TESTE}/inexistente.json";
+
+        // Act & Assert
+        Should.Throw<FileNotFoundException>(() => _service.ObterVersaoDbScripts(ARQUIVO));
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_QuandoJsonInvalido_DeveLancarInvalidOperationException()
+    {
+        // Arrange
+        const string ARQUIVO = $"{PASTA_TESTE}/invalido.json";
+        _fileSystem.AddFile(ARQUIVO, new MockFileData("{invalid json}"));
+
+        // Act & Assert
+        Should.Throw<InvalidOperationException>(() => _service.ObterVersaoDbScripts(ARQUIVO));
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_CenarioBasico_DeveRetornarVersaoCorreta()
+    {
+        // Arrange
+        var config = new VersaoBaseConfig
+        {
+            Schema = "fiscal",
+            Pastas = ["1.0", "1.1", "2.0"]
+        };
+
+        const string ARQUIVO = $"{PASTA_TESTE}/fiscal.json";
+        var json = JsonSerializer.Serialize(config);
+        _fileSystem.AddFile(ARQUIVO, new MockFileData(json));
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/2.0/0105.sql", new MockFileData(""));
+
+        // Act
+        var resultado = _service.ObterVersaoDbScripts(ARQUIVO);
+
+        // Assert
+        resultado.ShouldNotBeNull();
+        resultado.Schema.ShouldBe("fiscal");
+        resultado.Versao.ShouldBe("02.00.01.05");
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_PastasInvalidasSaoIgnoradas_DeveProcessarApenasValidas()
+    {
+        // Arrange
+        var config = new VersaoBaseConfig
+        {
+            Schema = "vendas",
+            Pastas = ["inicializacao", "10", "1.5", "procedures"]
+        };
+
+        const string ARQUIVO = $"{PASTA_TESTE}/vendas.json";
+        var json = JsonSerializer.Serialize(config);
+        _fileSystem.AddFile(ARQUIVO, new MockFileData(json));
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.5/0201.sql", new MockFileData(""));
+
+        // Act
+        var resultado = _service.ObterVersaoDbScripts(ARQUIVO);
+
+        // Assert
+        resultado.ShouldNotBeNull();
+        resultado.Schema.ShouldBe("vendas");
+        resultado.Versao.ShouldBe("01.05.02.01");
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_OrdemProcessamentoReversa_DeveProcessarPasta2Primeiro()
+    {
+        // Arrange
+        var config = new VersaoBaseConfig
+        {
+            Schema = "teste",
+            Pastas = ["1.0", "2.0", "1.5"]
+        };
+
+        const string ARQUIVO = $"{PASTA_TESTE}/teste.json";
+        var json = JsonSerializer.Serialize(config);
+        _fileSystem.AddFile(ARQUIVO, new MockFileData(json));
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0100.sql", new MockFileData(""));
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.5/0200.sql", new MockFileData(""));
+        _fileSystem.AddFile($"{PASTA_TESTE}/2.0/0300.sql", new MockFileData(""));
+
+        // Act
+        var resultado = _service.ObterVersaoDbScripts(ARQUIVO);
+
+        // Assert
+        resultado.ShouldNotBeNull();
+        resultado.Versao.ShouldBe("02.00.03.00");
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_ArquivosInvalidosSaoIgnorados_DeveEscolherValido()
+    {
+        // Arrange
+        var config = new VersaoBaseConfig
+        {
+            Schema = "schema",
+            Pastas = ["1.0"]
+        };
+
+        var arquivo = $"{PASTA_TESTE}/schema.json";
+        var json = JsonSerializer.Serialize(config);
+        _fileSystem.AddFile(arquivo, new MockFileData(json));
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/123.sql", new MockFileData("")); // Inválido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/12345.sql", new MockFileData("")); // Inválido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/teste.sql", new MockFileData("")); // Inválido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0304.SQL", new MockFileData("")); // Válido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0205.sql", new MockFileData("")); // Válido
+
+        // Act
+        var resultado = _service.ObterVersaoDbScripts(arquivo);
+
+        // Assert
+        resultado.ShouldNotBeNull();
+        resultado.Versao.ShouldBe("01.00.03.04");
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_NenhumaPastaValida_DeveRetornarNull()
+    {
+        // Arrange
+        var config = new VersaoBaseConfig
+        {
+            Schema = "vazio",
+            Pastas = ["procedures", "functions"]
+        };
+
+        const string ARQUIVO = $"{PASTA_TESTE}/vazio.json";
+        var json = JsonSerializer.Serialize(config);
+        _fileSystem.AddFile(ARQUIVO, new MockFileData(json));
+
+        // Act
+        var resultado = _service.ObterVersaoDbScripts(ARQUIVO);
+
+        // Assert
+        resultado.ShouldBeNull();
+    }
+
+    [Fact]
+    public void ObterVersaoDbScripts_FormatacaoComZerosEsquerda_DeveFormatarCorreto()
+    {
+        // Arrange
+        var config = new VersaoBaseConfig
+        {
+            Schema = "formato",
+            Pastas = ["9.5"]
+        };
+
+        var arquivo = $"{PASTA_TESTE}/formato.json";
+        var json = JsonSerializer.Serialize(config);
+        _fileSystem.AddFile(arquivo, new MockFileData(json));
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/9.5/0001.sql", new MockFileData(""));
+
+        // Act
+        var resultado = _service.ObterVersaoDbScripts(arquivo);
+
+        // Assert
+        resultado.ShouldNotBeNull();
+        resultado.Versao.ShouldBe("09.05.00.01");
+    }
+
+    [Fact]
+    public void ProcessarVersoesBaseManifesto_QuandoManifestoSemVersoesBase_DeveRetornarListaVazia()
+    {
+        // Arrange
+        var manifesto = new Manifesto
+        {
+            Nome = "Teste",
+            Versao = "1.0.0"
+        };
+
+        // Act
+        var resultado = _service.ProcessarVersoesBaseManifesto(manifesto, PASTA_TESTE);
+
+        // Assert
+        resultado.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ProcessarVersoesBaseManifesto_QuandoManifestoComVersoesBase_DeveProcessarTodasConfiguracoes()
+    {
+        // Arrange
+        var manifesto = new Manifesto
+        {
+            Nome = "Teste",
+            Versao = "1.0.0",
+            VersoesBase =
+            [
+                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"] },
+                new VersaoBaseConfig { Schema = "vendas", Pastas = ["2.0"] }
+            ]
+        };
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0100.sql", new MockFileData(""));
+        _fileSystem.AddFile($"{PASTA_TESTE}/2.0/0200.sql", new MockFileData(""));
+
+        // Act
+        var resultado = _service.ProcessarVersoesBaseManifesto(manifesto, PASTA_TESTE);
+
+        // Assert
+        resultado.Count.ShouldBe(2);
+        resultado[0].Schema.ShouldBe("fiscal");
+        resultado[0].Versao.ShouldBe("01.00.01.00");
+        resultado[1].Schema.ShouldBe("vendas");
+        resultado[1].Versao.ShouldBe("02.00.02.00");
+    }
+
+    [Fact]
+    public void ProcessarVersoesBaseManifesto_QuandoConfiguracaoInvalida_DeveIgnorarEContinuar()
+    {
+        // Arrange
+        var manifesto = new Manifesto
+        {
+            Nome = "Teste",
+            Versao = "1.0.0",
+            VersoesBase =
+            [
+                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"] },
+                new VersaoBaseConfig { Schema = "invalido", Pastas = ["procedures"] } // Esta será ignorada
+            ]
+        };
+
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0100.sql", new MockFileData(""));
+
+        // Act
+        var resultado = _service.ProcessarVersoesBaseManifesto(manifesto, PASTA_TESTE);
+
+        // Assert
+        resultado.Count.ShouldBe(1);
+        resultado[0].Schema.ShouldBe("fiscal");
+    }
+}
+
+/// <summary>
 /// Testes unitários para ManifestoService.
 /// </summary>
 [ExcludeFromCodeCoverage]
@@ -74,8 +329,8 @@ public sealed class ManifestoServiceTestes
     public void LerManifesto_QuandoPropriedadeObrigatoriaMissing_DeveLancarInvalidOperationException()
     {
         // Arrange
-        var jsonIncompleto = """{"nome": "PacoteIncompleto", "arquivos": []}""";
-        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(jsonIncompleto));
+        const string JSON_INCOMPLETO = """{"nome": "PacoteIncompleto", "arquivos": []}""";
+        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(JSON_INCOMPLETO));
 
         // Act & Assert
         var exception = Should.Throw<InvalidOperationException>(() => _service.LerManifesto(PASTA_TESTE));

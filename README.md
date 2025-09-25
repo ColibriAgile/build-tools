@@ -64,6 +64,91 @@ O BuildTools utiliza arquivos de manifesto para definir quais arquivos devem ser
   - **nome**: Nome do arquivo ou padrão regex (ex: `*.dll`, `dados_*.csv`)
   - **destino** (opcional): Pasta de destino no pacote
   - **_pattern_nome** (opcional): Padrão regex para nome de arquivo (usado apenas na leitura)
+- **versoes_bases** (opcional): Lista de configurações para determinação automática de versões de schemas de banco de dados
+  - **schema**: Nome do schema
+  - **pastas**: Array de pastas de scripts organizadas por versão (formato N.N)
+
+### Processamento Automático de Versões Base
+
+O BuildTools pode processar automaticamente versões de schemas de banco de dados baseado na estrutura de arquivos SQL. Quando a propriedade `versoes_bases` é definida no manifesto, o sistema:
+
+1. **Analisa pastas versionadas**: Processa pastas no formato `N.N` (ex: `1.0`, `2.5`, `10.3`)
+2. **Busca arquivos SQL numerados**: Procura arquivos `.sql` que começam com exatamente 4 dígitos (ex: `0304.sql`, `1205.sql`)
+3. **Determina versões automaticamente**: Gera versões no formato `MM.mm.XX.YY` onde:
+   - `MM`: Major version da pasta (2 dígitos)
+   - `mm`: Minor version da pasta (2 dígitos)  
+   - `XX`: Primeiros 2 dígitos do nome do arquivo
+   - `YY`: Últimos 2 dígitos do nome do arquivo
+4. **Adiciona ao manifesto expandido**: As versões calculadas são incluídas na chave `versoes_calculadas` do manifesto final
+
+#### Exemplo de configuração de versões base
+
+```json
+{
+  "nome": "MeuPacote",
+  "versao": "1.0.0",
+  "versoes_bases": [
+    {
+      "schema": "fiscal",
+      "pastas": ["inicializacao", "1.0", "1.1", "2.0", "procedures"]
+    },
+    {
+      "schema": "vendas", 
+      "pastas": ["1.0", "1.5", "2.0"]
+    }
+  ],
+  "arquivos": [
+    {
+      "nome": "*.dll",
+      "destino": "bin"
+    }
+  ]
+}
+```
+
+#### Estrutura esperada dos scripts
+
+```text
+/meu-pacote/
+├── manifesto.server
+├── fiscal/
+│   ├── 1.0/
+│   │   ├── 0205.sql
+│   │   └── 0304.sql
+│   ├── 1.1/
+│   │   └── 0105.sql
+│   └── 2.0/
+│       └── 0401.sql
+└── vendas/
+    ├── 1.5/
+    │   └── 0203.sql
+    └── 2.0/
+        └── 0105.sql
+```
+
+#### Resultado no manifesto expandido
+
+O manifesto final (`manifesto.dat`) incluirá:
+
+```json
+{
+  "nome": "MeuPacote",
+  "versao": "1.0.0",
+  "versoes_calculadas": {
+    "fiscal": "02.00.04.01",
+    "vendas": "02.00.01.05"
+  },
+  "arquivos": [...]
+}
+```
+
+#### Regras de processamento
+
+- **Ordem de processamento**: As pastas são processadas em ordem reversa (maior versão primeiro)
+- **Pastas inválidas são ignoradas**: Apenas pastas no formato `N.N` são consideradas
+- **Arquivos inválidos são ignorados**: Apenas arquivos `.sql` com 4 dígitos iniciais são válidos
+- **Primeiro arquivo válido**: Para cada pasta, o primeiro arquivo válido (ordem alfabética reversa) define a versão
+- **Schemas independentes**: Cada schema é processado independentemente
 
 ### Arquivos de manifesto suportados
 
