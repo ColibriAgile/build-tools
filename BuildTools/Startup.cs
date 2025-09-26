@@ -28,6 +28,7 @@ public static class Startup
         services.AddSingleton<IZipService, ZipService>();
         services.AddSingleton<IManifestoService, ManifestoService>();
         services.AddSingleton<IManifestoGeradorService, ManifestoGeradorService>();
+        services.AddSingleton<IVersaoBaseService, VersaoBaseService>();
         services.AddSingleton<IArquivoService, ArquivoService>();
         services.AddSingleton<IEmpacotadorScriptsService, EmpacotadorScriptsService>();
         services.AddSingleton<IEmpacotadorService, EmpacotadorService>();
@@ -41,7 +42,13 @@ public static class Startup
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
 
         services.AddSingleton<IJwtService, JwtService>();
-        services.AddSingleton<HttpClient>();
+        services.AddSingleton<HttpClient>(provider =>
+        {
+            var httpClient = new HttpClient();
+            httpClient.Timeout = TimeSpan.FromMinutes(5); // Timeout de 5 minutos
+            httpClient.DefaultRequestHeaders.Add("User-Agent", "Colibri-BuildTools/1.0");
+            return httpClient;
+        });
         services.AddSingleton<DeployCommand>();
         services.AddSingleton<NotificarMarketCommand>();
 

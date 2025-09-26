@@ -9,8 +9,9 @@ namespace BuildTools.Services;
 /// Implementação do serviço responsável por gerar o manifesto expandido (manifesto.dat).
 /// </summary>
 /// <param name="fileSystem">Sistema de arquivos.</param>
+/// <param name="versaoBaseService">Serviço para processamento de versões base.</param>
 /// <inheritdoc cref="IManifestoGeradorService"/>
-public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifestoGeradorService
+public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseService versaoBaseService) : IManifestoGeradorService
 {
     /// <inheritdoc />
     public Manifesto GerarManifestoExpandido(string pasta, Manifesto manifestoOriginal)
@@ -37,13 +38,41 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem) : IManifesto
 
         arquivosManifesto.Insert(0, new ManifestoArquivo { Nome = EmpacotadorConstantes.MANIFESTO });
 
+        // Processa versões base se existirem
+        var extras = manifestoOriginal.Extras != null ? new Dictionary<string, object>(manifestoOriginal.Extras) : new Dictionary<string, object>();
+
+        if (manifestoOriginal.VersoesBase == null || !manifestoOriginal.VersoesBase.Any())
+            return new Manifesto
+            {
+                Nome = manifestoOriginal.Nome,
+                Versao = manifestoOriginal.Versao,
+                Arquivos = [.. arquivosManifesto],
+                SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
+                Extras = extras
+            };
+
+        var versoesProcessadas = versaoBaseService.ProcessarVersoesBaseManifesto(manifestoOriginal, pasta);
+
+        if (!versoesProcessadas.Any())
+            return new Manifesto
+            {
+                Nome = manifestoOriginal.Nome,
+                Versao = manifestoOriginal.Versao,
+                Arquivos = [.. arquivosManifesto],
+                SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
+                Extras = extras
+            };
+
+        var versoesDict = versoesProcessadas.ToDictionary(v => v.Schema, v => v.Versao);
+        extras["versoes_calculadas"] = versoesDict;
+
         return new Manifesto
         {
             Nome = manifestoOriginal.Nome,
             Versao = manifestoOriginal.Versao,
             Arquivos = [.. arquivosManifesto],
             SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
-            Extras = manifestoOriginal.Extras
+            Extras = extras
         };
     }
 

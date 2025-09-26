@@ -20,11 +20,12 @@ runs:
       shell: pwsh
       run: |
         $currentDir = Get-Location
-        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host "📁 Pasta atual: $currentDir"
         Set-StrictMode -Version Latest
         $ErrorActionPreference = "Stop"
 
         $filePath = "${{ inputs.ini-version-path }}"
+        Write-Host "📁 Caminho do .ini: $filePath"
         
         # Interrompe com erro se o arquivo não existe.
         if (-not (Test-Path $filePath)) {

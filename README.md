@@ -64,6 +64,91 @@ O BuildTools utiliza arquivos de manifesto para definir quais arquivos devem ser
   - **nome**: Nome do arquivo ou padrão regex (ex: `*.dll`, `dados_*.csv`)
   - **destino** (opcional): Pasta de destino no pacote
   - **_pattern_nome** (opcional): Padrão regex para nome de arquivo (usado apenas na leitura)
+- **versoes_bases** (opcional): Lista de configurações para determinação automática de versões de schemas de banco de dados
+  - **schema**: Nome do schema
+  - **pastas**: Array de pastas de scripts organizadas por versão (formato N.N)
+
+### Processamento Automático de Versões Base
+
+O BuildTools pode processar automaticamente versões de schemas de banco de dados baseado na estrutura de arquivos SQL. Quando a propriedade `versoes_bases` é definida no manifesto, o sistema:
+
+1. **Analisa pastas versionadas**: Processa pastas no formato `N.N` (ex: `1.0`, `2.5`, `10.3`)
+2. **Busca arquivos SQL numerados**: Procura arquivos `.sql` que começam com exatamente 4 dígitos (ex: `0304.sql`, `1205.sql`)
+3. **Determina versões automaticamente**: Gera versões no formato `MM.mm.XX.YY` onde:
+   - `MM`: Major version da pasta (2 dígitos)
+   - `mm`: Minor version da pasta (2 dígitos)  
+   - `XX`: Primeiros 2 dígitos do nome do arquivo
+   - `YY`: Últimos 2 dígitos do nome do arquivo
+4. **Adiciona ao manifesto expandido**: As versões calculadas são incluídas na chave `versoes_calculadas` do manifesto final
+
+#### Exemplo de configuração de versões base
+
+```json
+{
+  "nome": "MeuPacote",
+  "versao": "1.0.0",
+  "versoes_bases": [
+    {
+      "schema": "fiscal",
+      "pastas": ["inicializacao", "1.0", "1.1", "2.0", "procedures"]
+    },
+    {
+      "schema": "vendas", 
+      "pastas": ["1.0", "1.5", "2.0"]
+    }
+  ],
+  "arquivos": [
+    {
+      "nome": "*.dll",
+      "destino": "bin"
+    }
+  ]
+}
+```
+
+#### Estrutura esperada dos scripts
+
+```text
+/meu-pacote/
+├── manifesto.server
+├── fiscal/
+│   ├── 1.0/
+│   │   ├── 0205.sql
+│   │   └── 0304.sql
+│   ├── 1.1/
+│   │   └── 0105.sql
+│   └── 2.0/
+│       └── 0401.sql
+└── vendas/
+    ├── 1.5/
+    │   └── 0203.sql
+    └── 2.0/
+        └── 0105.sql
+```
+
+#### Resultado no manifesto expandido
+
+O manifesto final (`manifesto.dat`) incluirá:
+
+```json
+{
+  "nome": "MeuPacote",
+  "versao": "1.0.0",
+  "versoes_calculadas": {
+    "fiscal": "02.00.04.01",
+    "vendas": "02.00.01.05"
+  },
+  "arquivos": [...]
+}
+```
+
+#### Regras de processamento
+
+- **Ordem de processamento**: As pastas são processadas em ordem reversa (maior versão primeiro)
+- **Pastas inválidas são ignoradas**: Apenas pastas no formato `N.N` são consideradas
+- **Arquivos inválidos são ignorados**: Apenas arquivos `.sql` com 4 dígitos iniciais são válidos
+- **Primeiro arquivo válido**: Para cada pasta, o primeiro arquivo válido (ordem alfabética reversa) define a versão
+- **Schemas independentes**: Cada schema é processado independentemente
 
 ### Arquivos de manifesto suportados
 
@@ -216,6 +301,134 @@ BuildTools notificar-market ./pasta-com-manifesto --mkt-url https://custom.marke
 
 # Notificação silenciosa para produção
 BuildTools notificar-market ./pasta-com-manifesto --ambiente producao --silencioso
+```
+
+## Detalhes Técnicos do Endpoint do Marketplace
+
+O BuildTools utiliza um endpoint específico do marketplace para notificar sobre novos pacotes. Esta seção explica os detalhes técnicos da integração.
+
+### Endpoint de Notificação
+
+**URL:** `/api/secure/pacote/sync/`
+
+O endpoint completo é construído concatenando a URL base do marketplace com o path:
+```
+{url_marketplace}/api/secure/pacote/sync/
+```
+
+### Método HTTP e Autenticação
+
+- **Método:** `POST`
+- **Content-Type:** `application/json; charset=utf-8`
+- **Autenticação:** Header customizado `TOKEN` (não utiliza `Authorization: Bearer`)
+
+### Estrutura do Payload
+
+```json
+{
+  "nome": "nome_do_pacote",
+  "versao": "1.0.0",
+  "manifesto": {
+    // Dados completos do manifesto.dat
+    "nome": "nome_do_pacote",
+    "versao": "1.0.0",
+    "sigla_empresa": "EMP",
+    "arquivos": [...],
+    // Outras propriedades do manifesto...
+  }
+}
+```
+
+### URLs do Marketplace por Ambiente
+
+| Ambiente | URL Base |
+|----------|----------|
+| **desenvolvimento** | `https://qa-marketplace.colibricloud.com` |
+| **stage** | `https://qa-marketplace.colibricloud.com` |
+| **producao** | `https://marketplace.colibricloud.com` |
+| **teste** | `http://localhost:8888` |
+
+### Fluxo de Deploy Completo
+
+1. **Upload S3**: O arquivo `.cmpkg` é enviado para o bucket AWS S3
+   - Desenvolvimento: `packages-dev/`
+   - Stage: `packages-stage/`
+   - Produção: `packages/`
+
+2. **Notificação Marketplace**: Após o upload bem-sucedido, o marketplace é notificado
+   - Headers de autenticação são configurados
+   - Payload JSON é enviado via POST
+   - Response é validado (HTTP 200-299 = sucesso)
+
+3. **Validação**: Se a notificação falhar, o processo de deploy reporta erro
+
+### Tratamento de Erros
+
+- **Token vazio**: Header `TOKEN` será enviado vazio
+- **Erro HTTP**: Status codes 4xx/5xx resultam em falha da notificação
+- **Exceções de rede**: Capturadas e reportadas como falha
+- **Timeout**: Controlado pelo HttpClient padrão
+
+### Importante: Não é Upload de Arquivo
+
+⚠️ **O endpoint `/api/secure/pacote/sync/` NÃO faz upload de arquivos**. Ele apenas **notifica** o marketplace sobre pacotes que já foram enviados para o AWS S3. O upload real dos arquivos `.cmpkg` é feito diretamente no S3.
+
+### Diagnóstico de Erros 500 (Internal Server Error)
+
+Um erro 500 no endpoint de notificação pode indicar vários problemas. O BuildTools agora inclui diagnósticos avançados:
+
+#### **🔍 Logs de Diagnóstico Disponíveis**
+
+```log
+[DEBUG] Chamando endpoint: https://marketplace.colibricloud.com/api/secure/pacote/sync/
+[DEBUG] Timeout configurado: 5 minutos
+[DEBUG] Tamanho do payload: 1234 bytes
+[DEBUG] Token length: 267 chars
+[DEBUG] Testando conectividade com marketplace.colibricloud.com...
+[DEBUG] Conectividade OK - Status: 200
+[ERROR] Erro ao notificar market: 500 - INTERNAL SERVER ERROR
+[ERROR] Response body: {"error":"Validation failed","details":"..."}
+[ERROR] URL chamada: https://marketplace.colibricloud.com/api/secure/pacote/sync/
+```
+
+#### **🚨 Possíveis Causas de Erro 500**
+
+| Causa | Descrição | Como Identificar |
+|-------|-----------|------------------|
+| **Conectividade** | Requisição não chega ao marketplace | Logs não aparecem no servidor do marketplace |
+| **Load Balancer** | Middleware rejeitando requisição | Teste de conectividade falha |
+| **Validação de Dados** | Payload inválido no servidor | Response body contém detalhes do erro |
+| **Token JWT** | Autenticação falhando | Token length muito pequeno ou grande |
+| **Infraestrutura** | Recursos insuficientes no servidor | Erro genérico sem response body |
+| **Timeout** | Processamento muito lento | Conexão é interrompida |
+
+#### **🛠️ Passos para Diagnosticar**
+
+1. **Verificar conectividade**: Se teste de conectividade falha, problema de rede/DNS
+2. **Analisar response body**: Contém detalhes específicos do erro do servidor
+3. **Validar tamanho do payload**: Payloads muito grandes (>1MB) podem causar problemas
+4. **Verificar token JWT**: Token deve ter ~250-300 caracteres
+5. **Consultar logs do marketplace**: Se disponível, verificar se requisição chegou
+
+### Exemplo de Uso Programático
+
+```csharp
+// Configuração do cliente HTTP
+httpClient.DefaultRequestHeaders.Clear();
+httpClient.DefaultRequestHeaders.Add("TOKEN", jwtToken);
+
+// Payload de notificação
+var payload = new {
+    nome = "MeuPacote",
+    versao = "1.0.0",
+    manifesto = dadosCompletosDoManifestoDat
+};
+
+// Requisição POST
+var response = await httpClient.PostAsync(
+    "https://marketplace.colibricloud.com/api/secure/pacote/sync/",
+    new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+);
 ```
 
 ## Funcionalidade de Scripts

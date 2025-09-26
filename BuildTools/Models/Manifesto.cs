@@ -37,6 +37,12 @@ public sealed class Manifesto
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, object>? Extras { get; set; }
+
+    /// <summary>
+    /// Lista de configurações de versões base para schemas de banco de dados.
+    /// </summary>
+    [JsonPropertyName("versoes_bases")]
+    public List<VersaoBaseConfig>? VersoesBase { get; set; }
 }
 
 /// <summary>
@@ -68,5 +74,39 @@ public sealed class ManifestoArquivo
     [JsonExtensionData]
     [ExcludeFromCodeCoverage]
     public Dictionary<string, object>? Extras { get; set; }
+}
+
+/// <summary>
+/// Representa uma configuração de versão base para schema de banco de dados.
+/// </summary>
+public sealed class VersaoBaseConfig
+{
+    /// <summary>
+    /// Nome do schema.
+    /// </summary>
+    [JsonPropertyName("schema")]
+    public required string Schema { get; set; }
+
+    /// <summary>
+    /// Lista de pastas de scripts organizadas por versão.
+    /// </summary>
+    [JsonPropertyName("pastas")]
+    public required string[] Pastas { get; set; }
+}
+
+/// <summary>
+/// Resultado da determinação de versão de um schema.
+/// </summary>
+public sealed class VersaoBaseResultado
+{
+    /// <summary>
+    /// Nome do schema.
+    /// </summary>
+    public required string Schema { get; set; }
+
+    /// <summary>
+    /// Versão determinada no formato MM.mm.XX.YY.
+    /// </summary>
+    public required string Versao { get; set; }
 }
 

@@ -29,6 +29,10 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
             var token = jwtService.GerarToken();
             var url = $"{urlMarketplace.TrimEnd('/')}/api/secure/pacote/sync/";
 
+            // Log da URL sendo chamada para diagnóstico
+            console.MarkupLineInterpolated($"[blue][[DEBUG]] Chamando endpoint: {url}[/]");
+            console.MarkupLineInterpolated($"[blue][[DEBUG]] Timeout configurado: {httpClient.Timeout.TotalMinutes} minutos[/]");
+
             var payload = new PayloadMarketplace
             {
                 Nome = manifesto.Nome,
@@ -42,11 +46,44 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
             httpClient.DefaultRequestHeaders.Clear();
             httpClient.DefaultRequestHeaders.Add("TOKEN", token);
 
+            // Log do tamanho do payload e headers para diagnóstico
+            console.MarkupLineInterpolated($"[blue][[DEBUG]] Tamanho do payload: {json.Length} bytes[/]");
+            console.MarkupLineInterpolated($"[blue][[DEBUG]] Token length: {token.Length} chars[/]");
+
+            // Teste de conectividade básica antes da requisição
+            var baseUrl = new Uri(url);
+            console.MarkupLineInterpolated($"[blue][[DEBUG]] Testando conectividade com {baseUrl.Host}...[/]");
+            
+            try
+            {
+                using var testRequest = new HttpRequestMessage(HttpMethod.Head, $"{baseUrl.Scheme}://{baseUrl.Host}");
+                testRequest.Headers.Add("User-Agent", "Colibri-BuildTools-Test/1.0");
+                using var testResponse = await httpClient.SendAsync(testRequest, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                console.MarkupLineInterpolated($"[blue][[DEBUG]] Conectividade OK - Status: {(int)testResponse.StatusCode}[/]");
+            }
+            catch (Exception testEx)
+            {
+                console.MarkupLineInterpolated($"[yellow][[WARN]] Teste de conectividade falhou: {testEx.Message}[/]");
+            }
+
             var response = await httpClient.PostAsync(url, content).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
+                // Log mais detalhado do erro
+                var responseBody = string.Empty;
+                try
+                {
+                    responseBody = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                }
+                catch
+                {
+                    responseBody = "<não foi possível ler o conteúdo da resposta>";
+                }
+
                 console.MarkupLineInterpolated($"[red][[ERROR]]Erro ao notificar market: {(int)response.StatusCode} - {response.ReasonPhrase}[/]");
+                console.MarkupLineInterpolated($"[red][[ERROR]]Response body: {responseBody}[/]");
+                console.MarkupLineInterpolated($"[red][[ERROR]]URL chamada: {url}[/]");
 
                 return false;
             }
@@ -58,6 +95,13 @@ public sealed class MarketplaceService(HttpClient httpClient, IJwtService jwtSer
         catch (Exception ex)
         {
             console.MarkupLineInterpolated($"[red][[ERROR]] Erro ao notificar market: {ex.Message}[/]");
+            console.MarkupLineInterpolated($"[red][[ERROR]] Tipo da exceção: {ex.GetType().Name}[/]");
+            
+            // Log adicional se for HttpRequestException
+            if (ex is HttpRequestException httpEx)
+            {
+                console.MarkupLineInterpolated($"[red][[ERROR]] Detalhes HTTP: {httpEx.Data?.Count} propriedades adicionais[/]");
+            }
 
             return false;
         }

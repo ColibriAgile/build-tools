@@ -12,11 +12,11 @@ on:
 
 jobs:
   notificar:
-    runs-on: [self-hosted, colibri]
+    runs-on: ubuntu-latest
     if: ${{ github.event.workflow.name != 'Notificar Slack' }}
     steps:
       - name: Notificar Slack
         uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK }}
-          commit-title: ${{ github.event.workflow_run.head_commit.message }}
+          commit_title: ${{ github.event.workflow_run.head_commit.message }}

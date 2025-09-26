@@ -71,11 +71,11 @@ runs:
 
   # Faz checkout do repositório principal para branch production
   - name: Checkout (production)
-    if: github.ref == 'refs/heads/production'
+    if: startsWith(github.ref, 'refs/heads/production')
     uses: actions/checkout@v5
     with:
       path: repo
-      ref: production
+      ref: ${{ github.ref_name }}
       submodules: true
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
@@ -83,7 +83,7 @@ runs:
 
   # Faz checkout do repositório principal para outras branches
   - name: Checkout (other branches)
-    if: github.ref != 'refs/heads/production'
+    if: "!startsWith(github.ref, 'refs/heads/production')"
     uses: actions/checkout@v5
     with:
       path: repo

@@ -82,7 +82,7 @@ runs:
           $outputFolder = $project.OutputFolder
           $projectNumber = $i + 1
           
-          Write-Output "::group::🚀 Publicando projeto $projectNumber/$totalFiles`: $csprojFile"
+          Write-Output "::group::🚀 Publicando projeto $projectNumber/${totalFiles}: $csprojFile"
           Write-Host ">> Publicando projeto: $csprojFile"
           Write-Host ">> Pasta de destino: $outputFolder"
           

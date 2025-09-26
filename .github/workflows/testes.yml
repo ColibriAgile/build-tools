@@ -13,12 +13,14 @@ jobs:
   teste:
     runs-on: [self-hosted, colibri]
 
-    steps:
+    steps:   
     - name: Executar testes com cobertura
-      uses: ./.github/actions/test-dotnet
-      with:
+      uses: ./.github/actions/test-dotnet      
+      with:        
         project-suffix: '.Testes'
         upload-codecov: 'true'
         codecov-token: ${{ secrets.CODECOV_TOKEN }}
         repository-slug: 'ColibriAgile/build-tools'
-        verbosity: 'normal'
+        verbosity: 'normal'    
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}    

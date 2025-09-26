@@ -10,15 +10,19 @@ namespace BuildTools.Testes.Services;
 [ExcludeFromCodeCoverage]
 public sealed class ManifestoGeradorServiceTestes
 {
+    private readonly IVersaoBaseService _versaoBaseService = Substitute.For<IVersaoBaseService>();
+
     [Fact]
     public void GerarManifestoExpandido_ComNomesEPatterns_DeveExpandirCorretamente()
     {
         // Arrange
         var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
         const string PASTA = @"C:\pasta";
         string[] arquivosDiretorio = ["manifesto.dat", "dados_01.csv", "dados_02.csv", "outro.txt", "abobrinha.zip"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
+
+        _versaoBaseService.ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), Arg.Any<string>()).Returns([]);
 
         var manifesto = new Manifesto
         {
@@ -49,7 +53,7 @@ public sealed class ManifestoGeradorServiceTestes
     {
         // Arrange
         var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
         const string PASTA = @"C:\pasta";
         string[] arquivosDiretorio = ["manifesto.dat", "outro.txt"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
@@ -76,7 +80,7 @@ public sealed class ManifestoGeradorServiceTestes
     {
         // Arrange
         var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
         const string PASTA = @"C:\pasta";
         string[] arquivosDiretorio = ["manifesto.dat", "a.txt"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
@@ -101,7 +105,7 @@ public sealed class ManifestoGeradorServiceTestes
     {
         // Arrange
         var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
         const string PASTA = @"C:\pasta";
         string[] arquivosDiretorio = ["manifesto.dat", "outro.txt"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
@@ -124,7 +128,7 @@ public sealed class ManifestoGeradorServiceTestes
     {
         // Arrange
         var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
         const string PASTA = @"C:\pasta";
         string[] arquivosDiretorio = ["manifesto.dat", "outro.txt"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
@@ -147,7 +151,7 @@ public sealed class ManifestoGeradorServiceTestes
     {
         // Arrange
         var fileSystem = Substitute.For<IFileSystem>();
-        var service = new ManifestoGeradorService(fileSystem);
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
         const string PASTA = @"C:\pasta";
         string[] arquivosDiretorio = ["manifesto.dat", "arq.txt"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
@@ -167,5 +171,83 @@ public sealed class ManifestoGeradorServiceTestes
         // Act & Assert
         Should.Throw<InvalidOperationException>(() => service.GerarManifestoExpandido(PASTA, manifesto))
             .Message.ShouldBe("Nenhum arquivo encontrado para o pattern previsto no manifesto: ^nao_existe\\.txt$");
+    }
+
+    [Fact]
+    public void GerarManifestoExpandido_ComVersoesBase_DeveProcessarEAdicionarExtras()
+    {
+        // Arrange
+        var fileSystem = Substitute.For<IFileSystem>();
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
+        const string PASTA = @"C:\pasta";
+        string[] arquivosDiretorio = ["manifesto.dat"];
+        fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
+
+        var versoesProcessadas = new List<VersaoBaseResultado>
+        {
+            new() { Schema = "fiscal", Versao = "01.00.02.05" },
+            new() { Schema = "vendas", Versao = "02.00.01.03" }
+        };
+
+        _versaoBaseService.ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), PASTA).Returns(versoesProcessadas);
+
+        var manifesto = new Manifesto
+        {
+            Nome = "PacoteComVersions",
+            Versao = "1.0.0",
+            VersoesBase =
+            [
+                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"] },
+                new VersaoBaseConfig { Schema = "vendas", Pastas = ["2.0"] }
+            ]
+        };
+
+        // Act
+        var resultado = service.GerarManifestoExpandido(PASTA, manifesto);
+
+        // Assert
+        resultado.Nome.ShouldBe("PacoteComVersions");
+        resultado.Versao.ShouldBe("1.0.0");
+        resultado.Extras.ShouldNotBeNull();
+        resultado.Extras.ShouldContainKey("versoes_calculadas");
+        
+        var versoesDictionary = resultado.Extras["versoes_calculadas"] as Dictionary<string, string>;
+        versoesDictionary.ShouldNotBeNull();
+        versoesDictionary["fiscal"].ShouldBe("01.00.02.05");
+        versoesDictionary["vendas"].ShouldBe("02.00.01.03");
+
+        _versaoBaseService.Received(1).ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), PASTA);
+    }
+
+    [Fact]
+    public void GerarManifestoExpandido_SemVersoesBase_NaoDeveProcessarVersions()
+    {
+        // Arrange
+        var fileSystem = Substitute.For<IFileSystem>();
+        var service = new ManifestoGeradorService(fileSystem, _versaoBaseService);
+        const string PASTA = @"C:\pasta";
+        string[] arquivosDiretorio = ["manifesto.dat"];
+        fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
+
+        _versaoBaseService.ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), Arg.Any<string>()).Returns([]);
+
+        var manifesto = new Manifesto
+        {
+            Nome = "PacoteSemVersions",
+            Versao = "1.0.0"
+        };
+
+        // Act
+        var resultado = service.GerarManifestoExpandido(PASTA, manifesto);
+
+        // Assert
+        resultado.Nome.ShouldBe("PacoteSemVersions");
+        
+        if (resultado.Extras != null)
+        {
+            resultado.Extras.ShouldNotContainKey("versoes_calculadas");
+        }
+
+        _versaoBaseService.DidNotReceive().ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), Arg.Any<string>());
     }
 }

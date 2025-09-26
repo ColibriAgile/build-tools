@@ -1,5 +1,5 @@
 name: Empacotar com o Invoke + cxFreeze
-description: Executa o empacotamento com o Invoke e cxFreeze
+description: Executa uma lista de tarefas com o Invoke (Python) em um diretório de trabalho específico.
 
 inputs:
   working-dir:
