@@ -1,4 +1,4 @@
-﻿name: Notificar Slack
+name: Notificar Slack
 description: Envia notificação para o Slack via Webhook com cor e formatação
 
 inputs:
@@ -62,12 +62,7 @@ runs:
           FOOTER_TEXT="Executado por:"
         fi
 
-        # Debug: Mostra o valor do título que será enviado para o Slack
-        echo "=== PARAMETROS ==="
-        echo "EVENT_NAME: $EVENT_NAME"
-        echo "RUN_TITLE: $RUN_TITLE"
-        echo "FOOTER_TEXT: $FOOTER_TEXT"
-        echo  "
+
 
         # Define o emoji de status conforme o resultado do job/workflow
         case "$STATUS" in
@@ -102,7 +97,12 @@ runs:
           printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/$/\\n/g' | tr -d '\n'
         }
 
-        # Escapa as variáveis que podem conter acentos
+        # Debug: Mostra o valor do título que será enviado para o Slack
+        echo "=== PARAMETROS ==="
+        echo "EVENT_NAME: $EVENT_NAME"
+        echo "RUN_TITLE: $RUN_TITLE"
+        echo ""
+                # Escapa as variáveis que podem conter acentos
         RUN_TITLE_ESCAPED=$(escape_json "$RUN_TITLE")
         WORKFLOW_ESCAPED=$(escape_json "$WORKFLOW")
         FOOTER_TEXT_ESCAPED=$(escape_json "$FOOTER_TEXT")
