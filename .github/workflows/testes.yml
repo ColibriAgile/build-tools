@@ -19,7 +19,6 @@ jobs:
       with:        
         project-suffix: '.Testes'
         upload-codecov: 'true'
-        working-directory: 'repo'
         codecov-token: ${{ secrets.CODECOV_TOKEN }}
         repository-slug: 'ColibriAgile/build-tools'
         verbosity: 'normal'    
