@@ -1,4 +1,4 @@
-name: Notificar Slack
+﻿name: Notificar Slack
 description: Envia notificação para o Slack via Webhook com cor e formatação
 
 inputs:
@@ -61,8 +61,6 @@ runs:
           RUN_TITLE="$WORKFLOW"
           FOOTER_TEXT="Executado por:"
         fi
-
-
 
         # Define o emoji de status conforme o resultado do job/workflow
         case "$STATUS" in
@@ -171,16 +169,8 @@ runs:
         
         echo "$payload" > "$TEMP_FILE"
         
-        # Tenta python3 primeiro, depois python
-        if command -v python3 >/dev/null 2>&1; then
-          cat "$TEMP_FILE" | python3 -m json.tool
-        elif command -v python >/dev/null 2>&1; then
-          cat "$TEMP_FILE" | python -m json.tool
-        else
-          echo "Python não encontrado, exibindo payload sem formatação:"
-          cat "$TEMP_FILE"
-        fi
-        
+        # Exibe o payload sem formatação (mais confiável)
+        cat "$TEMP_FILE"
         rm -f "$TEMP_FILE"
 
         # Envia o payload para o Slack com charset UTF-8 explícito
