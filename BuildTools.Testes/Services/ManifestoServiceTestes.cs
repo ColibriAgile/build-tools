@@ -404,6 +404,55 @@ public sealed class ManifestoServiceTestes
     }
 
     [Fact]
+    public void LerManifesto_ManifestoExpandidoDevePreservarVersoesBase()
+    {
+        // Arrange - Testa integração completa entre ManifestoService e ManifestoGeradorService
+        var configFiscal = new
+        {
+            schema = "fiscal",
+            pastas = new[] { "1.0", "1.1", "2.0" }
+        };
+
+        var jsonConfigFiscal = JsonSerializer.Serialize(configFiscal, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/config/fiscal.json", new MockFileData(jsonConfigFiscal));
+
+        var manifesto = new
+        {
+            nome = "Plugin_Fiscal",
+            versao = "1.0.0.0",
+            versoes_bases = new object[]
+            {
+                new { _obter_versao_do_json = "config/fiscal.json" }
+            },
+            arquivos = new object[0]
+        };
+
+        var json = JsonSerializer.Serialize(manifesto, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(json));
+
+        // Act
+        var lido = _service.LerManifesto(PASTA_TESTE);
+
+        // Assert
+        lido.Nome.ShouldBe("Plugin_Fiscal");
+        lido.Versao.ShouldBe("1.0.0.0");
+        lido.VersoesBase.ShouldNotBeNull();
+        lido.VersoesBase.Count.ShouldBe(1);
+        lido.VersoesBase[0].Schema.ShouldBe("fiscal");
+        lido.VersoesBase[0].Pastas.ShouldBe(new[] { "1.0", "1.1", "2.0" });
+
+        // Teste adicional: Simula o que ManifestoGeradorService deve fazer
+        var geradorService = new ManifestoGeradorService(_fileSystem, new VersaoBaseService(_fileSystem));
+        var manifestoExpandido = geradorService.GerarManifestoExpandido(PASTA_TESTE, lido);
+
+        // O manifesto expandido deve preservar as VersoesBase
+        manifestoExpandido.VersoesBase.ShouldNotBeNull();
+        manifestoExpandido.VersoesBase.Count.ShouldBe(1);
+        manifestoExpandido.VersoesBase[0].Schema.ShouldBe("fiscal");
+        manifestoExpandido.VersoesBase[0].Pastas.ShouldBe(new[] { "1.0", "1.1", "2.0" });
+    }
+
+    [Fact]
     public void LerManifesto_QuandoExisteManifestoServer_DeveLerComSucesso()
     {
         // Arrange

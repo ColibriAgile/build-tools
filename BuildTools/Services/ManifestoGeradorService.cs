@@ -48,6 +48,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                 Versao = manifestoOriginal.Versao,
                 Arquivos = [.. arquivosManifesto],
                 SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
+                VersoesBase = manifestoOriginal.VersoesBase,
                 Extras = extras
             };
 
@@ -60,6 +61,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                 Versao = manifestoOriginal.Versao,
                 Arquivos = [.. arquivosManifesto],
                 SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
+                VersoesBase = manifestoOriginal.VersoesBase,
                 Extras = extras
             };
 
@@ -72,6 +74,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
             Versao = manifestoOriginal.Versao,
             Arquivos = [.. arquivosManifesto],
             SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
+            VersoesBase = manifestoOriginal.VersoesBase,
             Extras = extras
         };
     }
