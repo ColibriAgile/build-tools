@@ -74,12 +74,12 @@ public sealed class MarketplaceServiceTestes : IDisposable
         var payload = JsonSerializer.Deserialize<Dictionary<string, object>>(content);
 
         payload.ShouldNotBeNull();
-        payload.ShouldContainKey("nome");
-        payload.ShouldContainKey("versao");
-        payload.ShouldContainKey("manifesto");
+        payload.ShouldContainKey("Nome");
+        payload.ShouldContainKey("Versao");
+        payload.ShouldContainKey("Manifesto");
 
-        var nomeElement = (JsonElement)payload["nome"];
-        var versaoElement = (JsonElement)payload["versao"];
+        var nomeElement = (JsonElement)payload["Nome"];
+        var versaoElement = (JsonElement)payload["Versao"];
 
         nomeElement.GetString().ShouldBe(NOME_PACOTE);
         versaoElement.GetString().ShouldBe(VERSAO_PACOTE);
@@ -215,9 +215,9 @@ public sealed class MarketplaceServiceTestes : IDisposable
         var payload = JsonSerializer.Deserialize<Dictionary<string, object>>(content);
 
         payload.ShouldNotBeNull();
-        payload.ShouldContainKey("manifesto");
+        payload.ShouldContainKey("Manifesto");
 
-        var manifestoElement = (JsonElement)payload["manifesto"];
+        var manifestoElement = (JsonElement)payload["Manifesto"];
         var manifestoDict = JsonSerializer.Deserialize<Dictionary<string, object>>(manifestoElement.GetRawText());
 
         manifestoDict.ShouldNotBeNull();
@@ -246,9 +246,9 @@ public sealed class MarketplaceServiceTestes : IDisposable
         var payload = JsonSerializer.Deserialize<Dictionary<string, object>>(content);
 
         payload.ShouldNotBeNull();
-        payload.ShouldContainKey("nome");
-        payload.ShouldContainKey("versao");
-        payload.ShouldContainKey("manifesto");
+        payload.ShouldContainKey("Nome");
+        payload.ShouldContainKey("Versao");
+        payload.ShouldContainKey("Manifesto");
     }
 
     [Fact]
