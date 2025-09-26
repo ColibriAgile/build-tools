@@ -161,9 +161,27 @@ runs:
 
         # Debug: mostra o payload (formatado para legibilidade)
         echo "=== PAYLOAD GERADO ==="
-        echo "$payload" > /tmp/payload.json
-        cat /tmp/payload.json | python3 -m json.tool
-        rm -f /tmp/payload.json
+        
+        # Detecta se está no Windows ou Linux/Mac para usar diretório temporário correto
+        if [ -d "/tmp" ]; then
+          TEMP_FILE="/tmp/payload.json"
+        else
+          TEMP_FILE="./payload.json"
+        fi
+        
+        echo "$payload" > "$TEMP_FILE"
+        
+        # Tenta python3 primeiro, depois python
+        if command -v python3 >/dev/null 2>&1; then
+          cat "$TEMP_FILE" | python3 -m json.tool
+        elif command -v python >/dev/null 2>&1; then
+          cat "$TEMP_FILE" | python -m json.tool
+        else
+          echo "Python não encontrado, exibindo payload sem formatação:"
+          cat "$TEMP_FILE"
+        fi
+        
+        rm -f "$TEMP_FILE"
 
         # Envia o payload para o Slack com charset UTF-8 explícito
         curl -X POST \
