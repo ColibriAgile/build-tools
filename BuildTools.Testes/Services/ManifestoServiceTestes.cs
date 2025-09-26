@@ -275,6 +275,135 @@ public sealed class ManifestoServiceTestes
         => _service = new ManifestoService(_fileSystem);
 
     [Fact]
+    public void LerManifesto_ComObterVersaoDoJson_DeveExpandirConfiguracao()
+    {
+        // Arrange
+        var configExterno = new { schema = "fiscal", pastas = new[] { "1.0", "1.1", "2.0" } };
+        var jsonConfigExterno = JsonSerializer.Serialize(configExterno, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/config/fiscal.json", new MockFileData(jsonConfigExterno));
+
+        var manifesto = new
+        {
+            nome = "TestePacote",
+            versao = "1.0.0",
+            versoes_bases = new[]
+            {
+                new { _obter_versao_do_json = "config/fiscal.json" }
+            },
+            arquivos = Array.Empty<object>()
+        };
+
+        var json = JsonSerializer.Serialize(manifesto, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(json));
+
+        // Act
+        var lido = _service.LerManifesto(PASTA_TESTE);
+
+        // Assert
+        lido.Nome.ShouldBe("TestePacote");
+        lido.Versao.ShouldBe("1.0.0");
+        lido.VersoesBase.ShouldNotBeNull();
+        lido.VersoesBase.Count.ShouldBe(1);
+        lido.VersoesBase[0].Schema.ShouldBe("fiscal");
+        lido.VersoesBase[0].Pastas.ShouldBe(new[] { "1.0", "1.1", "2.0" });
+    }
+
+    [Fact]
+    public void LerManifesto_ComObterVersaoDoJsonArquivoInexistente_DeveIgnorarConfiguracao()
+    {
+        // Arrange
+        var manifesto = new
+        {
+            nome = "TestePacote",
+            versao = "1.0.0", 
+            versoes_bases = new[]
+            {
+                new { _obter_versao_do_json = "config/nao_existe.json" }
+            },
+            arquivos = new object[0]
+        };
+
+        var json = JsonSerializer.Serialize(manifesto, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(json));
+
+        // Act
+        var lido = _service.LerManifesto(PASTA_TESTE);
+
+        // Assert
+        lido.Nome.ShouldBe("TestePacote");
+        lido.Versao.ShouldBe("1.0.0");
+        lido.VersoesBase.ShouldNotBeNull();
+        lido.VersoesBase.Count.ShouldBe(0); // Configuração inválida foi ignorada
+    }
+
+    [Fact]
+    public void LerManifesto_CenarioRealManifestoServer_DeveCarregarComSucesso()
+    {
+        // Arrange - Simula o config.json real do projeto fiscal
+        var configFiscal = new
+        {
+            schema = "fiscal",
+            pastas = new[]
+            {
+                "inicializacao",
+                "1.0",
+                "1.1",
+                "8.5",
+                "9.0",
+                "10",
+                "11",
+                "procedures",
+                "functions",
+                "paf",
+                "views",
+                "dados",
+                "finalizacao"
+            }
+        };
+
+        var jsonConfigFiscal = JsonSerializer.Serialize(configFiscal, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/../fiscal/_scripts/config.json", new MockFileData(jsonConfigFiscal));
+
+        // Arrange - Simula o manifesto.server real do erro original
+        var manifesto = new
+        {
+            versao = "1.0.0.0",
+            arquivos = new[]
+            {
+                new
+                {
+                    params_serv = "/SP- /SILENT /VERYSILENT /SUPPRESSMSGBOXES /NOCANCEL /NORESTART /SERVIDOR",
+                    destino = "server",
+                    _pattern_nome = ".*fiscal(64)?\\.exe\\b"
+                }
+            },
+            versoes_bases = new[]
+            {
+                new { _obter_versao_do_json = "../fiscal/_scripts/config.json" }
+            },
+            produto = "pos",
+            nome = "Plugin_Fiscal"
+        };
+
+        var json = JsonSerializer.Serialize(manifesto, new JsonSerializerOptions { WriteIndented = true });
+        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(json));
+
+        // Act
+        var lido = _service.LerManifesto(PASTA_TESTE);
+
+        // Assert
+        lido.Nome.ShouldBe("Plugin_Fiscal");
+        lido.Versao.ShouldBe("1.0.0.0");
+        lido.VersoesBase.ShouldNotBeNull();
+        lido.VersoesBase.Count.ShouldBe(1);
+        lido.VersoesBase[0].Schema.ShouldBe("fiscal");
+        lido.VersoesBase[0].Pastas.Length.ShouldBe(13);
+        lido.VersoesBase[0].Pastas.ShouldContain("inicializacao");
+        lido.VersoesBase[0].Pastas.ShouldContain("1.0");
+        lido.VersoesBase[0].Pastas.ShouldContain("procedures");
+    }
+
+    [Fact]
     public void LerManifesto_QuandoExisteManifestoServer_DeveLerComSucesso()
     {
         // Arrange
