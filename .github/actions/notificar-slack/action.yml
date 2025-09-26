@@ -5,7 +5,7 @@ inputs:
   webhook:
     required: true
     description: "Slack Webhook URL"
-  commit-title:
+  commit_title:
     required: true
     description: "Título do commit para exibir na notificação"
 
@@ -18,12 +18,13 @@ runs:
         # Garante que o script pare em caso de erro
         set -e
         
-        # Define codificação UTF-8 para preservar acentos
-        export LANG=C.UTF-8
+        # Define codificação UTF-8 para garantir suporte a acentos
         export LC_ALL=C.UTF-8
+        export LANG=C.UTF-8
 
         # Detecta se está rodando em workflow_run (workflow disparado por outro workflow)
-        if [ -n "${{ github.event.workflow_run.name }}" ]; then
+        WORKFLOW_RUN_NAME="${{ github.event.workflow_run.name }}"
+        if [ -n "$WORKFLOW_RUN_NAME" ]; then
           # Contexto workflow_run
           WORKFLOW="${{ github.event.workflow_run.name }}"
           AUTHOR="${{ github.event.workflow_run.actor.login }}"
@@ -49,7 +50,7 @@ runs:
 
         # Define o título e rodapé conforme o tipo de evento
         if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-          RUN_TITLE="$(echo "${{ inputs.commit-title }}" | head -n1 | sed 's/^ *//;s/ *$//')"
+          RUN_TITLE="$(echo "${{ inputs.commit_title }}" | head -n1 | sed 's/^ *//;s/ *$//')"
           FOOTER_TEXT="Publicado por:"          
 
         elif [ "$EVENT_NAME" = "schedule" ]; then
@@ -62,8 +63,11 @@ runs:
         fi
 
         # Debug: Mostra o valor do título que será enviado para o Slack
+        echo "=== PARAMETROS ==="
         echo "EVENT_NAME: $EVENT_NAME"
         echo "RUN_TITLE: $RUN_TITLE"
+        echo "FOOTER_TEXT: $FOOTER_TEXT"
+        echo  "
 
         # Define o emoji de status conforme o resultado do job/workflow
         case "$STATUS" in
@@ -93,7 +97,18 @@ runs:
         COMMIT_TEXT="*Commit:* <$COMMIT_URL|$GITHUB_SHA_SHORT>"
         BUILD_LINK="<$BUILD_URL|$BUILD_NUMBER>"
 
-        # Monta o payload JSON para o Slack
+        # Função para escapar caracteres especiais para JSON
+        escape_json() {
+          printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/$/\\n/g' | tr -d '\n'
+        }
+
+        # Escapa as variáveis que podem conter acentos
+        RUN_TITLE_ESCAPED=$(escape_json "$RUN_TITLE")
+        WORKFLOW_ESCAPED=$(escape_json "$WORKFLOW")
+        FOOTER_TEXT_ESCAPED=$(escape_json "$FOOTER_TEXT")
+        AUTHOR_ESCAPED=$(escape_json "$AUTHOR")
+
+        # Monta o payload JSON para o Slack - formato multilinha para legibilidade
         payload='{
           "blocks": [
             { "type": "divider" },
@@ -108,7 +123,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*'$RUN_TITLE'*\n "
+                "text": "*'$RUN_TITLE_ESCAPED'*\n "
               }
             },
             {
@@ -116,7 +131,7 @@ runs:
               "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*'$WORKFLOW':* '$BUILD_LINK'"
+                  "text": "*'$WORKFLOW_ESCAPED':* '$BUILD_LINK'"
                 },
                 {
                   "type": "mrkdwn",
@@ -124,12 +139,12 @@ runs:
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "*'$FOOTER_TEXT'*"
+                  "text": "*'$FOOTER_TEXT_ESCAPED'*"
                 },
                 {
                   "type": "image",
                   "image_url": "'$AUTHOR_AVATAR'",
-                  "alt_text": "'$AUTHOR'"
+                  "alt_text": "'$AUTHOR_ESCAPED'"
                 },
                 {
                   "type": "mrkdwn",
@@ -144,5 +159,13 @@ runs:
           ]
         }'
 
-        # Envia o payload para o Slack
-        curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
+        # Debug: mostra o payload (formatado para legibilidade)
+        echo "=== PAYLOAD GERADO ==="
+        echo "$payload" | python3 -c "import json, sys; print(json.dumps(json.loads(sys.stdin.read()), indent=2, ensure_ascii=False))"
+
+        # Envia o payload para o Slack com charset UTF-8 explícito
+        curl -X POST \
+          -H "Content-type: application/json; charset=utf-8" \
+          -H "Accept: application/json" \
+          --data "$payload" \
+          "${{ inputs.webhook }}"
