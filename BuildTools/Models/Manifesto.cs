@@ -88,25 +88,22 @@ public sealed class VersaoBaseConfig
     public required string Schema { get; set; }
 
     /// <summary>
+    /// Caminho completo da pasta onde estão os scripts SQL.
+    /// </summary>
+    [JsonPropertyName("pasta_scripts")]
+    public string? PastaScripts { get; set; }
+
+    /// <summary>
     /// Lista de pastas de scripts organizadas por versão.
     /// </summary>
     [JsonPropertyName("pastas")]
-    public required string[] Pastas { get; set; }
-}
-
-/// <summary>
-/// Resultado da determinação de versão de um schema.
-/// </summary>
-public sealed class VersaoBaseResultado
-{
-    /// <summary>
-    /// Nome do schema.
-    /// </summary>
-    public required string Schema { get; set; }
+    public string[]? Pastas { get; set; }
 
     /// <summary>
     /// Versão determinada no formato MM.mm.XX.YY.
     /// </summary>
-    public required string Versao { get; set; }
+    [JsonPropertyName("versao")]
+    public string? Versao { get; set; }
 }
+
 

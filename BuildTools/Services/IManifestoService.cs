@@ -14,7 +14,7 @@ public interface IVersaoBaseService
     /// <returns>Resultado com schema e versão determinada, ou null se nenhuma versão válida for encontrada.</returns>
     /// <exception cref="FileNotFoundException">Lançada quando o arquivo JSON não for encontrado.</exception>
     /// <exception cref="InvalidOperationException">Lançada quando o JSON está malformado ou inválido.</exception>
-    VersaoBaseResultado? ObterVersaoDbScripts(string arquivoJson);
+    VersaoBaseConfig? ObterVersaoDbScripts(string arquivoJson);
 
     /// <summary>
     /// Processa todas as configurações de versões base de um manifesto.
@@ -22,7 +22,7 @@ public interface IVersaoBaseService
     /// <param name="manifesto">Manifesto contendo as configurações de versões base.</param>
     /// <param name="pastaBase">Pasta base onde estão localizados os arquivos de configuração.</param>
     /// <returns>Lista de resultados com as versões determinadas para cada schema.</returns>
-    List<VersaoBaseResultado> ProcessarVersoesBaseManifesto(Manifesto manifesto, string pastaBase);
+    List<VersaoBaseConfig> ProcessarVersoesBaseManifesto(Manifesto manifesto, string pastaBase);
 }
 
 /// <summary>

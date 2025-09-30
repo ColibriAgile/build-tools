@@ -66,7 +66,7 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
     /// <inheritdoc />
     public void SalvarManifesto(string pasta, Manifesto manifesto)
     {
-        var caminho = Path.Combine(pasta, EmpacotadorConstantes.MANIFESTO);
+        var caminho = Path.Combine(fileSystem.Path.GetFullPath(pasta), EmpacotadorConstantes.MANIFESTO);
         var json = JsonSerializer.Serialize(manifesto, BuildToolsJsonContext.Default.Manifesto);
         fileSystem.Directory.CreateDirectory(pasta);
         fileSystem.File.WriteAllText(caminho, json);
@@ -112,7 +112,6 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
     /// <param name="caminhoManifesto">Caminho do arquivo de manifesto original.</param>
     private void ProcessarVersoesBasesEspeciais(Dictionary<string, object> manifestoDict, string caminhoManifesto)
     {
-
         if (!manifestoDict.TryGetValue("versoes_bases", out var versoesBasesObj) || versoesBasesObj is not JsonElement versoesBasesElement)
             return;
 
@@ -120,7 +119,8 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
             return;
 
         var versoesBasesProcessadas = new List<Dictionary<string, object>>();
-        var pastaBase = fileSystem.Path.GetDirectoryName(caminhoManifesto) ?? string.Empty;
+
+        var pastaBase = fileSystem.Path.GetDirectoryName(fileSystem.Path.GetFullPath(caminhoManifesto)) ?? string.Empty;
 
         foreach (var elemento in versoesBasesElement.EnumerateArray())
         {
@@ -133,38 +133,34 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
                 continue;
 
             // Verifica se tem _obter_versao_do_json
-            if (configDict.TryGetValue("_obter_versao_do_json", out var caminhoRelativo) &&
-                caminhoRelativo is JsonElement { ValueKind: JsonValueKind.String } caminhoElement)
-            {
-                var caminhoAbsoluto = fileSystem.Path.Combine(pastaBase, caminhoElement.GetString()!);
+            if (!configDict.TryGetValue("_obter_versao_do_json", out var caminhoRelativo) ||
+                caminhoRelativo is not JsonElement { ValueKind: JsonValueKind.String } caminhoElement)
+                continue;
 
-                if (fileSystem.File.Exists(caminhoAbsoluto))
+            var caminhoAbsoluto = fileSystem.Path.Combine(pastaBase, caminhoElement.GetString()!);
+
+            if (!fileSystem.File.Exists(caminhoAbsoluto))
+                continue;
+
+            try
+            {
+                var configJson = fileSystem.File.ReadAllText(caminhoAbsoluto);
+                var configExterno = JsonSerializer.Deserialize(configJson, BuildToolsJsonContext.Default.DictionaryStringObject);
+                var pastaScripts = fileSystem.Path.GetFullPath(fileSystem.Path.GetDirectoryName(caminhoAbsoluto)!);
+
+                if (configExterno?.ContainsKey("schema") == true &&
+                    configExterno.ContainsKey("pastas"))
                 {
-                    try
-                    {
-                        var configJson = fileSystem.File.ReadAllText(caminhoAbsoluto);
-                        var configExterno = JsonSerializer.Deserialize(configJson, BuildToolsJsonContext.Default.DictionaryStringObject);
-
-                        if (configExterno?.ContainsKey("schema") == true &&
-                            configExterno.ContainsKey("pastas"))
-                        {
-                            versoesBasesProcessadas.Add(configExterno);
-                        }
-                    }
-                    catch (Exception)
-                    {
-                        // Se falhar ao ler o arquivo externo, ignora essa configuração
-                        continue;
-                    }
+                    configExterno["pasta_scripts"] = pastaScripts;
+                    versoesBasesProcessadas.Add(configExterno);
                 }
-                // Se o arquivo não existe ou é inválido, simplesmente ignora esta configuração
             }
-            else if (configDict.ContainsKey("schema") && configDict.ContainsKey("pastas"))
+            catch (Exception)
             {
-                // Configuração normal válida, apenas adiciona
-                versoesBasesProcessadas.Add(configDict);
+                // Se falhar ao ler o arquivo externo, ignora essa configuração
+                continue;
             }
-            // Configurações inválidas são ignoradas silenciosamente
+            // Se o arquivo não existe ou é inválido, simplesmente ignora esta configuração
         }
 
         // Substitui a versoes_bases original pela processada
