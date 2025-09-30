@@ -19,4 +19,4 @@ jobs:
         uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK }}
-          commit_title: ${{ github.event.workflow_run.head_commit.message }}
+          commit-title: ${{ github.event.workflow_run.head_commit.message }}
