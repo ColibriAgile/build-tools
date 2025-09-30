@@ -15,7 +15,7 @@ jobs:
 
     steps:   
     - name: Executar testes com cobertura
-      uses: ./.github/actions/test-dotnet      
+      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master     
       with:        
         project-suffix: '.Testes'
         upload-codecov: 'true'
