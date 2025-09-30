@@ -43,7 +43,7 @@ public sealed class S3ServiceTestes : IDisposable
         {
             // Se arquivo já existe e está sendo usado, ignora
         }
-        
+
         // Cria um factory que retorna o mock
         var s3ClientFactory = new Func<string, string, string, IAmazonS3>((_, _, _) => _mockS3Client);
         _s3Service = new S3Service(_mockConsole, s3ClientFactory);
@@ -402,60 +402,5 @@ public sealed class S3ServiceTestes : IDisposable
             SiglaEmpresa = siglaEmpresa,
             DadosCompletos = dadosCompletos
         };
-    }
-
-    private static bool ValidarMetadataInfo(string metadataInfo, ManifestoDeploy manifesto)
-    {
-        try
-        {
-            var bytes = Convert.FromBase64String(metadataInfo);
-            var json = Encoding.UTF8.GetString(bytes);
-            var obj = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-
-            if (obj?.ContainsKey("nome") != true || !obj.TryGetValue("versao", out object? value) || !obj.ContainsKey("manifesto"))
-                return false;
-
-            var nomeElement = (JsonElement)obj["nome"];
-            var versaoElement = (JsonElement)value;
-
-            return nomeElement.GetString() == manifesto.Nome && versaoElement.GetString() == manifesto.Versao;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static bool ValidarMetadataInfoCompleto(string metadataInfo, ManifestoDeploy manifesto)
-    {
-        try
-        {
-            var bytes = Convert.FromBase64String(metadataInfo);
-            var json = Encoding.UTF8.GetString(bytes);
-            var obj = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-
-            if (obj == null) return false;
-
-            // Verifica estrutura básica
-            if (!obj.TryGetValue("nome", out object? value) || !obj.TryGetValue("versao", out object? value1) || !obj.TryGetValue("manifesto", out object? value2))
-                return false;
-
-            var nomeElement = (JsonElement)value;
-            var versaoElement = (JsonElement)value1;
-            var manifestoElement = (JsonElement)value2;
-
-            // Verifica valores básicos
-            if (nomeElement.GetString() != manifesto.Nome || versaoElement.GetString() != manifesto.Versao)
-                return false;
-
-            // Verifica se o manifesto contém dados complexos
-            var manifestoDict = JsonSerializer.Deserialize<Dictionary<string, object>>(manifestoElement.GetRawText());
-
-            return manifestoDict?.ContainsKey("autor") == true && manifestoDict.ContainsKey("tags");
-        }
-        catch
-        {
-            return false;
-        }
     }
 }

@@ -13,10 +13,10 @@
       "commandLineArgs": "deploy D:\\projetos\\agent\\_build\\pacote -si --ambiente producao  --aws-access-key xxxxx --aws-secret-key xxxxx",
       "workingDirectory": "D:\\projetos\\agent\\_build\\pacote"
     },
-    "Profile 1": {
+    "Empacotar": {
       "commandName": "Project",
-      "commandLineArgs": "empacotar --pasta . --saida F:\\temp\\pacote --versao 2.3.4.5 --develop --resumo console --scripts D:\\pacotes\\DConnect_5_2_0_883\\",
-      "workingDirectory": "D:\\pacotes\\DConnect_5_2_0_883"
+      "commandLineArgs": "empacotar --pasta . --saida D:\\temp\\pacote --versao 2.3.4.5 --develop --resumo console --scripts D:\\Projetos\\fiscal\\_scripts",
+      "workingDirectory": "D:\\Projetos\\fiscal\\_build\\pacote"
     }
   }
 }
