@@ -133,9 +133,8 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
                 continue;
 
             // Verifica se tem _obter_versao_do_json
-            if (configDict.TryGetValue("_obter_versao_do_json", out var caminhoRelativo) && 
-                caminhoRelativo is JsonElement caminhoElement && 
-                caminhoElement.ValueKind == JsonValueKind.String)
+            if (configDict.TryGetValue("_obter_versao_do_json", out var caminhoRelativo) &&
+                caminhoRelativo is JsonElement { ValueKind: JsonValueKind.String } caminhoElement)
             {
                 var caminhoAbsoluto = fileSystem.Path.Combine(pastaBase, caminhoElement.GetString()!);
 
@@ -146,8 +145,7 @@ public sealed class ManifestoService(IFileSystem fileSystem) : IManifestoService
                         var configJson = fileSystem.File.ReadAllText(caminhoAbsoluto);
                         var configExterno = JsonSerializer.Deserialize(configJson, BuildToolsJsonContext.Default.DictionaryStringObject);
 
-                        if (configExterno != null && 
-                            configExterno.ContainsKey("schema") && 
+                        if (configExterno?.ContainsKey("schema") == true &&
                             configExterno.ContainsKey("pastas"))
                         {
                             versoesBasesProcessadas.Add(configExterno);

@@ -39,9 +39,10 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
         arquivosManifesto.Insert(0, new ManifestoArquivo { Nome = EmpacotadorConstantes.MANIFESTO });
 
         // Processa versões base se existirem
-        var extras = manifestoOriginal.Extras != null ? new Dictionary<string, object>(manifestoOriginal.Extras) : new Dictionary<string, object>();
+        var extras = manifestoOriginal.Extras != null ? new Dictionary<string, object>(manifestoOriginal.Extras) : [];
 
-        if (manifestoOriginal.VersoesBase == null || !manifestoOriginal.VersoesBase.Any())
+        if (manifestoOriginal.VersoesBase == null || manifestoOriginal.VersoesBase.Count == 0)
+        {
             return new Manifesto
             {
                 Nome = manifestoOriginal.Nome,
@@ -51,10 +52,12 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                 VersoesBase = manifestoOriginal.VersoesBase,
                 Extras = extras
             };
+        }
 
         var versoesProcessadas = versaoBaseService.ProcessarVersoesBaseManifesto(manifestoOriginal, pasta);
 
-        if (!versoesProcessadas.Any())
+        if (versoesProcessadas.Count == 0)
+        {
             return new Manifesto
             {
                 Nome = manifestoOriginal.Nome,
@@ -64,6 +67,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                 VersoesBase = manifestoOriginal.VersoesBase,
                 Extras = extras
             };
+        }
 
         var versoesDict = versoesProcessadas.ToDictionary(v => v.Schema, v => v.Versao);
         extras["versoes_calculadas"] = versoesDict;
@@ -116,7 +120,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
             if (encontrados.Count == 0)
                 throw new InvalidOperationException($"Nenhum arquivo encontrado para o pattern previsto no manifesto: {previsto.PatternNome}");
 
-            foreach (var arq in encontrados.Where(arq => !arquivosJaAssociados.Contains(arq!)))
+            foreach (var arq in encontrados.Where(arq => !arquivosJaAssociados.Contains($"{previsto.Destino}={arq}")))
             {
                 arquivosManifesto.Add
                 (
@@ -129,7 +133,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                     }
                 );
 
-                arquivosJaAssociados.Add(arq!);
+                arquivosJaAssociados.Add($"{previsto.Destino}={arq}");
             }
         }
     }
@@ -197,7 +201,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
             if (!arquivosDiretorio.Contains(nomePrevisto, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"Arquivo previsto no manifesto não encontrado: {nomePrevisto}");
 
-            if (!arquivosJaAssociados.Contains(nomePrevisto))
+            if (!arquivosJaAssociados.Contains($"{previsto.Destino}={nomePrevisto}"))
             {
                 arquivosManifesto.Add
                 (
@@ -211,7 +215,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                 );
             }
 
-            arquivosJaAssociados.Add(nomePrevisto);
+            arquivosJaAssociados.Add($"{previsto.Destino}={nomePrevisto}");
         }
     }
 
