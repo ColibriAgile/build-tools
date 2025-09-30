@@ -58,6 +58,7 @@ public sealed class EmpacotadorService
         manifestoService.SalvarManifesto(pastaSaida, manifestoExpandido);
 
         // Pega a lista de arquivos do manifesto, ignorando outros arquivos da pasta
+
         var arquivos = manifestoExpandido.Arquivos
             .Select(static a => a.Nome)
             .Where(static n => !string.IsNullOrWhiteSpace(n))
@@ -91,16 +92,16 @@ public sealed class EmpacotadorService
 
         // Coleta informações de tamanho dos arquivos incluídos
         var arquivosComTamanho = arquivos
-            .Select(arquivo =>
+            .ConvertAll(arquivo =>
             {
                 var caminhoCompleto = Path.Combine(pasta, arquivo);
-                var tamanho = fileSystem.File.Exists(caminhoCompleto) 
-                    ? fileSystem.FileInfo.New(caminhoCompleto).Length 
+                var tamanho = fileSystem.File.Exists(caminhoCompleto)
+                    ? fileSystem.FileInfo.New(caminhoCompleto).Length
                     : 0L;
-                
+
                 return new ArquivoIncluido(arquivo, tamanho);
             })
-            .ToList();
+;
 
         return new EmpacotamentoResultado(caminhoSaida, Path.Combine(pastaSaida, "manifesto.dat"), arquivosComTamanho);
     }
@@ -166,7 +167,7 @@ public sealed class EmpacotadorService
     /// <returns>True se deve gerar zips; caso contrário, false.</returns>
     private bool DeveGerarZipsScripts(string pastaScripts)
     {
-        var zipsExistem = fileSystem.Directory.GetFiles(pastaScripts, EmpacotadorConstantes.PATTERN_SCRIPTS).Any();
+        var zipsExistem = fileSystem.Directory.GetFiles(pastaScripts, EmpacotadorConstantes.PATTERN_SCRIPTS).Length != 0;
 
         if (zipsExistem)
             return false;
@@ -180,14 +181,8 @@ public sealed class EmpacotadorService
 
     /// <summary>
     /// Gera os zips de scripts (silenciosamente e com padronização de nomes) e adiciona-os ao manifesto, copiando para a pasta de origem quando necessário.
-    /// </summary>
     /// <param name="pastaScripts">Pasta contendo os scripts fonte.</param>
-    /// <param name="pastaDestino">Pasta de origem do pacote (.cmpkg) onde os zips finais devem residir.</param>
-    /// <param name="manifesto">Manifesto sendo construído.</param>
-    /// Gera os zips de scripts (silenciosamente e com padronização de nomes) na própria pasta de scripts.
-    /// Responsável apenas por delegar ao serviço especializado; inclusão posterior em manifesto ocorre em ProcessarScripts.
     /// </summary>
-    /// <param name="pastaScripts">Pasta contendo os scripts fonte.</param>
     private void GerarZipsScripts(string pastaScripts)
     {
         empacotadorScriptsService.Empacotar(pastaScripts, pastaScripts, padronizarNomes: true, silencioso: true);

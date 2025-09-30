@@ -13,7 +13,7 @@ namespace BuildTools.Services;
 public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseService
 {
     /// <inheritdoc />
-    public VersaoBaseResultado? ObterVersaoDbScripts(string arquivoJson)
+    public VersaoBaseConfig? ObterVersaoDbScripts(string arquivoJson)
     {
         if (!fileSystem.File.Exists(arquivoJson))
             throw new FileNotFoundException($"Arquivo JSON não encontrado: {arquivoJson}");
@@ -24,6 +24,9 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
         try
         {
             config = JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.VersaoBaseConfig) ?? throw new InvalidOperationException($"Não foi possível deserializar o arquivo: {arquivoJson}");
+
+            if (config.Pastas is null || config.PastaScripts is null)
+                return null;
         }
         catch (JsonException ex)
         {
@@ -31,7 +34,6 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
         }
 
         var schema = config.Schema;
-        var pastaBase = fileSystem.Path.GetDirectoryName(arquivoJson) ?? string.Empty;
 
         // Processa as pastas em ordem reversa (versão maior primeiro)
         var pastasValidas = config.Pastas
@@ -42,20 +44,20 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
 
         foreach (var pastaInfo in pastasValidas)
         {
-            var pastaCompleta = fileSystem.Path.Combine(pastaBase, pastaInfo.Nome);
+            var pastaCompleta = fileSystem.Path.Combine(config.PastaScripts, pastaInfo.Nome);
 
             if (!fileSystem.Directory.Exists(pastaCompleta))
                 continue;
 
             var arquivosSql = ObterArquivosSqlValidos(pastaCompleta);
 
-            if (arquivosSql.Length <= 0)
+            if (arquivosSql.Length == 0)
                 continue;
 
-            var arquivo = arquivosSql.First();
-            var versao = $"{pastaInfo.Major:D2}.{pastaInfo.Minor:D2}.{arquivo.Substring(0, 2)}.{arquivo.Substring(2, 2)}";
+            var arquivo = arquivosSql[0];
+            var versao = $"{pastaInfo.Major:D2}.{pastaInfo.Minor:D2}.{arquivo[..2]}.{arquivo[2..4]}";
 
-            return new VersaoBaseResultado
+            return new VersaoBaseConfig
             {
                 Schema = schema,
                 Versao = versao
@@ -66,9 +68,9 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
     }
 
     /// <inheritdoc />
-    public List<VersaoBaseResultado> ProcessarVersoesBaseManifesto(Manifesto manifesto, string pastaBase)
+    public List<VersaoBaseConfig> ProcessarVersoesBaseManifesto(Manifesto manifesto, string pastaBase)
     {
-        var resultados = new List<VersaoBaseResultado>();
+        var resultados = new List<VersaoBaseConfig>();
 
         if (manifesto.VersoesBase == null)
             return resultados;
@@ -121,11 +123,14 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
         {
             var segmentos = pasta.Split('.');
 
-            if (segmentos.Length != 2)
+            if (segmentos.Length > 2)
+                return false;
+
+            if (!segmentos.All(s => s.All(char.IsDigit)))
                 return false;
 
             major = int.Parse(segmentos[0]);
-            minor = int.Parse(segmentos[1]);
+            minor = segmentos.Length == 1 ? 0 : int.Parse(segmentos[1]);
 
             return true;
         }
@@ -150,7 +155,7 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
     }
 
     /// <summary>
-    /// Valida se um nome de arquivo SQL segue o padrão de exatamente 4 dígitos iniciais seguidos de .sql.
+    /// Valida se um nome de arquivo SQL segue o padrão de exatamente 4 dígitos iniciais mais nome e terminando com .sql.
     /// </summary>
     /// <param name="nomeArquivo">Nome do arquivo.</param>
     /// <returns>True se o arquivo é válido, false caso contrário.</returns>
@@ -159,8 +164,8 @@ public sealed class VersaoBaseService(IFileSystem fileSystem) : IVersaoBaseServi
         if (!nomeArquivo.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        var nomeBase = nomeArquivo[..^4]; // Remove ".sql"
+        var nomeBase = nomeArquivo[..4]; // Remove ".sql"
 
-        return nomeBase.Length == 4 && nomeBase.All(char.IsDigit);
+        return nomeBase.All(char.IsDigit);
     }
 }

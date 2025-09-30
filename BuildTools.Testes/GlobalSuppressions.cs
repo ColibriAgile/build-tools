@@ -8,3 +8,6 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("Style", "IDE0028:Simplify collection initialization", Justification = "<Pending>", Scope = "member", Target = "~F:BuildTools.Testes.Commands.DeployCommandTestes._rootCommand")]
 [assembly: SuppressMessage("Style", "IDE0028:Simplify collection initialization", Justification = "<Pending>", Scope = "member", Target = "~F:BuildTools.Testes.Commands.EmpacotarCommandTestes._rootCommand")]
 [assembly: SuppressMessage("Style", "IDE0028:Simplify collection initialization", Justification = "<Pending>", Scope = "member", Target = "~F:BuildTools.Testes.Commands.EmpacotarScriptsCommandTestes._rootCommand")]
+[assembly: SuppressMessage("Performance", "CA1869:Cache and reuse 'JsonSerializerOptions' instances", Justification = "<Pending>", Scope = "type", Target = "~T:BuildTools.Testes.Services.ManifestoServiceTestes")]
+[assembly: SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "<Pending>", Scope = "type", Target = "~T:BuildTools.Testes.Services.VersaoBaseServiceTestes")]
+[assembly: SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "<Pending>", Scope = "type", Target = "~T:BuildTools.Testes.Services.ManifestoServiceTestes")]

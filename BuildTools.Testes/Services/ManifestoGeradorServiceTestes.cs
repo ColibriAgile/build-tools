@@ -183,7 +183,7 @@ public sealed class ManifestoGeradorServiceTestes
         string[] arquivosDiretorio = ["manifesto.dat"];
         fileSystem.Directory.GetFiles(PASTA).Returns(arquivosDiretorio);
 
-        var versoesProcessadas = new List<VersaoBaseResultado>
+        var versoesProcessadas = new List<VersaoBaseConfig>
         {
             new() { Schema = "fiscal", Versao = "01.00.02.05" },
             new() { Schema = "vendas", Versao = "02.00.01.03" }
@@ -209,12 +209,12 @@ public sealed class ManifestoGeradorServiceTestes
         resultado.Nome.ShouldBe("PacoteComVersions");
         resultado.Versao.ShouldBe("1.0.0");
         resultado.Extras.ShouldNotBeNull();
-        resultado.Extras.ShouldContainKey("versoes_calculadas");
-        
-        var versoesDictionary = resultado.Extras["versoes_calculadas"] as Dictionary<string, string>;
-        versoesDictionary.ShouldNotBeNull();
-        versoesDictionary["fiscal"].ShouldBe("01.00.02.05");
-        versoesDictionary["vendas"].ShouldBe("02.00.01.03");
+        resultado.VersoesBase.ShouldNotBeNull();
+        resultado.VersoesBase.Count.ShouldBe(2);
+        resultado.VersoesBase[0].Schema.ShouldBe("fiscal");
+        resultado.VersoesBase[0].Versao.ShouldBe("01.00.02.05");
+        resultado.VersoesBase[1].Schema.ShouldBe("vendas");
+        resultado.VersoesBase[1].Versao.ShouldBe("02.00.01.03");
 
         _versaoBaseService.Received(1).ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), PASTA);
     }
@@ -242,11 +242,8 @@ public sealed class ManifestoGeradorServiceTestes
 
         // Assert
         resultado.Nome.ShouldBe("PacoteSemVersions");
-        
-        if (resultado.Extras != null)
-        {
-            resultado.Extras.ShouldNotContainKey("versoes_calculadas");
-        }
+
+        resultado.Extras?.ShouldNotContainKey("versoes_calculadas");
 
         _versaoBaseService.DidNotReceive().ProcessarVersoesBaseManifesto(Arg.Any<Manifesto>(), Arg.Any<string>());
     }

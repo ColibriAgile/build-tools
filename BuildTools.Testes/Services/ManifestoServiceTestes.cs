@@ -47,7 +47,8 @@ public sealed class VersaoBaseServiceTestes
         var config = new VersaoBaseConfig
         {
             Schema = "fiscal",
-            Pastas = ["1.0", "1.1", "2.0"]
+            Pastas = ["1.0", "1.1", "2.0"],
+            PastaScripts = PASTA_TESTE
         };
 
         const string ARQUIVO = $"{PASTA_TESTE}/fiscal.json";
@@ -72,7 +73,8 @@ public sealed class VersaoBaseServiceTestes
         var config = new VersaoBaseConfig
         {
             Schema = "vendas",
-            Pastas = ["inicializacao", "10", "1.5", "procedures"]
+            Pastas = ["inicializacao", "10", "1.5", "procedures"],
+            PastaScripts = PASTA_TESTE
         };
 
         const string ARQUIVO = $"{PASTA_TESTE}/vendas.json";
@@ -97,7 +99,8 @@ public sealed class VersaoBaseServiceTestes
         var config = new VersaoBaseConfig
         {
             Schema = "teste",
-            Pastas = ["1.0", "2.0", "1.5"]
+            Pastas = ["1.0", "2.0", "1.5"],
+            PastaScripts = PASTA_TESTE
         };
 
         const string ARQUIVO = $"{PASTA_TESTE}/teste.json";
@@ -123,7 +126,8 @@ public sealed class VersaoBaseServiceTestes
         var config = new VersaoBaseConfig
         {
             Schema = "schema",
-            Pastas = ["1.0"]
+            Pastas = ["1.0"],
+            PastaScripts = PASTA_TESTE
         };
 
         var arquivo = $"{PASTA_TESTE}/schema.json";
@@ -131,10 +135,10 @@ public sealed class VersaoBaseServiceTestes
         _fileSystem.AddFile(arquivo, new MockFileData(json));
 
         _fileSystem.AddFile($"{PASTA_TESTE}/1.0/123.sql", new MockFileData("")); // Inválido
-        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/12345.sql", new MockFileData("")); // Inválido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/12x345.sql", new MockFileData("")); // Inválido
         _fileSystem.AddFile($"{PASTA_TESTE}/1.0/teste.sql", new MockFileData("")); // Inválido
-        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0304.SQL", new MockFileData("")); // Válido
-        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0205.sql", new MockFileData("")); // Válido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0304-nome.SQL", new MockFileData("")); // Válido
+        _fileSystem.AddFile($"{PASTA_TESTE}/1.0/0205-nome.sql", new MockFileData("")); // Válido
 
         // Act
         var resultado = _service.ObterVersaoDbScripts(arquivo);
@@ -151,7 +155,8 @@ public sealed class VersaoBaseServiceTestes
         var config = new VersaoBaseConfig
         {
             Schema = "vazio",
-            Pastas = ["procedures", "functions"]
+            Pastas = ["procedures", "functions"],
+            PastaScripts = PASTA_TESTE
         };
 
         const string ARQUIVO = $"{PASTA_TESTE}/vazio.json";
@@ -172,7 +177,8 @@ public sealed class VersaoBaseServiceTestes
         var config = new VersaoBaseConfig
         {
             Schema = "formato",
-            Pastas = ["9.5"]
+            Pastas = ["9.5"],
+            PastaScripts = PASTA_TESTE
         };
 
         var arquivo = $"{PASTA_TESTE}/formato.json";
@@ -216,8 +222,8 @@ public sealed class VersaoBaseServiceTestes
             Versao = "1.0.0",
             VersoesBase =
             [
-                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"] },
-                new VersaoBaseConfig { Schema = "vendas", Pastas = ["2.0"] }
+                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"], PastaScripts = PASTA_TESTE },
+                new VersaoBaseConfig { Schema = "vendas", Pastas = ["2.0"], PastaScripts = PASTA_TESTE }
             ]
         };
 
@@ -245,7 +251,7 @@ public sealed class VersaoBaseServiceTestes
             Versao = "1.0.0",
             VersoesBase =
             [
-                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"] },
+                new VersaoBaseConfig { Schema = "fiscal", Pastas = ["1.0"], PastaScripts = PASTA_TESTE },
                 new VersaoBaseConfig { Schema = "invalido", Pastas = ["procedures"] } // Esta será ignorada
             ]
         };
@@ -288,7 +294,7 @@ public sealed class ManifestoServiceTestes
             versao = "1.0.0",
             versoes_bases = new[]
             {
-                new { _obter_versao_do_json = "config/fiscal.json" }
+                new { _obter_versao_do_json = "config/fiscal.json", PastaScripts = PASTA_TESTE },
             },
             arquivos = Array.Empty<object>()
         };
@@ -305,7 +311,7 @@ public sealed class ManifestoServiceTestes
         lido.VersoesBase.ShouldNotBeNull();
         lido.VersoesBase.Count.ShouldBe(1);
         lido.VersoesBase[0].Schema.ShouldBe("fiscal");
-        lido.VersoesBase[0].Pastas.ShouldBe(new[] { "1.0", "1.1", "2.0" });
+        lido.VersoesBase[0].Pastas.ShouldBe(["1.0", "1.1", "2.0"]);
     }
 
     [Fact]
@@ -315,12 +321,12 @@ public sealed class ManifestoServiceTestes
         var manifesto = new
         {
             nome = "TestePacote",
-            versao = "1.0.0", 
+            versao = "1.0.0",
             versoes_bases = new[]
             {
-                new { _obter_versao_do_json = "config/nao_existe.json" }
+                new { _obter_versao_do_json = "config/nao_existe.json", PastaScripts = PASTA_TESTE }
             },
-            arquivos = new object[0]
+            arquivos = Array.Empty<object>()
         };
 
         var json = JsonSerializer.Serialize(manifesto, new JsonSerializerOptions { WriteIndented = true });
@@ -397,59 +403,10 @@ public sealed class ManifestoServiceTestes
         lido.VersoesBase.ShouldNotBeNull();
         lido.VersoesBase.Count.ShouldBe(1);
         lido.VersoesBase[0].Schema.ShouldBe("fiscal");
-        lido.VersoesBase[0].Pastas.Length.ShouldBe(13);
-        lido.VersoesBase[0].Pastas.ShouldContain("inicializacao");
-        lido.VersoesBase[0].Pastas.ShouldContain("1.0");
-        lido.VersoesBase[0].Pastas.ShouldContain("procedures");
-    }
-
-    [Fact]
-    public void LerManifesto_ManifestoExpandidoDevePreservarVersoesBase()
-    {
-        // Arrange - Testa integração completa entre ManifestoService e ManifestoGeradorService
-        var configFiscal = new
-        {
-            schema = "fiscal",
-            pastas = new[] { "1.0", "1.1", "2.0" }
-        };
-
-        var jsonConfigFiscal = JsonSerializer.Serialize(configFiscal, new JsonSerializerOptions { WriteIndented = true });
-        _fileSystem.AddFile($"{PASTA_TESTE}/config/fiscal.json", new MockFileData(jsonConfigFiscal));
-
-        var manifesto = new
-        {
-            nome = "Plugin_Fiscal",
-            versao = "1.0.0.0",
-            versoes_bases = new object[]
-            {
-                new { _obter_versao_do_json = "config/fiscal.json" }
-            },
-            arquivos = new object[0]
-        };
-
-        var json = JsonSerializer.Serialize(manifesto, new JsonSerializerOptions { WriteIndented = true });
-        _fileSystem.AddFile($"{PASTA_TESTE}/manifesto.server", new MockFileData(json));
-
-        // Act
-        var lido = _service.LerManifesto(PASTA_TESTE);
-
-        // Assert
-        lido.Nome.ShouldBe("Plugin_Fiscal");
-        lido.Versao.ShouldBe("1.0.0.0");
-        lido.VersoesBase.ShouldNotBeNull();
-        lido.VersoesBase.Count.ShouldBe(1);
-        lido.VersoesBase[0].Schema.ShouldBe("fiscal");
-        lido.VersoesBase[0].Pastas.ShouldBe(new[] { "1.0", "1.1", "2.0" });
-
-        // Teste adicional: Simula o que ManifestoGeradorService deve fazer
-        var geradorService = new ManifestoGeradorService(_fileSystem, new VersaoBaseService(_fileSystem));
-        var manifestoExpandido = geradorService.GerarManifestoExpandido(PASTA_TESTE, lido);
-
-        // O manifesto expandido deve preservar as VersoesBase
-        manifestoExpandido.VersoesBase.ShouldNotBeNull();
-        manifestoExpandido.VersoesBase.Count.ShouldBe(1);
-        manifestoExpandido.VersoesBase[0].Schema.ShouldBe("fiscal");
-        manifestoExpandido.VersoesBase[0].Pastas.ShouldBe(new[] { "1.0", "1.1", "2.0" });
+        lido.VersoesBase[0].Pastas!.Length.ShouldBe(13);
+        lido.VersoesBase[0].Pastas!.ShouldContain("inicializacao");
+        lido.VersoesBase[0].Pastas!.ShouldContain("1.0");
+        lido.VersoesBase[0].Pastas!.ShouldContain("procedures");
     }
 
     [Fact]

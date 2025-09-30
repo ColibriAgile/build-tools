@@ -12,9 +12,7 @@ namespace BuildTools.Serialization;
 [JsonSerializable(typeof(ManifestoArquivo))]
 [JsonSerializable(typeof(ManifestoDeploy))]
 [JsonSerializable(typeof(VersaoBaseConfig))]
-[JsonSerializable(typeof(VersaoBaseResultado))]
 [JsonSerializable(typeof(List<VersaoBaseConfig>))]
-[JsonSerializable(typeof(List<VersaoBaseResultado>))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
 [JsonSerializable(typeof(Dictionary<string, IReadOnlyList<string>>))]
 [JsonSerializable(typeof(Dictionary<string, List<string>>))]
@@ -32,6 +30,8 @@ namespace BuildTools.Serialization;
 [JsonSerializable(typeof(InfoPacote))]
 [JsonSerializable(typeof(PayloadMarketplace))]
 [JsonSerializable(typeof(EstruturaEventos))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
+
 
 [JsonSourceGenerationOptions(
     WriteIndented = true,

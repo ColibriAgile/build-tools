@@ -64,13 +64,18 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
                 Versao = manifestoOriginal.Versao,
                 Arquivos = [.. arquivosManifesto],
                 SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
-                VersoesBase = manifestoOriginal.VersoesBase,
+                VersoesBase = null,
                 Extras = extras
             };
         }
 
-        var versoesDict = versoesProcessadas.ToDictionary(v => v.Schema, v => v.Versao);
-        extras["versoes_calculadas"] = versoesDict;
+        var versoes = versoesProcessadas.ConvertAll(versaoBaseConfig =>
+            new VersaoBaseConfig
+            {
+                Schema = versaoBaseConfig.Schema,
+                Versao = versaoBaseConfig.Versao
+            }
+        );
 
         return new Manifesto
         {
@@ -78,7 +83,7 @@ public sealed class ManifestoGeradorService(IFileSystem fileSystem, IVersaoBaseS
             Versao = manifestoOriginal.Versao,
             Arquivos = [.. arquivosManifesto],
             SiglaEmpresa = manifestoOriginal.SiglaEmpresa,
-            VersoesBase = manifestoOriginal.VersoesBase,
+            VersoesBase = versoes,
             Extras = extras
         };
     }
