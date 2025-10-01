@@ -6,7 +6,24 @@
     Divide uma linha de comando em argumentos individuais respeitando aspas
     
 .DESCRIPTION
-    Esta função analisa uma string de linha de comando e divide em argumentos individuais,
+    Esta função analisa uma string de linha de comando e divi  # Configura a versão do executável se fornecida
+  $versionOptions = ""
+  if (-not [string]::IsNullOrWhiteSpace($VersionString)) {
+    $versionParts = $VersionString -split '\.' 
+    if ($versionParts.Count -eq 4) {
+      # Para Delphi XE2, as propriedades de versão devem ser definidas assim
+      $versionOptions = @(
+        "/p:VerInfo_MajorVer=`"$($versionParts[0])`"",
+        "/p:VerInfo_MinorVer=`"$($versionParts[1])`"",
+        "/p:VerInfo_Release=`"$($versionParts[2])`"",
+        "/p:VerInfo_Build=`"$($versionParts[3])`"",
+        "/p:VerInfo_Keys=`"FileVersion=$VersionString;ProductVersion=$VersionString`""
+      ) -join " "
+      Write-Host "ℹ️ Versão do executável definida: $VersionString"
+    } else {
+      Write-Output "::warning:: ⚠️ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"
+    }
+  }ntos individuais,
     respeitando aspas duplas para argumentos que contêm espaços
     
 .PARAMETER CommandLine
@@ -353,8 +370,14 @@ function Invoke-XE2MSBuild {
   if (-not [string]::IsNullOrWhiteSpace($VersionString)) {
     $versionParts = $VersionString -split '\.' 
     if ($versionParts.Count -eq 4) {
-      # Formato correto para MSBuild do Delphi: cada propriedade separada com /p:
-      $versionOptions = "/p:VerInfo_MajorVer=`"$($versionParts[0])`" /p:VerInfo_MinorVer=`"$($versionParts[1])`" /p:VerInfo_Release=`"$($versionParts[2])`" /p:VerInfo_Build=`"$($versionParts[3])`""
+      # Para Delphi XE2, as propriedades de versão devem ser definidas assim
+      $versionOptions = @(
+        "/p:VerInfo_MajorVer=`"$($versionParts[0])`"",
+        "/p:VerInfo_MinorVer=`"$($versionParts[1])`"",
+        "/p:VerInfo_Release=`"$($versionParts[2])`"",
+        "/p:VerInfo_Build=`"$($versionParts[3])`"",
+        "/p:VerInfo_Keys=`"FileVersion=$VersionString;ProductVersion=$VersionString`""
+      ) -join " "
       Write-Host "ℹ️ Versão do executável definida: $VersionString"
     } else {
       Write-Output "::warning:: ⚠️ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"
@@ -551,7 +574,7 @@ function Test-ExecutableVersion {
   $actualVersion = Get-FileVersion -FilePath $ExePath
     
   if ($null -eq $actualVersion) {
-    Write-Output "::error:: ❌ Não foi possível obter a versão do executável"
+    Write-Host "❌ Não foi possível obter a versão do executável"
     return $false
   }
     
@@ -559,13 +582,11 @@ function Test-ExecutableVersion {
     
   # Compara as versões
   if ($actualVersion -eq $ExpectedVersion) {
-    Write-Host "✅ Validação de versão bem-sucedida! As versões correspondem."
+    Write-Host "✅ As versões correspondem."
     return $true
   }
   else {
-    Write-Output "::error:: ❌ Validação de versão falhou!"
-    Write-Output "::error::    Esperado: $ExpectedVersion"
-    Write-Output "::error::    Encontrado: $actualVersion"
+    Write-Host "❌ Validação de versão falhou!"
     return $false
   }
 }

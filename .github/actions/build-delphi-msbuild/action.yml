@@ -198,6 +198,7 @@ runs:
       # Usa o caminho absoluto que foi salvo no step de compilação
       $pastaExe = "${{ steps.compilar.outputs.exe-path }}"
       
+      Write-Host "" 
       Write-Host "📂 Validando versão dos executáveis em: $pastaExe"
       
       # Verifica se a pasta existe
@@ -222,11 +223,15 @@ runs:
       
       foreach ($exe in $executaveis) {
         $resultado = Test-ExecutableVersion -ExePath $exe.FullName -ExpectedVersion $versaoEsperada
+        Write-Host "DEBUG: Resultado da validação para $($exe.Name): $resultado (tipo: $($resultado.GetType().Name))"
         if (-not $resultado) {
           $todasValidadas = $false
           $erros += $exe.Name
         }
       }
+      
+      Write-Host "DEBUG: todasValidadas = $todasValidadas"
+      Write-Host "DEBUG: Erros encontrados: $($erros.Count)"
       
       if (-not $todasValidadas) {
         Write-Host ""
@@ -238,4 +243,5 @@ runs:
         exit 1
       }
       
+      Write-Host ""
       Write-Host "✅ Todas as validações de versão foram bem-sucedidas!"           
