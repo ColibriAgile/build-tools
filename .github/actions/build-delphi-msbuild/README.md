@@ -17,7 +17,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 | `additional-unit-paths` | Caminhos adicionais para busca de units e forms (separados por nova linha) | ❌ | - |
 | `include-debug-info` | Se deve incluir informações de debug no executável (padrão é false para executável menor) | ❌ | `false` |
 | `copy-dfms` | Se deve copiar todos os arquivos .dfm encontrados recursivamente para a pasta DCU | ❌ | `false` |
-| `version-string` | String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42) para definir a versão do executável | ❌ | - |
+| `version` | String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42) para definir a versão do executável | ❌ | - |
 
 
 ## 📝 Exemplo de Uso
@@ -124,7 +124,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
   with:
     dproj-file: ./MyApp/MyApp.dproj
     base-folder: ./
-    version-string: ${{ steps.versao.outputs.version }}
+    version: ${{ steps.versao.outputs.version }}
 ```
 
 ### Uso Completo com Todos os Parâmetros
@@ -145,7 +145,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     exe-output-folder: ./build/exe
     include-debug-info: 'false'
     copy-dfms: 'true'
-    version-string: ${{ steps.versao.outputs.version }}
+    version: ${{ steps.versao.outputs.version }}
     additional-unit-paths: |
       ./external-libs/components
       ./shared-units
@@ -267,7 +267,7 @@ repo/
 
 ## 🏷️ Versionamento de Executável
 
-A action suporta definir a versão do executável através do parâmetro `version-string`.
+A action suporta definir a versão do executável através do parâmetro `version`.
 
 ### Funcionamento do Versionamento
 
@@ -301,7 +301,7 @@ A action suporta definir a versão do executável através do parâmetro `versio
   with:
     dproj-file: ./MyApp/MyApp.dproj
     base-folder: ./
-    version-string: ${{ steps.versao.outputs.version }}
+    version: ${{ steps.versao.outputs.version }}
 ```
 
 ### Exemplo com Versão Hardcoded
@@ -312,7 +312,7 @@ A action suporta definir a versão do executável através do parâmetro `versio
   with:
     dproj-file: ./MyApp/MyApp.dproj
     base-folder: ./
-    version-string: '1.0.0.100'
+    version: '1.0.0.100'
 ```
 
 ### Logs de Versão
@@ -331,7 +331,7 @@ Se o formato for inválido:
 
 ### Validação Automática de Versão
 
-Após a compilação, se o parâmetro `version-string` for fornecido, a action **automaticamente valida** se o executável gerado possui a versão correta:
+Após a compilação, se o parâmetro `version` for fornecido, a action **automaticamente valida** se o executável gerado possui a versão correta:
 
 1. **Busca Automática**: Procura todos os arquivos `.exe` na pasta de saída
 2. **Leitura da Versão**: Usa as propriedades de versão do arquivo executável
@@ -377,7 +377,7 @@ Após a compilação, se o parâmetro `version-string` for fornecido, a action *
 - **Arquivos BPL**: O arquivo .bpl pode não ser gerado para todas as bibliotecas (isso é normal)
 - **Diretório de Trabalho**: A compilação é feita no diretório onde está localizado o arquivo .dproj
 - **PATH Automático**: Os caminhos da vcl (xe2lib e xe2bpl) são automaticamente adicionados ao PATH
-- **Validação de Versão**: Quando `version-string` é fornecido, a versão do executável é validada automaticamente após a compilação
+- **Validação de Versão**: Quando `version` é fornecido, a versão do executável é validada automaticamente após a compilação
 - **Falha Rápida**: Se a validação de versão falhar, a action interrompe com erro para evitar deploy de versões incorretas
 
 ## 🐛 Troubleshooting
@@ -421,5 +421,5 @@ Após a compilação, se o parâmetro `version-string` for fornecido, a action *
 - **Versão não corresponde**: Verifique se o arquivo `.dproj` não tem configurações de versão hardcoded que sobrescrevem os parâmetros do MSBuild
 - **Nenhum executável encontrado**: Confirme que a compilação foi bem-sucedida e que `exe-output-folder` aponta para o local correto
 - **Arquivo sem informações de versão**: O `.dproj` pode não estar configurado para incluir recursos de versionamento (verifique as propriedades do projeto)
-- **Formato inválido**: Certifique-se de que `version-string` está no formato `MAJOR.MINOR.RELEASE.BUILD` (4 números separados por ponto)
+- **Formato inválido**: Certifique-se de que `version` está no formato `MAJOR.MINOR.RELEASE.BUILD` (4 números separados por ponto)
 

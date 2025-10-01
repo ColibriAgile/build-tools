@@ -26,7 +26,7 @@ inputs:
     description: Se deve copiar todos os arquivos .dfm encontrados recursivamente para a pasta DCU
     default: 'false'
     required: false
-  version-string:
+  version:
     description: 'String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42) para definir a versão do executável'
     required: false
     default: ''
@@ -159,7 +159,7 @@ runs:
           }
 
           try {
-              Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais -IncludeDebugInfo $includeDebugInfo -VersionString "${{ inputs.version-string }}"
+              Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais -IncludeDebugInfo $includeDebugInfo -VersionString "${{ inputs.version }}"
               Write-Host "✅ Compilação de $([System.IO.Path]::GetFileName($arquivoDproj)) concluída com sucesso!"
               
               # Copia DFMs se habilitado
@@ -181,13 +181,13 @@ runs:
       Write-Host "🎉 Compilação de todos os arquivos concluída com sucesso!"
 
   - name: Validar versão do executável
-    if: inputs.version-string != ''
+    if: inputs.version != ''
     shell: pwsh
     run: |
       # Importar módulo de utilitários Delphi
       Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
-      $versaoEsperada = "${{ inputs.version-string }}"
+      $versaoEsperada = "${{ inputs.version }}"
       $pastaExe = [System.IO.Path]::GetFullPath("${{ inputs.exe-output-folder }}")
       
       Write-Host "📂 Validando versão dos executáveis em: $pastaExe"
