@@ -486,6 +486,90 @@ function Copy-DfmsToDcuFolder {
 
 <#
 .SYNOPSIS
+    Copia arquivos .log.config para a pasta de saída a partir de um arquivo .dproj
+    
+.DESCRIPTION
+    Esta função busca por arquivos .log.config na mesma pasta do arquivo .dproj
+    e os copia para a pasta de saída especificada.
+    Útil para incluir configurações de log junto com os executáveis para o instalador.
+    
+.PARAMETER DprojPath
+    Caminho completo para o arquivo .dproj
+    
+.PARAMETER OutputFolder
+    Pasta de destino onde os arquivos .log.config serão copiados
+    
+.EXAMPLE
+    Copy-LogConfigToOutput -DprojPath "C:\src\prj\MyApp.dproj" -OutputFolder "C:\output"
+    Busca .log.config em "C:\src\prj" e copia para "C:\output"
+    
+.NOTES
+    - Busca na mesma pasta do arquivo .dproj
+    - Cria a pasta de saída se ela não existir
+    - Retorna o número de arquivos copiados
+#>
+function Copy-LogConfigToOutput {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DprojPath,
+        
+    [Parameter(Mandatory = $true)]
+    [string]$OutputFolder
+  )
+    
+  # Valida se o arquivo .dproj existe
+  if (-not (Test-Path $DprojPath)) {
+    Write-Output "::warning:: ⚠️ Arquivo DPROJ não encontrado: $DprojPath"
+    return 0
+  }
+    
+  # Obtém a pasta onde o .dproj está localizado
+  $diretorioDproj = [System.IO.Path]::GetDirectoryName($DprojPath)
+    
+  Write-Host "📂 Arquivo DPROJ: $DprojPath"
+  Write-Host "📂 Pasta de busca (mesma pasta do DPROJ): $diretorioDproj"
+  Write-Host "📂 Pasta de saída de destino: $OutputFolder"
+    
+  # Garante que a pasta de saída existe
+  if (-not (Test-Path $OutputFolder)) {
+    New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
+    Write-Host "📁 Pasta de saída criada: $OutputFolder"
+  }
+    
+  # Busca arquivos .log.config na mesma pasta do .dproj
+  $totalCopiados = 0
+  try {
+    $arquivosLogConfig = Get-ChildItem -Path $diretorioDproj -Filter "*.log.config" -File
+        
+    if ($arquivosLogConfig.Count -eq 0) {
+      Write-Host "ℹ️ Nenhum arquivo .log.config encontrado em: $diretorioDproj"
+    } else {
+      Write-Host "📋 Encontrados $($arquivosLogConfig.Count) arquivo(s) .log.config em: $diretorioDproj"
+            
+      foreach ($logConfig in $arquivosLogConfig) {
+        $destino = Join-Path $OutputFolder $logConfig.Name
+                
+        try {
+          Copy-Item -Path $logConfig.FullName -Destination $destino -Force
+          Write-Host "✅ Copiado: $($logConfig.Name)"
+          $totalCopiados++
+        }
+        catch {
+          Write-Output "::warning:: ⚠️ Erro ao copiar $($logConfig.Name): $($_.Exception.Message)"
+        }
+      }
+    }
+  }
+  catch {
+    Write-Output "::warning:: ⚠️ Erro ao buscar arquivos .log.config em $diretorioDproj : $($_.Exception.Message)"
+  }
+    
+  Write-Host "📄 Total de arquivos .log.config copiados: $totalCopiados"
+  return $totalCopiados
+}
+
+<#
+.SYNOPSIS
     Obtém a versão de um arquivo executável
     
 .DESCRIPTION
@@ -592,4 +676,4 @@ function Test-ExecutableVersion {
 }
 
 # Exporta as funções para uso externo
-Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder, Get-FileVersion, Test-ExecutableVersion
+Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder, Copy-LogConfigToOutput, Get-FileVersion, Test-ExecutableVersion

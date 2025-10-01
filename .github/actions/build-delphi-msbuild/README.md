@@ -181,6 +181,8 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 Esta action utiliza o módulo PowerShell `DelphiUtils.psm1` localizado em `.github/scripts/`, que contém funções reutilizáveis para compilação Delphi:
 
 - `Invoke-XE2MSBuild`: Executa o compilador Delphi com controle de argumentos, validações e opções de debug
+- `Copy-DfmsToDcuFolder`: Copia arquivos .dfm para a pasta DCU
+- `Copy-LogConfigToOutput`: Copia arquivos .log.config para a pasta de saída
 - `Get-FileVersion`: Obtém a versão de um arquivo executável
 - `Test-ExecutableVersion`: Valida se a versão do executável corresponde à versão esperada
 
@@ -264,6 +266,46 @@ repo/
 - Contador de arquivos `.dfm` encontrados e copiados por projeto
 - Warnings para pastas não encontradas ou erros de cópia
 - Total de arquivos copiados por projeto
+
+## 📋 Cópia Automática de Arquivos .log.config
+
+A action **automaticamente** copia arquivos `.log.config` para a pasta de saída após cada compilação bem-sucedida.
+
+### Funcionamento da Cópia de .log.config
+
+1. **Busca Automática**: Após a compilação de cada `.dproj`, busca por arquivos `*.log.config` **na mesma pasta do arquivo .dproj**
+2. **Destino**: Copia para a pasta de saída especificada em `exe-output-folder` (onde o executável está)
+3. **Sempre Ativo**: Esta funcionalidade está **sempre habilitada** e não requer configuração
+
+### Caso de Uso
+
+Útil para incluir arquivos de configuração de log junto com os executáveis, facilitando o empacotamento pelo instalador.
+
+### Estrutura de Arquivos .log.config
+
+```text
+repo/
+├── source/
+│   ├── forms/
+│   │   ├── MainForm.pas
+│   │   └── MainForm.dfm
+│   ├── units/
+│   │   └── Utils.pas
+│   └── prj/
+│       ├── MyApp.dproj
+│       ├── MyApp.log.config     ← Será copiado (mesma pasta do .dproj)
+│       └── Logger.log.config    ← Será copiado (mesma pasta do .dproj)
+└── output/
+    ├── MyApp.exe                 ← Executável compilado
+    ├── MyApp.log.config          ← Copiado aqui
+    └── Logger.log.config         ← Copiado aqui
+```
+
+### Logs de .log.config
+
+- Integrados com os logs de compilação de cada projeto
+- Contador de arquivos `.log.config` encontrados e copiados
+- Warnings para pastas não encontradas ou erros de cópia
 
 ## 🏷️ Versionamento de Executável
 
