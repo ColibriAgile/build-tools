@@ -6,7 +6,24 @@
     Divide uma linha de comando em argumentos individuais respeitando aspas
     
 .DESCRIPTION
-    Esta função analisa uma string de linha de comando e divide em argumentos individuais,
+    Esta função analisa uma string de linha de comando e divi  # Configura a versão do executável se fornecida
+  $versionOptions = ""
+  if (-not [string]::IsNullOrWhiteSpace($VersionString)) {
+    $versionParts = $VersionString -split '\.' 
+    if ($versionParts.Count -eq 4) {
+      # Para Delphi XE2, as propriedades de versão devem ser definidas assim
+      $versionOptions = @(
+        "/p:VerInfo_MajorVer=`"$($versionParts[0])`"",
+        "/p:VerInfo_MinorVer=`"$($versionParts[1])`"",
+        "/p:VerInfo_Release=`"$($versionParts[2])`"",
+        "/p:VerInfo_Build=`"$($versionParts[3])`"",
+        "/p:VerInfo_Keys=`"FileVersion=$VersionString;ProductVersion=$VersionString`""
+      ) -join " "
+      Write-Host "ℹ️ Versão do executável definida: $VersionString"
+    } else {
+      Write-Output "::warning:: ⚠️ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"
+    }
+  }ntos individuais,
     respeitando aspas duplas para argumentos que contêm espaços
     
 .PARAMETER CommandLine
@@ -245,6 +262,9 @@ function Get-DelphiCompileOptions {
 .PARAMETER IncludeDebugInfo
     Se $true, inclui informações de debug no executável. Se $false (padrão), gera executável otimizado sem debug
     
+.PARAMETER VersionString
+    String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: "2.1.0.42"). Se fornecida, define a versão do executável
+    
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj"
     Compila o projeto usando configurações padrão (sem informações de debug)
@@ -256,6 +276,10 @@ function Get-DelphiCompileOptions {
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -IncludeDebugInfo $true
     Compila o projeto incluindo informações de debug no executável
+    
+.EXAMPLE
+    Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -VersionString "2.1.0.42"
+    Compila o projeto definindo a versão do executável como 2.1.0.42
     
 .NOTES
     Esta função requer que o RAD Studio 9.0 (XE2) esteja instalado em:
@@ -272,7 +296,8 @@ function Invoke-XE2MSBuild {
     [string]$BplOut = "../../dcu",
     [string]$ExeOut = "temp",
     [string]$AdditionalUnitPaths = "",
-    [bool]$IncludeDebugInfo = $false
+    [bool]$IncludeDebugInfo = $false,
+    [string]$VersionString = ""
   )
 
   Write-Host "Iniciando a compilação..."
@@ -340,7 +365,26 @@ function Invoke-XE2MSBuild {
     Write-Host "ℹ️ Informações de debug foram desabilitadas (executável menor)"
   }
   
-  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath $debugOptions"
+  # Configura a versão do executável se fornecida
+  $versionOptions = ""
+  if (-not [string]::IsNullOrWhiteSpace($VersionString)) {
+    $versionParts = $VersionString -split '\.' 
+    if ($versionParts.Count -eq 4) {
+      # Para Delphi XE2, as propriedades de versão devem ser definidas assim
+      $versionOptions = @(
+        "/p:VerInfo_MajorVer=`"$($versionParts[0])`"",
+        "/p:VerInfo_MinorVer=`"$($versionParts[1])`"",
+        "/p:VerInfo_Release=`"$($versionParts[2])`"",
+        "/p:VerInfo_Build=`"$($versionParts[3])`"",
+        "/p:VerInfo_Keys=`"FileVersion=$VersionString;ProductVersion=$VersionString`""
+      ) -join " "
+      Write-Host "ℹ️ Versão do executável definida: $VersionString"
+    } else {
+      Write-Output "::warning:: ⚠️ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"
+    }
+  }
+  
+  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath $debugOptions $versionOptions"
   Write-Host "🔧 Comando: $cmd"
   cmd /c $cmd
 
@@ -440,5 +484,196 @@ function Copy-DfmsToDcuFolder {
   return $totalCopiados
 }
 
+<#
+.SYNOPSIS
+    Copia arquivos .log.config para a pasta de saída a partir de um arquivo .dproj
+    
+.DESCRIPTION
+    Esta função busca por arquivos .log.config na mesma pasta do arquivo .dproj
+    e os copia para a pasta de saída especificada.
+    Útil para incluir configurações de log junto com os executáveis para o instalador.
+    
+.PARAMETER DprojPath
+    Caminho completo para o arquivo .dproj
+    
+.PARAMETER OutputFolder
+    Pasta de destino onde os arquivos .log.config serão copiados
+    
+.EXAMPLE
+    Copy-LogConfigToOutput -DprojPath "C:\src\prj\MyApp.dproj" -OutputFolder "C:\output"
+    Busca .log.config em "C:\src\prj" e copia para "C:\output"
+    
+.NOTES
+    - Busca na mesma pasta do arquivo .dproj
+    - Cria a pasta de saída se ela não existir
+    - Retorna o número de arquivos copiados
+#>
+function Copy-LogConfigToOutput {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DprojPath,
+        
+    [Parameter(Mandatory = $true)]
+    [string]$OutputFolder
+  )
+    
+  # Valida se o arquivo .dproj existe
+  if (-not (Test-Path $DprojPath)) {
+    Write-Output "::warning:: ⚠️ Arquivo DPROJ não encontrado: $DprojPath"
+    return 0
+  }
+    
+  # Obtém a pasta onde o .dproj está localizado
+  $diretorioDproj = [System.IO.Path]::GetDirectoryName($DprojPath)
+    
+  Write-Host "📂 Arquivo DPROJ: $DprojPath"
+  Write-Host "📂 Pasta de busca (mesma pasta do DPROJ): $diretorioDproj"
+  Write-Host "📂 Pasta de saída de destino: $OutputFolder"
+    
+  # Garante que a pasta de saída existe
+  if (-not (Test-Path $OutputFolder)) {
+    New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
+    Write-Host "📁 Pasta de saída criada: $OutputFolder"
+  }
+    
+  # Busca arquivos .log.config na mesma pasta do .dproj
+  $totalCopiados = 0
+  try {
+    $arquivosLogConfig = Get-ChildItem -Path $diretorioDproj -Filter "*.log.config" -File
+        
+    if ($arquivosLogConfig.Count -eq 0) {
+      Write-Host "ℹ️ Nenhum arquivo .log.config encontrado em: $diretorioDproj"
+    } else {
+      Write-Host "📋 Encontrados $($arquivosLogConfig.Count) arquivo(s) .log.config em: $diretorioDproj"
+            
+      foreach ($logConfig in $arquivosLogConfig) {
+        $destino = Join-Path $OutputFolder $logConfig.Name
+                
+        try {
+          Copy-Item -Path $logConfig.FullName -Destination $destino -Force
+          Write-Host "✅ Copiado: $($logConfig.Name)"
+          $totalCopiados++
+        }
+        catch {
+          Write-Output "::warning:: ⚠️ Erro ao copiar $($logConfig.Name): $($_.Exception.Message)"
+        }
+      }
+    }
+  }
+  catch {
+    Write-Output "::warning:: ⚠️ Erro ao buscar arquivos .log.config em $diretorioDproj : $($_.Exception.Message)"
+  }
+    
+  Write-Host "📄 Total de arquivos .log.config copiados: $totalCopiados"
+  return $totalCopiados
+}
+
+<#
+.SYNOPSIS
+    Obtém a versão de um arquivo executável
+    
+.DESCRIPTION
+    Esta função lê as informações de versão de um arquivo executável (.exe, .dll, .bpl)
+    e retorna a versão no formato MAJOR.MINOR.RELEASE.BUILD
+    
+.PARAMETER FilePath
+    Caminho completo para o arquivo executável
+    
+.EXAMPLE
+    Get-FileVersion -FilePath "C:\output\MyApp.exe"
+    Retorna: "2.1.0.42"
+    
+.NOTES
+    - Retorna $null se o arquivo não existir ou não tiver informações de versão
+    - Usa a classe [System.Diagnostics.FileVersionInfo] do .NET
+#>
+function Get-FileVersion {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$FilePath
+  )
+    
+  # Verifica se o arquivo existe
+  if (-not (Test-Path $FilePath)) {
+    Write-Output "::warning:: ⚠️ Arquivo não encontrado: $FilePath"
+    return $null
+  }
+    
+  try {
+    # Obtém informações de versão usando .NET
+    $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($FilePath)
+        
+    # Verifica se tem informações de versão
+    if ($null -eq $versionInfo.FileMajorPart) {
+      Write-Output "::warning:: ⚠️ Arquivo não contém informações de versão: $FilePath"
+      return $null
+    }
+        
+    # Monta a string de versão
+    $version = "$($versionInfo.FileMajorPart).$($versionInfo.FileMinorPart).$($versionInfo.FileBuildPart).$($versionInfo.FilePrivatePart)"
+    return $version
+  }
+  catch {
+    Write-Output "::warning:: ⚠️ Erro ao ler versão do arquivo $FilePath : $($_.Exception.Message)"
+    return $null
+  }
+}
+
+<#
+.SYNOPSIS
+    Valida se a versão do executável gerado corresponde à versão esperada
+    
+.DESCRIPTION
+    Esta função lê a versão de um arquivo executável e compara com a versão esperada,
+    exibindo mensagens de sucesso ou erro
+    
+.PARAMETER ExePath
+    Caminho completo para o arquivo executável
+    
+.PARAMETER ExpectedVersion
+    Versão esperada no formato MAJOR.MINOR.RELEASE.BUILD
+    
+.EXAMPLE
+    Test-ExecutableVersion -ExePath "C:\output\MyApp.exe" -ExpectedVersion "2.1.0.42"
+    
+.NOTES
+    - Retorna $true se as versões correspondem, $false caso contrário
+    - Gera warning se o arquivo não existir ou não tiver informações de versão
+#>
+function Test-ExecutableVersion {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$ExePath,
+        
+    [Parameter(Mandatory = $true)]
+    [string]$ExpectedVersion
+  )
+    
+  Write-Host ""
+  Write-Host "🔍 Validando versão do executável..."
+  Write-Host "   Arquivo: $ExePath"
+  Write-Host "   Versão esperada: $ExpectedVersion"
+    
+  # Obtém a versão do arquivo
+  $actualVersion = Get-FileVersion -FilePath $ExePath
+    
+  if ($null -eq $actualVersion) {
+    Write-Host "❌ Não foi possível obter a versão do executável"
+    return $false
+  }
+    
+  Write-Host "   Versão encontrada: $actualVersion"
+    
+  # Compara as versões
+  if ($actualVersion -eq $ExpectedVersion) {
+    Write-Host "✅ As versões correspondem."
+    return $true
+  }
+  else {
+    Write-Host "❌ Validação de versão falhou!"
+    return $false
+  }
+}
+
 # Exporta as funções para uso externo
-Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder
+Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder, Copy-LogConfigToOutput, Get-FileVersion, Test-ExecutableVersion

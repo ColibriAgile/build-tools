@@ -26,6 +26,10 @@ inputs:
     description: Se deve copiar todos os arquivos .dfm encontrados recursivamente para a pasta DCU
     default: 'false'
     required: false
+  version:
+    description: 'String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42) para definir a versão do executável'
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -74,6 +78,7 @@ runs:
       call "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
 
   - name: Compilar DPROJ com MSBUILD
+    id: compilar
     shell: pwsh
     run: |
       $currentDir = Get-Location
@@ -155,15 +160,22 @@ runs:
           }
 
           try {
-              Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais -IncludeDebugInfo $includeDebugInfo
+              Invoke-XE2MSBuild -Dproj $arquivoDproj -DcuOut $pastaDcu -BplOut $pastaDcu -ExeOut $pastaExe -AdditionalUnitPaths $caminhosAdicionais -IncludeDebugInfo $includeDebugInfo -VersionString "${{ inputs.version }}"
               Write-Host "✅ Compilação de $([System.IO.Path]::GetFileName($arquivoDproj)) concluída com sucesso!"
               
               # Copia DFMs se habilitado
               if ([System.Convert]::ToBoolean("${{ inputs.copy-dfms }}")) {
+                  Write-Host ""
                   Write-Host "📋 Copiando arquivos .dfm para pasta DCU..."
                   $dfmsCopiados = Copy-DfmsToDcuFolder -DprojPath $arquivoDproj -DcuFolder $pastaDcu
                   Write-Host "📄 $dfmsCopiados arquivo(s) .dfm copiados para $([System.IO.Path]::GetFileName($arquivoDproj))"
               }
+              
+              # Copia arquivos .log.config para a pasta de saída (sempre executado)
+              Write-Host ""
+              Write-Host "📋 Copiando arquivos .log.config para pasta de saída..."
+              $logConfigsCopiados = Copy-LogConfigToOutput -DprojPath $arquivoDproj -OutputFolder $pastaExe
+              Write-Host "📄 $logConfigsCopiados arquivo(s) .log.config copiados para $([System.IO.Path]::GetFileName($arquivoDproj))"
           }
           catch {
               Write-Output "::error:: ❌ Erro ao compilar $([System.IO.Path]::GetFileName($arquivoDproj)): $($_.Exception.Message)"
@@ -174,4 +186,65 @@ runs:
           }
       }
 
-      Write-Host "🎉 Compilação de todos os arquivos concluída com sucesso!"           
+      Write-Host "🎉 Compilação de todos os arquivos concluída com sucesso!"
+      
+      # Salva o caminho absoluto da pasta exe para uso posterior
+      echo "exe-path=$pastaExe" >> $env:GITHUB_OUTPUT
+
+  - name: Validar versão do executável
+    if: inputs.version != ''
+    shell: pwsh
+    run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
+      # Importar módulo de utilitários Delphi
+      Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
+      
+      $versaoEsperada = "${{ inputs.version }}"
+      # Usa o caminho absoluto que foi salvo no step de compilação
+      $pastaExe = "${{ steps.compilar.outputs.exe-path }}"
+      
+      Write-Host "" 
+      Write-Host "📂 Validando versão dos executáveis em: $pastaExe"
+      
+      # Verifica se a pasta existe
+      if (-not (Test-Path $pastaExe)) {
+        Write-Output "::warning:: ⚠️ Pasta de saída não encontrada: $pastaExe"
+        Write-Output "::warning:: ⚠️ A validação de versão será ignorada pois nenhum executável foi encontrado"
+        exit 0
+      }
+      
+      # Busca todos os arquivos .exe na pasta de saída
+      $executaveis = Get-ChildItem -Path $pastaExe -Filter "*.exe" -File
+      
+      if ($executaveis.Count -eq 0) {
+        Write-Output "::warning:: ⚠️ Nenhum executável (.exe) encontrado em: $pastaExe"
+        exit 0
+      }
+      
+      Write-Host "📋 Encontrados $($executaveis.Count) executável(eis) para validar"
+      
+      $todasValidadas = $true
+      $erros = @()
+      
+      foreach ($exe in $executaveis) {
+        $resultado = Test-ExecutableVersion -ExePath $exe.FullName -ExpectedVersion $versaoEsperada
+        if (-not $resultado) {
+          $todasValidadas = $false
+          $erros += $exe.Name
+        }
+      }
+      
+      if (-not $todasValidadas) {
+        Write-Host ""
+        Write-Output "::error:: ❌ Falha na validação de versão de $($erros.Count) executável(eis)"
+        Write-Output "::error:: 📋 Arquivos com versão incorreta:"
+        foreach ($erro in $erros) {
+          Write-Output "::error::    - $erro"
+        }
+        exit 1
+      }
+      
+      Write-Host ""
+      Write-Host "✅ Todas as validações de versão foram bem-sucedidas!"           
