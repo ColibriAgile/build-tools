@@ -55,8 +55,13 @@ public sealed record InfoPacote
 /// </summary>
 public sealed record PayloadMarketplace
 {
+    [JsonPropertyName("nome")]
     public string Nome { get; set; } = string.Empty;
+    
+    [JsonPropertyName("versao")]
     public string Versao { get; set; } = string.Empty;
+    
+    [JsonPropertyName("manifesto")]
     public Dictionary<string, object> Manifesto { get; set; } = [];
 }
 
