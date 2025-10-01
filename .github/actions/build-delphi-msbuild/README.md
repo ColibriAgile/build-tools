@@ -17,6 +17,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 | `additional-unit-paths` | Caminhos adicionais para busca de units e forms (separados por nova linha) | ❌ | - |
 | `include-debug-info` | Se deve incluir informações de debug no executável (padrão é false para executável menor) | ❌ | `false` |
 | `copy-dfms` | Se deve copiar todos os arquivos .dfm encontrados recursivamente para a pasta DCU | ❌ | `false` |
+| `version-string` | String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42) para definir a versão do executável | ❌ | - |
 
 
 ## 📝 Exemplo de Uso
@@ -109,9 +110,32 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     copy-dfms: 'true'
 ```
 
+### Uso com Versionamento do Executável
+
+```yaml
+- name: Obter versão do arquivo .ini
+  id: versao
+  uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
+  with:
+    ini-version-path: ./versao.ini
+
+- name: Compilar aplicação com versão
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyApp/MyApp.dproj
+    base-folder: ./
+    version-string: ${{ steps.versao.outputs.version }}
+```
+
 ### Uso Completo com Todos os Parâmetros
 
 ```yaml
+- name: Obter versão
+  id: versao
+  uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
+  with:
+    ini-version-path: ./versao.ini
+
 - name: Compilar biblioteca completa
   uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
   with:
@@ -121,6 +145,7 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
     exe-output-folder: ./build/exe
     include-debug-info: 'false'
     copy-dfms: 'true'
+    version-string: ${{ steps.versao.outputs.version }}
     additional-unit-paths: |
       ./external-libs/components
       ./shared-units
@@ -156,6 +181,8 @@ Esta action compila projetos Delphi (arquivos .dproj). Foi criada baseando-se na
 Esta action utiliza o módulo PowerShell `DelphiUtils.psm1` localizado em `.github/scripts/`, que contém funções reutilizáveis para compilação Delphi:
 
 - `Invoke-XE2MSBuild`: Executa o compilador Delphi com controle de argumentos, validações e opções de debug
+- `Get-FileVersion`: Obtém a versão de um arquivo executável
+- `Test-ExecutableVersion`: Valida se a versão do executável corresponde à versão esperada
 
 ### 🎯 Recursos do Módulo
 
@@ -238,6 +265,109 @@ repo/
 - Warnings para pastas não encontradas ou erros de cópia
 - Total de arquivos copiados por projeto
 
+## 🏷️ Versionamento de Executável
+
+A action suporta definir a versão do executável através do parâmetro `version-string`.
+
+### Funcionamento do Versionamento
+
+1. **Formato da Versão**: Aceita string no formato `MAJOR.MINOR.RELEASE.BUILD` (ex: `2.1.0.42`)
+2. **Integração com versao-ini**: Use a action `versao-ini` para extrair a versão de um arquivo `.ini`
+3. **Propriedades MSBuild**: A versão é passada para o MSBuild através das propriedades:
+   - `VerInfo_MajorVer`
+   - `VerInfo_MinorVer`
+   - `VerInfo_Release`
+   - `VerInfo_Build`
+4. **Validação**: Se o formato for inválido, um warning é exibido e a compilação continua sem definir a versão
+
+### Exemplo Completo com versao-ini
+
+```yaml
+# 1. Criar arquivo versao.ini na raiz do projeto
+# versao.ini:
+# MajorVersion=2
+# MinorVersion=1
+# Release=0
+
+# 2. No workflow
+- name: Obter versão do .ini
+  id: versao
+  uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
+  with:
+    ini-version-path: ./versao.ini
+
+- name: Compilar com versão
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyApp/MyApp.dproj
+    base-folder: ./
+    version-string: ${{ steps.versao.outputs.version }}
+```
+
+### Exemplo com Versão Hardcoded
+
+```yaml
+- name: Compilar com versão fixa
+  uses: ColibriAgile/build-tools/.github/actions/build-delphi-msbuild@master
+  with:
+    dproj-file: ./MyApp/MyApp.dproj
+    base-folder: ./
+    version-string: '1.0.0.100'
+```
+
+### Logs de Versão
+
+Quando uma versão é definida, você verá nos logs:
+
+```text
+ℹ️ Versão do executável definida: 2.1.0.42
+```
+
+Se o formato for inválido:
+
+```text
+⚠️ Formato de versão inválido: '2.1.0'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)
+```
+
+### Validação Automática de Versão
+
+Após a compilação, se o parâmetro `version-string` for fornecido, a action **automaticamente valida** se o executável gerado possui a versão correta:
+
+1. **Busca Automática**: Procura todos os arquivos `.exe` na pasta de saída
+2. **Leitura da Versão**: Usa as propriedades de versão do arquivo executável
+3. **Comparação**: Compara a versão encontrada com a versão esperada
+4. **Falha se Divergir**: A action falha se as versões não corresponderem
+
+#### Exemplo de Log de Validação Bem-Sucedida
+
+```text
+📂 Validando versão dos executáveis em: D:\temp
+📋 Encontrados 1 executável(eis) para validar
+
+🔍 Validando versão do executável...
+   Arquivo: D:\temp\MyApp.exe
+   Versão esperada: 2.1.0.42
+   Versão encontrada: 2.1.0.42
+✅ Validação de versão bem-sucedida! As versões correspondem.
+✅ Todas as validações de versão foram bem-sucedidas!
+```
+
+#### Exemplo de Log de Validação com Falha
+
+```text
+📂 Validando versão dos executáveis em: D:\temp
+📋 Encontrados 1 executável(eis) para validar
+
+🔍 Validando versão do executável...
+   Arquivo: D:\temp\MyApp.exe
+   Versão esperada: 2.1.0.42
+   Versão encontrada: 1.0.0.0
+❌ Validação de versão falhou!
+   Esperado: 2.1.0.42
+   Encontrado: 1.0.0.0
+❌ Falha na validação de versão de um ou mais executáveis
+```
+
 ## ⚠️ Observações
 
 - **Tamanho do Executável**: Por padrão, a action gera executáveis otimizados sem informações de debug para reduzir o tamanho
@@ -247,6 +377,8 @@ repo/
 - **Arquivos BPL**: O arquivo .bpl pode não ser gerado para todas as bibliotecas (isso é normal)
 - **Diretório de Trabalho**: A compilação é feita no diretório onde está localizado o arquivo .dproj
 - **PATH Automático**: Os caminhos da vcl (xe2lib e xe2bpl) são automaticamente adicionados ao PATH
+- **Validação de Versão**: Quando `version-string` é fornecido, a versão do executável é validada automaticamente após a compilação
+- **Falha Rápida**: Se a validação de versão falhar, a action interrompe com erro para evitar deploy de versões incorretas
 
 ## 🐛 Troubleshooting
 
@@ -283,3 +415,11 @@ repo/
 - Confirme se existem arquivos `.dfm` na pasta de busca
 - Verifique se a pasta DCU tem permissões de escrita
 - Se múltiplos `.dproj` apontam para a mesma pasta, ela será processada apenas uma vez
+
+### Problemas com Validação de Versão
+
+- **Versão não corresponde**: Verifique se o arquivo `.dproj` não tem configurações de versão hardcoded que sobrescrevem os parâmetros do MSBuild
+- **Nenhum executável encontrado**: Confirme que a compilação foi bem-sucedida e que `exe-output-folder` aponta para o local correto
+- **Arquivo sem informações de versão**: O `.dproj` pode não estar configurado para incluir recursos de versionamento (verifique as propriedades do projeto)
+- **Formato inválido**: Certifique-se de que `version-string` está no formato `MAJOR.MINOR.RELEASE.BUILD` (4 números separados por ponto)
+

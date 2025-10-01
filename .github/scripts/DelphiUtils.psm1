@@ -245,6 +245,9 @@ function Get-DelphiCompileOptions {
 .PARAMETER IncludeDebugInfo
     Se $true, inclui informações de debug no executável. Se $false (padrão), gera executável otimizado sem debug
     
+.PARAMETER VersionString
+    String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: "2.1.0.42"). Se fornecida, define a versão do executável
+    
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj"
     Compila o projeto usando configurações padrão (sem informações de debug)
@@ -256,6 +259,10 @@ function Get-DelphiCompileOptions {
 .EXAMPLE
     Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -IncludeDebugInfo $true
     Compila o projeto incluindo informações de debug no executável
+    
+.EXAMPLE
+    Invoke-XE2MSBuild -Dproj "C:\src\MyApp.dproj" -VersionString "2.1.0.42"
+    Compila o projeto definindo a versão do executável como 2.1.0.42
     
 .NOTES
     Esta função requer que o RAD Studio 9.0 (XE2) esteja instalado em:
@@ -272,7 +279,8 @@ function Invoke-XE2MSBuild {
     [string]$BplOut = "../../dcu",
     [string]$ExeOut = "temp",
     [string]$AdditionalUnitPaths = "",
-    [bool]$IncludeDebugInfo = $false
+    [bool]$IncludeDebugInfo = $false,
+    [string]$VersionString = ""
   )
 
   Write-Host "Iniciando a compilação..."
@@ -340,7 +348,19 @@ function Invoke-XE2MSBuild {
     Write-Host "ℹ️ Informações de debug foram desabilitadas (executável menor)"
   }
   
-  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath $debugOptions"
+  # Configura a versão do executável se fornecida
+  $versionOptions = ""
+  if (-not [string]::IsNullOrWhiteSpace($VersionString)) {
+    $versionParts = $VersionString -split '\.' 
+    if ($versionParts.Count -eq 4) {
+      $versionOptions = "/p:VerInfo_MajorVer=$($versionParts[0]);VerInfo_MinorVer=$($versionParts[1]);VerInfo_Release=$($versionParts[2]);VerInfo_Build=$($versionParts[3])"
+      Write-Host "ℹ️ Versão do executável definida: $VersionString"
+    } else {
+      Write-Output "::warning:: ⚠️ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"
+    }
+  }
+  
+  $cmd = "call `"$rs`" && `"$ms`" `"$Dproj`" /t:Build /p:Config=$Config;Platform=$Platform $exeOutputPath $dcuOutputPath $bplOutputPath $unitSearchPath $debugOptions $versionOptions"
   Write-Host "🔧 Comando: $cmd"
   cmd /c $cmd
 
@@ -440,5 +460,114 @@ function Copy-DfmsToDcuFolder {
   return $totalCopiados
 }
 
+<#
+.SYNOPSIS
+    Obtém a versão de um arquivo executável
+    
+.DESCRIPTION
+    Esta função lê as informações de versão de um arquivo executável (.exe, .dll, .bpl)
+    e retorna a versão no formato MAJOR.MINOR.RELEASE.BUILD
+    
+.PARAMETER FilePath
+    Caminho completo para o arquivo executável
+    
+.EXAMPLE
+    Get-FileVersion -FilePath "C:\output\MyApp.exe"
+    Retorna: "2.1.0.42"
+    
+.NOTES
+    - Retorna $null se o arquivo não existir ou não tiver informações de versão
+    - Usa a classe [System.Diagnostics.FileVersionInfo] do .NET
+#>
+function Get-FileVersion {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$FilePath
+  )
+    
+  # Verifica se o arquivo existe
+  if (-not (Test-Path $FilePath)) {
+    Write-Output "::warning:: ⚠️ Arquivo não encontrado: $FilePath"
+    return $null
+  }
+    
+  try {
+    # Obtém informações de versão usando .NET
+    $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($FilePath)
+        
+    # Verifica se tem informações de versão
+    if ($null -eq $versionInfo.FileMajorPart) {
+      Write-Output "::warning:: ⚠️ Arquivo não contém informações de versão: $FilePath"
+      return $null
+    }
+        
+    # Monta a string de versão
+    $version = "$($versionInfo.FileMajorPart).$($versionInfo.FileMinorPart).$($versionInfo.FileBuildPart).$($versionInfo.FilePrivatePart)"
+    return $version
+  }
+  catch {
+    Write-Output "::warning:: ⚠️ Erro ao ler versão do arquivo $FilePath : $($_.Exception.Message)"
+    return $null
+  }
+}
+
+<#
+.SYNOPSIS
+    Valida se a versão do executável gerado corresponde à versão esperada
+    
+.DESCRIPTION
+    Esta função lê a versão de um arquivo executável e compara com a versão esperada,
+    exibindo mensagens de sucesso ou erro
+    
+.PARAMETER ExePath
+    Caminho completo para o arquivo executável
+    
+.PARAMETER ExpectedVersion
+    Versão esperada no formato MAJOR.MINOR.RELEASE.BUILD
+    
+.EXAMPLE
+    Test-ExecutableVersion -ExePath "C:\output\MyApp.exe" -ExpectedVersion "2.1.0.42"
+    
+.NOTES
+    - Retorna $true se as versões correspondem, $false caso contrário
+    - Gera warning se o arquivo não existir ou não tiver informações de versão
+#>
+function Test-ExecutableVersion {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$ExePath,
+        
+    [Parameter(Mandatory = $true)]
+    [string]$ExpectedVersion
+  )
+    
+  Write-Host ""
+  Write-Host "🔍 Validando versão do executável..."
+  Write-Host "   Arquivo: $ExePath"
+  Write-Host "   Versão esperada: $ExpectedVersion"
+    
+  # Obtém a versão do arquivo
+  $actualVersion = Get-FileVersion -FilePath $ExePath
+    
+  if ($null -eq $actualVersion) {
+    Write-Output "::error:: ❌ Não foi possível obter a versão do executável"
+    return $false
+  }
+    
+  Write-Host "   Versão encontrada: $actualVersion"
+    
+  # Compara as versões
+  if ($actualVersion -eq $ExpectedVersion) {
+    Write-Host "✅ Validação de versão bem-sucedida! As versões correspondem."
+    return $true
+  }
+  else {
+    Write-Output "::error:: ❌ Validação de versão falhou!"
+    Write-Output "::error::    Esperado: $ExpectedVersion"
+    Write-Output "::error::    Encontrado: $actualVersion"
+    return $false
+  }
+}
+
 # Exporta as funções para uso externo
-Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder
+Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder, Get-FileVersion, Test-ExecutableVersion
