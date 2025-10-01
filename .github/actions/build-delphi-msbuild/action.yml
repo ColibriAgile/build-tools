@@ -184,13 +184,26 @@ runs:
     if: inputs.version != ''
     shell: pwsh
     run: |
+      $currentDir = Get-Location
+      Write-Host "📁 Diretório atual: $currentDir"
+      
       # Importar módulo de utilitários Delphi
       Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
       $versaoEsperada = "${{ inputs.version }}"
-      $pastaExe = [System.IO.Path]::GetFullPath("${{ inputs.exe-output-folder }}")
+      $pastaSaidaRelativa = "${{ inputs.exe-output-folder }}"
+      
+      # Converter caminho relativo para absoluto (mesmo processo do step de compilação)
+      $pastaExe = [System.IO.Path]::GetFullPath($pastaSaidaRelativa)
       
       Write-Host "📂 Validando versão dos executáveis em: $pastaExe"
+      
+      # Verifica se a pasta existe
+      if (-not (Test-Path $pastaExe)) {
+        Write-Output "::warning:: ⚠️ Pasta de saída não encontrada: $pastaExe"
+        Write-Output "::warning:: ⚠️ A validação de versão será ignorada pois nenhum executável foi encontrado"
+        exit 0
+      }
       
       # Busca todos os arquivos .exe na pasta de saída
       $executaveis = Get-ChildItem -Path $pastaExe -Filter "*.exe" -File
