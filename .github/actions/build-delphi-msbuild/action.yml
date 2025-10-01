@@ -78,6 +78,7 @@ runs:
       call "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\rsvars.bat"
 
   - name: Compilar DPROJ com MSBUILD
+    id: compilar
     shell: pwsh
     run: |
       $currentDir = Get-Location
@@ -179,6 +180,9 @@ runs:
       }
 
       Write-Host "🎉 Compilação de todos os arquivos concluída com sucesso!"
+      
+      # Salva o caminho absoluto da pasta exe para uso posterior
+      echo "exe-path=$pastaExe" >> $env:GITHUB_OUTPUT
 
   - name: Validar versão do executável
     if: inputs.version != ''
@@ -191,10 +195,8 @@ runs:
       Import-Module "${{ github.action_path }}/../../scripts/DelphiUtils.psm1" -Force
       
       $versaoEsperada = "${{ inputs.version }}"
-      $pastaSaidaRelativa = "${{ inputs.exe-output-folder }}"
-      
-      # Converter caminho relativo para absoluto (mesmo processo do step de compilação)
-      $pastaExe = [System.IO.Path]::GetFullPath($pastaSaidaRelativa)
+      # Usa o caminho absoluto que foi salvo no step de compilação
+      $pastaExe = "${{ steps.compilar.outputs.exe-path }}"
       
       Write-Host "📂 Validando versão dos executáveis em: $pastaExe"
       
