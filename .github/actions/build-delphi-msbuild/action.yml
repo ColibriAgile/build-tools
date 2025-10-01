@@ -223,15 +223,11 @@ runs:
       
       foreach ($exe in $executaveis) {
         $resultado = Test-ExecutableVersion -ExePath $exe.FullName -ExpectedVersion $versaoEsperada
-        Write-Host "DEBUG: Resultado da validação para $($exe.Name): $resultado (tipo: $($resultado.GetType().Name))"
         if (-not $resultado) {
           $todasValidadas = $false
           $erros += $exe.Name
         }
       }
-      
-      Write-Host "DEBUG: todasValidadas = $todasValidadas"
-      Write-Host "DEBUG: Erros encontrados: $($erros.Count)"
       
       if (-not $todasValidadas) {
         Write-Host ""
