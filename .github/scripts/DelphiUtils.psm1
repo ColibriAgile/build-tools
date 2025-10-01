@@ -353,7 +353,8 @@ function Invoke-XE2MSBuild {
   if (-not [string]::IsNullOrWhiteSpace($VersionString)) {
     $versionParts = $VersionString -split '\.' 
     if ($versionParts.Count -eq 4) {
-      $versionOptions = "/p:VerInfo_MajorVer=$($versionParts[0]);VerInfo_MinorVer=$($versionParts[1]);VerInfo_Release=$($versionParts[2]);VerInfo_Build=$($versionParts[3])"
+      # Formato correto para MSBuild do Delphi: cada propriedade separada com /p:
+      $versionOptions = "/p:VerInfo_MajorVer=`"$($versionParts[0])`" /p:VerInfo_MinorVer=`"$($versionParts[1])`" /p:VerInfo_Release=`"$($versionParts[2])`" /p:VerInfo_Build=`"$($versionParts[3])`""
       Write-Host "ℹ️ Versão do executável definida: $VersionString"
     } else {
       Write-Output "::warning:: ⚠️ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"

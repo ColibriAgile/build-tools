@@ -218,16 +218,23 @@ runs:
       Write-Host "📋 Encontrados $($executaveis.Count) executável(eis) para validar"
       
       $todasValidadas = $true
+      $erros = @()
       
       foreach ($exe in $executaveis) {
         $resultado = Test-ExecutableVersion -ExePath $exe.FullName -ExpectedVersion $versaoEsperada
         if (-not $resultado) {
           $todasValidadas = $false
+          $erros += $exe.Name
         }
       }
       
       if (-not $todasValidadas) {
-        Write-Output "::error:: ❌ Falha na validação de versão de um ou mais executáveis"
+        Write-Host ""
+        Write-Output "::error:: ❌ Falha na validação de versão de $($erros.Count) executável(eis)"
+        Write-Output "::error:: 📋 Arquivos com versão incorreta:"
+        foreach ($erro in $erros) {
+          Write-Output "::error::    - $erro"
+        }
         exit 1
       }
       
