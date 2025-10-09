@@ -6,8 +6,9 @@ Action para publicar artefatos empacotados (.cmpkg) no GitHub, criando releases 
 
 Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza de releases antigos. Tem comportamentos diferentes dependendo da branch:
 
-- **Branch `master`**: Faz upload dos arquivos .cmpkg como artefatos do GitHub Actions
 - **Branch `production`**: Cria releases no GitHub com os arquivos anexados e remove releases antigos
+- **Outras branches**: Faz upload dos arquivos .cmpkg como artefatos do GitHub Actions
+- **Qualquer branch com `force-release: true`**: Força criação de release independente do branch
 
 ## 📥 Inputs
 
@@ -18,6 +19,7 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
 | `tag-prefix` | Prefixo da tag a ser usada no release | ❌ | `''` |
 | `repo-key` | Token para operações no repositório | ✅ | - |
 | `keep-latest` | Número de releases a manter (releases mais antigas serão removidas) | ❌ | `5` |
+| `force-release` | Se true, força publicação como release independente do branch | ❌ | `false` |
 
 ## 📤 Outputs
 
@@ -36,24 +38,24 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
 - Extrai o nome e diretório do arquivo .cmpkg fornecido
 - Disponibiliza essas informações como outputs
 
-### 2. Upload de Artefatos (Branch Master)
+### 2. Upload de Artefatos (Branches Não-Production)
 
-- **Condição**: `github.ref == 'refs/heads/master'`
+- **Condição**: `github.ref != 'refs/heads/production' && force-release != 'true'`
 - Faz upload do arquivo .cmpkg como artefato do GitHub Actions
 - Retenção de 2 dias
 - Falha se o arquivo não for encontrado
 
-### 3. Criação de Release (Branch Production)
+### 3. Criação de Release (Branch Production ou Force Release)
 
-- **Condição**: `github.ref == 'refs/heads/production'`
+- **Condição**: `github.ref == 'refs/heads/production' || force-release == 'true'`
 - Cria uma release no GitHub com nome formatado
 - Anexa o arquivo .cmpkg e manifesto.dat
 - Gera notas de release automaticamente
-- Aponta para o commit da branch production
+- Aponta para o commit da branch atual
 
 ### 4. Limpeza de Releases Antigos
 
-- **Condição**: `github.ref == 'refs/heads/production'`
+- **Condição**: `github.ref == 'refs/heads/production' || force-release == 'true'`
 - Remove releases antigos mantendo apenas os mais recentes
 - Respeita o prefixo de tag se fornecido
 - Não remove as tags Git
@@ -87,6 +89,18 @@ Este action empacota artefatos, publica releases no GitHub e gerencia a limpeza 
     tag-prefix: "app-"
     repo-key: ${{ secrets.GITHUB_TOKEN }}
     keep-latest: 10
+```
+
+### Forçar Release em Qualquer Branch
+
+```yaml
+- name: Publicar Release Forçado
+  uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
+  with:
+    cmpkg-path: ./dist/MeuApp-v1.0.0.cmpkg
+    version: 1.0.0
+    repo-key: ${{ secrets.GITHUB_TOKEN }}
+    force-release: true  # Força criação de release mesmo não estando na branch production
 ```
 
 ### Uso com Múltiplos Arquivos (Nomeação Automática)
@@ -162,11 +176,12 @@ O action anexa automaticamente ao release:
 
 ## ⚙️ Comportamento por Branch
 
-| Branch | Comportamento |
+| Branch/Condição | Comportamento |
 |--------|---------------|
 | `master` | Upload como artefato do GitHub Actions (retenção: 2 dias) |
 | `production` | Criação de release + anexo de arquivos + limpeza de releases antigos |
-| Outras | Apenas listagem de conteúdo (para debug) |
+| Qualquer branch + `force-release: true` | Força criação de release independente do branch |
+| Outras | Upload como artefato do GitHub Actions (retenção: 2 dias) |
 
 ## 🔍 Dependências
 
@@ -184,11 +199,12 @@ O action anexa automaticamente ao release:
 
 ## 📝 Notas
 
-1. **Retenção de Artefatos**: Os artefatos no branch master são mantidos por apenas 2 dias para economia de espaço
+1. **Retenção de Artefatos**: Os artefatos em branches não-production são mantidos por apenas 2 dias para economia de espaço
 2. **Tags**: O action não remove as tags Git, apenas os releases
 3. **Manifesto**: O arquivo `manifesto.dat` é incluído automaticamente se existir
 4. **Filtros de Tag**: Se usar `tag-prefix`, apenas releases com esse prefixo serão considerados para limpeza
 5. **Falhas**: O action falha se o arquivo .cmpkg não for encontrado
+6. **Force Release**: Use `force-release: true` para criar releases em qualquer branch, útil para testes ou releases de hotfix
 
 ## 🔧 Troubleshooting
 

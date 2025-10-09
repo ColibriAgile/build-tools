@@ -1,4 +1,4 @@
-name: Publicar Artefatos ou release
+name: Publicar Artefatos ou Release
 description: 'Publica artefatos ou release (.cmpkg) no GitHub com comportamento por branch'
 
 inputs:
@@ -19,6 +19,10 @@ inputs:
     description: 'Número de releases a manter (releases mais antigas serão removidas)'
     required: false
     default: '5'
+  force-release:
+    description: 'Se true, força publicação como release independente do branch'
+    required: false
+    default: 'false'
 
 outputs:
   cmpkg-files:
@@ -223,9 +227,9 @@ runs:
       "artifact-name=$artifactName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       Write-Host "✅ Resultado: Nome do artefato = '$artifactName'"
 
-  # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas branch != production)
-  - name: Upload dos CMPKGs como artefatos (somente branch != production)
-    if: "!startsWith(github.ref, 'refs/heads/production') && success()"
+  # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas quando NÃO for release)
+  - name: Upload dos CMPKGs como artefatos
+    if: "!startsWith(github.ref, 'refs/heads/production') && inputs.force-release != 'true' && success()"
     shell: pwsh
     run: |
       Write-Host ""
@@ -248,7 +252,7 @@ runs:
       Write-Host "✅ Resultado: $($validFiles.Count) arquivo(s) preparado(s) para upload como '${{ steps.gerar-nome-artefato.outputs.artifact-name }}'"
 
   - name: Executar upload dos artefatos
-    if: "!startsWith(github.ref, 'refs/heads/production') && success()"
+    if: "!startsWith(github.ref, 'refs/heads/production') && inputs.force-release != 'true' && success()"
     uses: actions/upload-artifact@v4
     with:
       path: ${{ env.ARTIFACT_FILES }}
@@ -256,9 +260,9 @@ runs:
       if-no-files-found: error
       retention-days: 2
       
-  # Prepara arquivos para release (apenas branch production)
-  - name: Preparar arquivos para release (somente branch production)
-    if: startsWith(github.ref, 'refs/heads/production') && success()
+  # Prepara arquivos para release (branch production OU force-release)
+  - name: Preparar arquivos para release
+    if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
     id: preparar-release
     shell: pwsh
     run: |
@@ -292,9 +296,9 @@ runs:
       
       Write-Host "✅ Resultado: $($allFiles.Count) arquivo(s) preparado(s) para release"
 
-  # Cria release no GitHub (apenas branch production)
-  - name: Criar release no GitHub (somente branch production)
-    if: startsWith(github.ref, 'refs/heads/production') && success()
+  # Cria release no GitHub (branch production OU force-release)
+  - name: Criar release no GitHub
+    if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
     uses: softprops/action-gh-release@v2
     with:
       name: ${{ github.event.repository.name }} v${{ inputs.version }}
@@ -303,9 +307,9 @@ runs:
       generate_release_notes: true
       files: ${{ steps.preparar-release.outputs.files-for-release }}
 
-  # Apaga releases antigos, mantendo apenas os mais recentes
+  # Apaga releases antigos, mantendo apenas os mais recentes (branch production OU force-release)
   - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
-    if: startsWith(github.ref, 'refs/heads/production') && success()
+    if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
     uses: dev-drprasad/delete-older-releases@v0.3.4
     with:
       repo: ${{ github.repository }}
@@ -321,3 +325,13 @@ runs:
       Write-Host "🎉 Action concluída com sucesso!"
       Write-Host "   📦 Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
       Write-Host "   🎯 Nome do artefato: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}"
+      $isProduction = '${{ github.ref }}'.StartsWith('refs/heads/production')
+      $forceRelease = '${{ inputs.force-release }}' -eq 'true'
+      if ($isProduction -or $forceRelease) {
+        Write-Host "   🚀 Tipo: Release publicado no GitHub"
+        if ($forceRelease -and -not $isProduction) {
+          Write-Host "   ⚡ Motivo: force-release ativado"
+        }
+      } else {
+        Write-Host "   📤 Tipo: Artefato temporário"
+      }
