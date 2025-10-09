@@ -212,6 +212,58 @@ public sealed class DeployCommandTestes
     }
 
     [Fact]
+    public async Task InvokeAsync_QuandoNenhumArquivoFoiEnviado_DeveExibirAvisoFalhas()
+    {
+        // Arrange
+        const string PASTA = @"C:\pasta";
+        const string AMBIENTE = "desenvolvimento";
+
+        var resultado = new DeployResultado()
+        {
+            ArquivosEnviados =
+            [
+            ],
+            ArquivosIgnorados = [],
+            ArquivosFalharam =
+            [
+            ],
+            Ambiente = "desenvolvimento",
+            UrlMarketplace = "https://marketplace.exemplo.com",
+            Simulado = false,
+            TempoExecucao = TimeSpan.FromSeconds(3.1)
+        };
+
+        _deployService
+            .ExecutarDeployAsync
+            (
+                PASTA,
+                AMBIENTE,
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<bool>(),
+                Arg.Any<bool>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>()
+            )
+            .Returns(resultado);
+
+        // Act
+        var result = await _rootCommand.Parse
+        (
+            [
+                "deploy",
+                PASTA,
+                "--ambiente", AMBIENTE
+            ]
+        ).InvokeAsync();
+
+        // Assert
+        result.ShouldBe(1);
+        _console.Output.ShouldContain("[ERROR] Nenhum arquivo foi enviado");
+    }
+
+    [Fact]
     public async Task InvokeAsync_QuandoCredenciaisAWS_DevePassarParametrosCorretos()
     {
         // Arrange
