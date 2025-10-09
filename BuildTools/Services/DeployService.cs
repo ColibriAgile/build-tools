@@ -24,7 +24,7 @@ public sealed class DeployService
     IMarketplaceService marketplaceService,
     IAnsiConsole console
 ) : IDeployService
-{    
+{
     private const string PREFIX_PRODUCAO = "packages";
     private const string PREFIX_DESENVOLVIMENTO = "packages-dev";
     private const string PREFIX_STAGE = "packages-stage";
@@ -34,6 +34,9 @@ public sealed class DeployService
     /// </summary>
     /// <param name="pasta">Pasta contendo os arquivos .dat e .cmpkg.</param>
     /// <param name="ambiente">Ambiente de deploy (desenvolvimento, producao, stage).</param>
+    /// <param name="bucketName">
+    /// O nome do bucket S3 para upload.
+    /// </param>
     /// <param name="urlMarketplace">URL do marketplace (opcional).</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
     /// <param name="forcar">Força o upload mesmo se o arquivo já existir.</param>
@@ -216,6 +219,9 @@ public sealed class DeployService
     /// </summary>
     /// <param name="arquivo">Arquivo a ser processado.</param>
     /// <param name="ambiente">Ambiente de deploy.</param>
+    /// <param name="bucketName">
+    /// O nome do bucket S3 para upload.
+    /// </param>
     /// <param name="urlMarketplace">URL do marketplace.</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
     /// <param name="forcar">Força o upload mesmo se o arquivo já existir.</param>

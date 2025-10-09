@@ -206,7 +206,7 @@ public sealed class DeployCommand : Command
                 _console.MarkupLineInterpolated($"[red][[ERROR]] Deploy falhou para {resultado.ArquivosFalharam.Count} arquivo(s).[/]");
 
             if (resultado.ArquivosEnviados.Count == 0)
-                _console.MarkupLine("[red][[ERROR]] Nenhum arquivo foi enviado. Verifique se os arquivos .cmpkg existem na pasta especificada.[/]");
+                _console.MarkupLine("[red][[ERROR]] Nenhum arquivo foi enviado. Verifique se os arquivos .cmpkg e manifesto.dat existem na pasta especificada.[/]");
 
             _console.MarkupLine("[yellow][[WARN]] Alguns arquivos falharam no deploy. Verifique o resumo para detalhes.[/]");
             _console.MarkupLineInterpolated($"[green] Arquivos processados: {totalArquivos} | Enviados: {resultado.ArquivosEnviados.Count} | Ignorados: {resultado.ArquivosIgnorados.Count} | Falhas: {resultado.ArquivosFalharam.Count}[/]");
