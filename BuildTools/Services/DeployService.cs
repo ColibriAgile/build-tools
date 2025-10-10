@@ -150,8 +150,9 @@ public sealed class DeployService
                         continue;
                     }
 
-                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {arquivosCmpkg[0]} para {nomeArquivoCmpkg}[/]");
-                    fileSystem.File.Move(Path.Combine(pasta, arquivosCmpkg[0]), caminhoArquivoCmpkg, true);
+                    var nomeArquivoEncontrado = fileSystem.Path.GetFileName(arquivosCmpkg[0]);
+                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {nomeArquivoEncontrado} para {nomeArquivoCmpkg}[/]");
+                    fileSystem.File.Move(arquivosCmpkg[0], caminhoArquivoCmpkg, true);
                 }
 
                 var arquivo = new DeployArquivo
