@@ -1,17 +1,16 @@
 using System.Security.Cryptography;
-using System.Text;
 
 namespace BuildTools.Services;
 
-public class AssinadorArquivo : IAssinadorArquivo
+public sealed class AssinadorArquivo : IAssinadorArquivo
 {
-    private static readonly byte[] Complemento = Encoding.UTF8.GetBytes("*(&*&¨%ASDFG");
+    private static readonly byte[] _complemento = "*(&*&¨%ASDFG"u8.ToArray();
 
     private static byte[] GerarHash(byte[] bytes)
     {
-        var buffer = new byte[Complemento.Length + bytes.Length];
-        Array.Copy(Complemento, 0, buffer, 0, Complemento.Length);
-        Array.Copy(bytes, 0, buffer, Complemento.Length, bytes.Length);
+        var buffer = new byte[_complemento.Length + bytes.Length];
+        Array.Copy(_complemento, 0, buffer, 0, _complemento.Length);
+        Array.Copy(bytes, 0, buffer, _complemento.Length, bytes.Length);
 
         return MD5.HashData(buffer);
     }
@@ -86,12 +85,6 @@ public class AssinadorArquivo : IAssinadorArquivo
         if (array1.Length != array2.Length)
             return false;
 
-        for (int i = 0; i < array1.Length; i++)
-        {
-            if (array1[i] != array2[i])
-                return false;
-        }
-
-        return true;
+        return !array1.Where((t, i) => t != array2[i]).Any();
     }
 }

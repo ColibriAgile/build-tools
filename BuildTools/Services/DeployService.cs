@@ -24,7 +24,7 @@ public sealed class DeployService
     IMarketplaceService marketplaceService,
     IAnsiConsole console
 ) : IDeployService
-{    
+{
     private const string PREFIX_PRODUCAO = "packages";
     private const string PREFIX_DESENVOLVIMENTO = "packages-dev";
     private const string PREFIX_STAGE = "packages-stage";
@@ -34,6 +34,9 @@ public sealed class DeployService
     /// </summary>
     /// <param name="pasta">Pasta contendo os arquivos .dat e .cmpkg.</param>
     /// <param name="ambiente">Ambiente de deploy (desenvolvimento, producao, stage).</param>
+    /// <param name="bucketName">
+    /// O nome do bucket S3 para upload.
+    /// </param>
     /// <param name="urlMarketplace">URL do marketplace (opcional).</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
     /// <param name="forcar">Força o upload mesmo se o arquivo já existir.</param>
@@ -135,7 +138,7 @@ public sealed class DeployService
 
                 if (!fileSystem.File.Exists(caminhoArquivoCmpkg))
                 {
-                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado: {nomeArquivoCmpkg}[/]");
+                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado: \"{caminhoArquivoCmpkg}\"[/]");
 
                     // Procurar por qualquer arquivo .cmpkg na pasta
                     var arquivosCmpkg = fileSystem.Directory.GetFiles(pasta, "*.cmpkg");
@@ -147,16 +150,15 @@ public sealed class DeployService
                         continue;
                     }
 
-                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {arquivosCmpkg[0]} para {nomeArquivoCmpkg}[/]");
-                    fileSystem.File.Move(Path.Combine(pasta, arquivosCmpkg[0]), caminhoArquivoCmpkg, true);
+                    var nomeArquivoEncontrado = fileSystem.Path.GetFileName(arquivosCmpkg[0]);
+                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {nomeArquivoEncontrado} para {nomeArquivoCmpkg}[/]");
+                    fileSystem.File.Move(arquivosCmpkg[0], caminhoArquivoCmpkg, true);
                 }
-
-                var nomeArquivoS3 = fileSystem.Path.GetFileName(caminhoArquivoCmpkg);
 
                 var arquivo = new DeployArquivo
                 {
                     CaminhoArquivo = caminhoArquivoCmpkg,
-                    NomeArquivoS3 = nomeArquivoS3,
+                    NomeArquivoS3 = nomeArquivoCmpkg,
                     Manifesto = manifesto
                 };
 
@@ -216,6 +218,9 @@ public sealed class DeployService
     /// </summary>
     /// <param name="arquivo">Arquivo a ser processado.</param>
     /// <param name="ambiente">Ambiente de deploy.</param>
+    /// <param name="bucketName">
+    /// O nome do bucket S3 para upload.
+    /// </param>
     /// <param name="urlMarketplace">URL do marketplace.</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
     /// <param name="forcar">Força o upload mesmo se o arquivo já existir.</param>
