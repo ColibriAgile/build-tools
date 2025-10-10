@@ -138,7 +138,7 @@ public sealed class DeployService
 
                 if (!fileSystem.File.Exists(caminhoArquivoCmpkg))
                 {
-                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado: {nomeArquivoCmpkg}[/]");
+                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado: \"{caminhoArquivoCmpkg}\"[/]");
 
                     // Procurar por qualquer arquivo .cmpkg na pasta
                     var arquivosCmpkg = fileSystem.Directory.GetFiles(pasta, "*.cmpkg");
@@ -154,12 +154,10 @@ public sealed class DeployService
                     fileSystem.File.Move(Path.Combine(pasta, arquivosCmpkg[0]), caminhoArquivoCmpkg, true);
                 }
 
-                var nomeArquivoS3 = fileSystem.Path.GetFileName(caminhoArquivoCmpkg);
-
                 var arquivo = new DeployArquivo
                 {
                     CaminhoArquivo = caminhoArquivoCmpkg,
-                    NomeArquivoS3 = nomeArquivoS3,
+                    NomeArquivoS3 = nomeArquivoCmpkg,
                     Manifesto = manifesto
                 };
 
