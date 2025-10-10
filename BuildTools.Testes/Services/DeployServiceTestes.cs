@@ -351,7 +351,7 @@ public sealed class DeployServiceTestes
         _console.Output.ShouldContain("WARN");
         _console.Output.ShouldContain("Arquivo .cmpkg não encontrado");
         _console.Output.ShouldContain("Renomeando arquivo");
-        _fileSystem.File.Received().Move(Path.Combine(PASTA_TESTES, "teste.cmpkg"), Path.Combine(PASTA_TESTES, "TestePacote_1_0_0.cmpkg"), true);
+        _fileSystem.File.Received().Move("teste.cmpkg", Path.Combine(PASTA_TESTES, "TestePacote_1_0_0.cmpkg"), true);
     }
 
     [Fact]
