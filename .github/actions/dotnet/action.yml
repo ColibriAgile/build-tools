@@ -1,0 +1,50 @@
+name: 'Executa um comando dotnet'
+description: 'Executa um comando dotnet com configurações customizáveis'
+
+inputs:
+  file:
+    description: 'Caminho do arquivo .csproj ou .sln. Pode ser um único arquivo ou uma pasta.'
+    required: true
+    default: ''
+  command:
+    description: 'Comando a ser executado. Exemplo: publish, build, test, etc.'
+    required: true
+    default: 'build'
+  target-folder:
+    description: 'Pasta de destino para o resultado (opcional).'
+    required: false
+    default: ''
+  additional-args:
+    description: 'Argumentos adicionais para o comando (ex: --property:PublishSingleFile=true).'
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: 'Executar comando dotnet'
+      shell: pwsh
+      run: |
+        $currentDir = Get-Location
+        Write-Host ""
+        Write-Host "📁 Diretório atual: $currentDir"
+        Write-Host ""
+
+        $command = '${{ inputs.command }}'
+        $filePath = '${{ inputs.file }}'
+        $targetFolder = '${{ inputs.target-folder }}'
+        $additionalArgs = '${{ inputs.additional-args }}'
+
+        $args = @($command)
+        if (-not [string]::IsNullOrEmpty($filePath)) { $args += $filePath }
+        if (-not [string]::IsNullOrEmpty($targetFolder)) { $args += '-o'; $args += $targetFolder }
+        if (-not [string]::IsNullOrEmpty($additionalArgs)) { $args += ($additionalArgs -split '\s+') }
+
+        Write-Host "Comando completo: dotnet $($args -join ' ')"
+
+        & dotnet @args
+
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "Comando dotnet falhou com código $LASTEXITCODE"
+          exit $LASTEXITCODE
+        }
