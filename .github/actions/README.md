@@ -218,6 +218,13 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inputs**: `csproj-file` (único ou múltiplos), `target-folder`, `version`, `additional-publish-args`
 - **Características**: Configurações customizáveis, argumentos adicionais, processamento sequencial de múltiplos projetos, logs organizados
 
+#### dotnet (wrapper)
+
+- **Função**: Wrapper simples para executar um comando `dotnet` específico (build/publish/test) em um arquivo `.csproj` ou `.sln`.
+- **Inputs**: `file`, `command`, `target-folder`, `additional-args`
+- **Uso**: Recomendado para passos simples onde não é necessário o comportamento completo do `publish-dotnet`.
+- **Documentação**: `.github/actions/dotnet/README.md`
+
 ### 📦 Empacotamento
 
 #### assinar

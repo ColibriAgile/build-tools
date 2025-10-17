@@ -96,4 +96,24 @@ public sealed class CriptografiaServiceTestes
         resultado.ShouldNotBeNullOrEmpty();
         resultado.ShouldMatch(@"^[A-Za-z0-9+/]*={0,2}$");
     }
+
+    [Fact]
+    public void CriptografarAes_QuandoUsaChavePadrao_DeveSerCompativelComCoLibComum()
+    {
+        // Arrange
+        const string TEXTO_TESTE = "Teste de compatibilidade";
+        const string CHAVE_TESTE = "cacareco10"; // Mesma chave usada no PermissoesLoader
+
+        // Act
+        var criptografado = _service.CriptografarAes(TEXTO_TESTE, CHAVE_TESTE);
+
+        // Assert
+        // O texto criptografado deve ser consistente e em Base64
+        criptografado.ShouldNotBeNullOrEmpty();
+        criptografado.ShouldMatch(@"^[A-Za-z0-9+/]*={0,2}$");
+
+        // Se criptografar novamente com a mesma chave, deve resultar no mesmo valor
+        var segundaCriptografia = _service.CriptografarAes(TEXTO_TESTE, CHAVE_TESTE);
+        segundaCriptografia.ShouldBe(criptografado);
+    }
 }

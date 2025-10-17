@@ -8,10 +8,10 @@ namespace BuildTools.Services;
 /// </summary>
 public sealed class CriptografiaService : ICriptografiaService
 {
-    private const int KeySize = 32; // 256 bits
-    private const int IvSize = 16;  // 128 bits
-    private const int Iterations = 1000;
-    private static readonly byte[] Salt = "salt"u8.ToArray();
+    private const int KEY_SIZE = 16; // 128 bits - compatível com CoLib.Comum
+    private const int IV_SIZE = 16;  // 128 bits
+    private const int ITERATIONS = 1000;
+    private static readonly byte[] SALT = "salt"u8.ToArray();
 
     /// <inheritdoc />
     public string? CriptografarAes(string? textoPlano, string chave)
@@ -19,39 +19,35 @@ public sealed class CriptografiaService : ICriptografiaService
         if (textoPlano is null)
             return null;
 
-        var (key, iv) = GerarChaveEIv(chave);
+        GerarChaveEIv(chave, out var key, out var iv);
         var bytesTextoPlano = Encoding.UTF8.GetBytes(textoPlano);
 
         using var aes = Aes.Create();
         aes.Key = key;
         aes.IV = iv;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
 
-        using var encryptor = aes.CreateEncryptor();
-        var bytesCriptografados = encryptor.TransformFinalBlock(bytesTextoPlano, 0, bytesTextoPlano.Length);
+        using var memoryStream = new MemoryStream();
+        using var cryptoStream = new CryptoStream(memoryStream, aes.CreateEncryptor(), CryptoStreamMode.Write);
 
-        return Convert.ToBase64String(bytesCriptografados);
+        cryptoStream.Write(bytesTextoPlano, 0, bytesTextoPlano.Length);
+        cryptoStream.FlushFinalBlock();
+
+        return Convert.ToBase64String(memoryStream.ToArray());
     }
 
     /// <summary>
-    /// Gera chave e IV usando PBKDF2 com SHA1, compatível com a implementação Python.
+    /// Gera chave e IV usando PBKDF2 com SHA1, compatível com CoLib.Comum.Criptografia.
+    /// IMPORTANTE: Usa o mesmo algoritmo de CoLib.Comum para garantir compatibilidade.
     /// </summary>
-    /// <param name="senha">Senha para derivar a chave.</param>
-    /// <returns>Tupla contendo a chave (32 bytes) e IV (16 bytes).</returns>
-    private static (byte[] key, byte[] iv) GerarChaveEIv(string senha)
+    /// <param name="password">Senha para derivar a chave.</param>
+    /// <param name="key">Chave de 128 bits derivada.</param>
+    /// <param name="iv">IV de 128 bits derivado.</param>
+    private static void GerarChaveEIv(string password, out byte[] key, out byte[] iv)
     {
-        var senhaBytes = Encoding.UTF8.GetBytes(senha);
-        
-        using var pbkdf2 = new Rfc2898DeriveBytes(senhaBytes, Salt, Iterations, HashAlgorithmName.SHA1);
-        var keyMaterial = pbkdf2.GetBytes(KeySize + IvSize); // 48 bytes total
-        
-        var key = new byte[KeySize];
-        var iv = new byte[IvSize];
-        
-        Array.Copy(keyMaterial, 0, key, 0, KeySize);
-        Array.Copy(keyMaterial, KeySize, iv, 0, IvSize);
-        
-        return (key, iv);
+        // Usa o mesmo algoritmo de CoLib.Comum.Criptografia.GenerateKeyAndIv
+        using var pdb = new Rfc2898DeriveBytes(password, SALT, ITERATIONS, HashAlgorithmName.SHA1);
+
+        key = pdb.GetBytes(KEY_SIZE); // 128 bits
+        iv = pdb.GetBytes(IV_SIZE);   // 128 bits
     }
 }
