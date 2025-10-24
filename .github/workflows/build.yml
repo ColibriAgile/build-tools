@@ -62,7 +62,7 @@ jobs:
     # Faz upload do zip gerado como artifact do workflow
     - name: Upload zip to workflow artifacts
       if: success()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: BuildTools.win-64
         path: BuildTools/bin/Release/net9.0/win-x64/publish/BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip
