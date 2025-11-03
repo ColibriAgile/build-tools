@@ -258,7 +258,7 @@ runs:
       path: ${{ env.ARTIFACT_FILES }}
       name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}
       if-no-files-found: error
-      retention-days: 2
+      retention-days: 15
       
   # Prepara arquivos para release (branch production OU force-release)
   - name: Preparar arquivos para release
