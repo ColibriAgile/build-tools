@@ -19,7 +19,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AWSSDK.S3" Version="4.0.9.1" />
+    <PackageReference Include="AWSSDK.S3" Version="4.0.11.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.10" />
     <PackageReference Include="Spectre.Console" Version="0.53.0" />
     <PackageReference Include="System.CommandLine" Version="2.0.0-rc.2.25502.107" />
