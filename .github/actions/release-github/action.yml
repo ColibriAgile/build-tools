@@ -38,10 +38,10 @@ inputs:
 outputs:
   cmpkg-path:
     description: 'Caminho completo do arquivo .cmpkg gerado'
-    value: ${{ steps.empacotar.outputs.cmpkg-path }}
+    value: ${{ steps.renomear.outputs.cmpkg-path }}
   cmpkg-name:
     description: 'Nome do arquivo .cmpkg gerado'
-    value: ${{ steps.empacotar.outputs.cmpkg-name }}
+    value: ${{ steps.renomear.outputs.cmpkg-name }}
 
 runs:
   using: 'composite'
@@ -75,11 +75,60 @@ runs:
       develop: ${{ inputs.develop }}
       token: ${{ inputs.repo-key }}
 
+  # Renomeia o arquivo .cmpkg para incluir o nome do branch
+  - name: Renomear artefato com nome do branch
+    id: renomear
+    shell: pwsh
+    run: |
+      $cmpkgPath = "${{ steps.empacotar.outputs.cmpkg-path }}"
+      $cmpkgName = "${{ steps.empacotar.outputs.cmpkg-name }}"
+      $branchName = "${{ github.ref_name }}"
+      
+      Write-Host "📦 Arquivo original: $cmpkgName"
+      Write-Host "🌿 Branch: $branchName"
+      
+      # Remove caracteres inválidos do nome do branch
+      $branchClean = $branchName -replace '[\\/:*?"<>|]', '_'
+      
+      # Separa o nome e a extensão
+      $extension = [System.IO.Path]::GetExtension($cmpkgName)
+      $nameWithoutExtension = [System.IO.Path]::GetFileNameWithoutExtension($cmpkgName)
+      
+      # Procura por padrão de versão: _digitos_digitos (pode ter mais partes)
+      # Exemplo: _1_0_0 ou _2_5_3
+      if ($nameWithoutExtension -match '^(.+?)_(\d+(?:_\d+)*)$') {
+        # Encontrou padrão de versão - insere branch entre prefixo e versão
+        $prefixPart = $matches[1]
+        $versionPart = $matches[2]
+        $newName = "${prefixPart}_${branchClean}_${versionPart}${extension}"
+      } else {
+        # Sem padrão de versão - adiciona branch no final
+        $newName = "${nameWithoutExtension}_${branchClean}${extension}"
+      }
+      
+      $targetFolder = "${{ inputs.target-folder }}"
+      $newPath = Join-Path $targetFolder $newName
+      
+      Write-Host "📝 Novo nome: $newName"
+      
+      # Renomeia o arquivo
+      if (Test-Path $cmpkgPath) {
+        Rename-Item -Path $cmpkgPath -NewName $newName -Force
+        Write-Host "✅ Arquivo renomeado com sucesso!"
+      } else {
+        Write-Output "::error::Arquivo não encontrado: $cmpkgPath"
+        exit 1
+      }
+      
+      # Exporta os novos valores
+      "cmpkg-path=$newPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+      "cmpkg-name=$newName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8NoBom -Append
+
   # Publica artefatos usando a action dedicada
   - name: Publicar artefatos no GitHub
     uses: ColibriAgile/build-tools/.github/actions/publicar-artefatos@master
     with:
-      cmpkg-path: ${{ steps.empacotar.outputs.cmpkg-path }}
+      cmpkg-path: ${{ steps.renomear.outputs.cmpkg-path }}
       version: ${{ inputs.version }}
       tag-prefix: ${{ inputs.tag-prefix }}
       repo-key: ${{ inputs.repo-key }}
