@@ -6,6 +6,7 @@ Esta action é responsável por gerar instalador (opcional), empacotar artefatos
 
 - Gera instalador usando Inno Setup (opcional)
 - Empacota artefatos automaticamente usando a action `empacotar`
+- **Renomeia automaticamente o arquivo .cmpkg para incluir o nome do branch** (ex: `COL-App_master_1_0_0.cmpkg`)
 - **Delega publicação para `publicar-artefatos`** que faz:
   - Upload do arquivo .cmpkg como artefato no GitHub (branch `master`)
   - Criação de release no GitHub automaticamente (branch `production`)
@@ -69,7 +70,14 @@ Esta action é responsável por gerar instalador (opcional), empacotar artefatos
    - Usa `empacotar` para gerar arquivo .cmpkg
    - Inclui scripts SQL se `scripts-folder` fornecido
    
-3. **Publicar Artefatos**
+3. **Renomear Artefato com Nome do Branch**
+   - Renomeia automaticamente o arquivo .cmpkg para incluir o nome do branch atual
+   - O nome do branch é obtido automaticamente de `github.ref_name`
+   - Caracteres inválidos no nome do branch são substituídos por underscore
+   - Formato do nome: `{prefixo}_{branch}_{versao}.cmpkg`
+   - Exemplo: `COL-MeuApp_1_0_0.cmpkg` → `COL-MeuApp_master_1_0_0.cmpkg`
+   
+4. **Publicar Artefatos**
    - Usa `publicar-artefatos` que se comporta conforme a branch:
 
 ### Condições de Execução por Branch
@@ -111,9 +119,33 @@ A action sempre executa o empacotamento:
 4. Gera arquivo .cmpkg e manifesto.dat
 5. Disponibiliza outputs com informações do pacote gerado
 
+### Nomenclatura do Artefato com Nome do Branch
+
+Após o empacotamento, a action automaticamente renomeia o arquivo .cmpkg para incluir o nome do branch:
+
+**Comportamento:**
+- O nome do branch é obtido automaticamente de `github.ref_name`
+- Caracteres inválidos (`\/:*?"<>|`) são substituídos por underscore (`_`)
+- O nome do branch é inserido entre o prefixo e a versão do arquivo
+
+**Exemplos de Nomenclatura:**
+
+| Branch | Nome Original | Nome com Branch |
+|--------|--------------|-----------------|
+| `master` | `COL-MeuApp_1_0_0.cmpkg` | `COL-MeuApp_master_1_0_0.cmpkg` |
+| `production` | `COL-MeuApp_2_5_3.cmpkg` | `COL-MeuApp_production_2_5_3.cmpkg` |
+| `feature/nova-funcionalidade` | `MeuApp_1_2_0.cmpkg` | `MeuApp_feature_nova-funcionalidade_1_2_0.cmpkg` |
+| `hotfix/correcao-bug` | `APP_3_0_1.cmpkg` | `APP_hotfix_correcao-bug_3_0_1.cmpkg` |
+
+**Benefícios:**
+- Facilita a identificação da origem do artefato
+- Permite múltiplos artefatos da mesma versão de branches diferentes
+- Melhora a rastreabilidade em ambientes de CI/CD
+- Não requer alterações no código ou manifesto do projeto
+
 ### Publicação
 
-Após empacotamento, usa a action `publicar-artefatos`:
+Após empacotamento e renomeação, usa a action `publicar-artefatos`:
 
 1. Recebe o caminho do .cmpkg gerado
 2. Comportamento automático conforme a branch
