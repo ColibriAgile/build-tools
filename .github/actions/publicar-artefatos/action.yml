@@ -286,8 +286,8 @@ runs:
           Write-Host "✅ manifesto.dat incluído na release"
       }
       
-      # Prepara string com os arquivos (cada um em uma linha)
-      $filesForRelease = $allFiles -join [Environment]::NewLine
+      # Cria lista de arquivos formatada (um por linha)
+      $filesForRelease = ($allFiles | ForEach-Object { "`"$_`"" }) -join "`n"
       
       # Define output usando here-document para múltiplas linhas
       "files-for-release<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
