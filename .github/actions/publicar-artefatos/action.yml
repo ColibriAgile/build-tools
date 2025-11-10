@@ -295,8 +295,13 @@ runs:
           Write-Host "✅ Validado: $file"
       }
       
+      # Converte caminhos para usar / (Windows requer isso para o softprops/action-gh-release)
+      $normalizedFiles = $allFiles | ForEach-Object {
+          $_ -replace '\\', '/'
+      }
+      
       # Cria lista de arquivos separada por nova linha (formato esperado pelo softprops/action-gh-release)
-      $filesForRelease = $allFiles -join "`n"
+      $filesForRelease = $normalizedFiles -join "`n"
       
       # Define output usando here-document para múltiplas linhas
       "files-for-release<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
