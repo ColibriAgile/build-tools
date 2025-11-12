@@ -675,5 +675,134 @@ function Test-ExecutableVersion {
   }
 }
 
+<#
+.SYNOPSIS
+    Gera um arquivo de recurso (.rc) com informações de versão para Delphi
+    
+.DESCRIPTION
+    Esta função cria ou sobrescreve um arquivo de recurso (.rc) com informações de versão
+    no formato compatível com o compilador de recursos do Delphi (brcc32.exe)
+    
+.PARAMETER DprPath
+    Caminho completo para o arquivo .dpr do projeto
+    
+.PARAMETER VersionString
+    String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: "2.1.0.42")
+    
+.PARAMETER ProductName
+    Nome do produto (opcional, padrão: nome do arquivo .dpr sem extensão)
+    
+.PARAMETER CompanyName
+    Nome da empresa (opcional, padrão: vazio)
+    
+.EXAMPLE
+    New-DelphiVersionResource -DprPath "C:\src\MyApp.dpr" -VersionString "2.1.0.42"
+    Cria o arquivo "C:\src\MyApp.Version.rc" com informações de versão
+    
+.NOTES
+    - O arquivo .rc gerado é compatível com brcc32.exe do Delphi XE2
+    - O arquivo é criado no mesmo diretório do .dpr com o sufixo .Version.rc
+    - Retorna o caminho completo do arquivo .rc criado
+#>
+function New-DelphiVersionResource {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$DprPath,
+        
+    [Parameter(Mandatory = $true)]
+    [string]$VersionString,
+        
+    [Parameter(Mandatory = $false)]
+    [string]$ProductName = "",
+        
+    [Parameter(Mandatory = $false)]
+    [string]$CompanyName = ""
+  )
+    
+  # Valida se o arquivo .dpr existe
+  if (-not (Test-Path $DprPath)) {
+    Write-Output "::error:: ❌ Arquivo DPR não encontrado: $DprPath"
+    return $null
+  }
+    
+  # Valida o formato da versão
+  $versionParts = $VersionString -split '\.'
+  if ($versionParts.Count -ne 4) {
+    Write-Output "::error:: ❌ Formato de versão inválido: '$VersionString'. Esperado formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42)"
+    return $null
+  }
+    
+  # Valida que cada parte é um número
+  foreach ($part in $versionParts) {
+    $number = 0
+    if (-not [int]::TryParse($part, [ref]$number)) {
+      Write-Output "::error:: ❌ Formato de versão inválido: '$VersionString'. Todas as partes devem ser números"
+      return $null
+    }
+  }
+    
+  # Define o nome do produto baseado no nome do .dpr se não fornecido
+  if ([string]::IsNullOrWhiteSpace($ProductName)) {
+    $ProductName = [System.IO.Path]::GetFileNameWithoutExtension($DprPath)
+  }
+    
+  # Cria o caminho do arquivo .rc
+  $dprDir = [System.IO.Path]::GetDirectoryName($DprPath)
+  $dprBaseName = [System.IO.Path]::GetFileNameWithoutExtension($DprPath)
+  $rcPath = Join-Path $dprDir "$dprBaseName.Version.rc"
+    
+  Write-Host "ℹ️ Gerando arquivo de recurso de versão..."
+  Write-Host "   Arquivo DPR: $DprPath"
+  Write-Host "   Versão: $VersionString"
+  Write-Host "   Produto: $ProductName"
+  Write-Host "   Arquivo RC: $rcPath"
+    
+  # Converte a versão para o formato do Windows (virgulas ao invés de pontos)
+  $versionComma = $VersionString.Replace('.', ',')
+    
+  # Gera o conteúdo do arquivo .rc
+  $rcContent = @"
+1 VERSIONINFO
+FILEVERSION $versionComma
+PRODUCTVERSION $versionComma
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "$CompanyName"
+            VALUE "FileDescription", "$ProductName"
+            VALUE "FileVersion", "$VersionString"
+            VALUE "InternalName", "$dprBaseName"
+            VALUE "LegalCopyright", ""
+            VALUE "OriginalFilename", "$dprBaseName.exe"
+            VALUE "ProductName", "$ProductName"
+            VALUE "ProductVersion", "$VersionString"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+"@
+    
+  try {
+    # Escreve o arquivo .rc
+    Set-Content -Path $rcPath -Value $rcContent -Encoding ASCII
+    Write-Host "✅ Arquivo de recurso criado com sucesso: $rcPath"
+    return $rcPath
+  }
+  catch {
+    Write-Output "::error:: ❌ Erro ao criar arquivo de recurso: $($_.Exception.Message)"
+    return $null
+  }
+}
+
 # Exporta as funções para uso externo
-Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder, Copy-LogConfigToOutput, Get-FileVersion, Test-ExecutableVersion
+Export-ModuleMember -Function Split-CommandLineArgs, Invoke-DelphiCompiler, Set-DelphiEnvironment, Get-DelphiCompileOptions, Invoke-XE2MSBuild, Copy-DfmsToDcuFolder, Copy-LogConfigToOutput, Get-FileVersion, Test-ExecutableVersion, New-DelphiVersionResource
