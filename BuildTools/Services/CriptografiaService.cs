@@ -11,7 +11,7 @@ public sealed class CriptografiaService : ICriptografiaService
     private const int KEY_SIZE = 16; // 128 bits - compatível com CoLib.Comum
     private const int IV_SIZE = 16;  // 128 bits
     private const int ITERATIONS = 1000;
-    private static readonly byte[] SALT = "salt"u8.ToArray();
+    private static readonly byte[] _salt = "salt"u8.ToArray();
 
     /// <inheritdoc />
     public string? CriptografarAes(string? textoPlano, string chave)
@@ -45,7 +45,9 @@ public sealed class CriptografiaService : ICriptografiaService
     private static void GerarChaveEIv(string password, out byte[] key, out byte[] iv)
     {
         // Usa o mesmo algoritmo de CoLib.Comum.Criptografia.GenerateKeyAndIv
-        using var pdb = new Rfc2898DeriveBytes(password, SALT, ITERATIONS, HashAlgorithmName.SHA1);
+        #pragma warning disable SYSLIB0060
+        using var pdb = new Rfc2898DeriveBytes(password, _salt, ITERATIONS, HashAlgorithmName.SHA1);
+        #pragma warning restore SYSLIB0060
 
         key = pdb.GetBytes(KEY_SIZE); // 128 bits
         iv = pdb.GetBytes(IV_SIZE);   // 128 bits
