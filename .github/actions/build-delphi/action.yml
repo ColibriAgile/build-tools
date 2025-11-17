@@ -11,6 +11,10 @@ inputs:
   exe-folder:
     description: Pasta onde o executável será gerado
     required: true
+  version:
+    description: 'String de versão no formato MAJOR.MINOR.RELEASE.BUILD (ex: 2.1.0.42) para definir a versão do executável'
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -112,6 +116,33 @@ runs:
 
       Write-Host ""
 
+      # Gera arquivo de recurso de versão se o parâmetro version foi fornecido
+      $versionResourceFile = $null
+      $versionResourceFileRes = $null
+      $versaoFornecida = "${{ inputs.version }}"
+      
+      if (-not [string]::IsNullOrWhiteSpace($versaoFornecida)) {
+          Write-Host "======================================================================="
+          Write-Host "Gerando arquivo de recurso de versão"
+          Write-Host "======================================================================="
+          $versionResourceFile = New-DelphiVersionResource -DprPath $arquivoDpr -VersionString $versaoFornecida
+          
+          if ($null -eq $versionResourceFile) {
+              throw "Falha ao gerar arquivo de recurso de versão"
+          }
+          
+          $versionResourceFileRes = [System.IO.Path]::ChangeExtension($versionResourceFile, ".res")
+          
+          Write-Host "Compilando arquivo de recurso de versão: $versionResourceFile"
+          & "C:\Program Files (x86)\Embarcadero\RAD Studio\9.0\bin\brcc32.exe" "$versionResourceFile" -fo"$versionResourceFileRes"
+          
+          if ($LASTEXITCODE -ne 0) {
+              throw "Falha na compilação do arquivo de recursos de versão $versionResourceFile"
+          }
+          Write-Host "✅ Arquivo de recurso de versão compilado com sucesso"
+          Write-Host ""
+      }
+
       Write-Host "======================================================================="
       Write-Host "Compilando $arquivoDpr"
       Write-Host "Executável: $delphiExe"
@@ -141,4 +172,26 @@ runs:
 
       if (Test-Path $logConfig) {
           Copy-Item $logConfig $pastaExe -Force
+      }
+      
+      # Valida a versão do executável se foi fornecida
+      if (-not [string]::IsNullOrWhiteSpace($versaoFornecida)) {
+          Write-Host ""
+          Write-Host "======================================================================="
+          Write-Host "Validando versão do executável"
+          Write-Host "======================================================================="
+          
+          $nomeExe = [System.IO.Path]::GetFileNameWithoutExtension($arquivoDpr) + ".exe"
+          $caminhoExe = Join-Path $pastaExe $nomeExe
+          
+          if (-not (Test-Path $caminhoExe)) {
+              Write-Output "::warning:: ⚠️ Executável não encontrado: $caminhoExe"
+              Write-Output "::warning:: ⚠️ A validação de versão será ignorada"
+          } else {
+              $resultado = Test-ExecutableVersion -ExePath $caminhoExe -ExpectedVersion $versaoFornecida
+              
+              if (-not $resultado) {
+                  throw "Falha na validação de versão do executável $nomeExe"
+              }
+          }
       }

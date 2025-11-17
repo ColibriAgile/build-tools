@@ -10,6 +10,8 @@ Esta action executa o build de um projeto Delphi XE2, incluindo o suporte para b
 - ✅ Build do projeto principal (.dpr)
 - ✅ Gerenciamento automático de paths e dependências
 - ✅ Cópia automática de arquivos .dcp e configurações de log
+- ✅ Definição automática de versão do executável (opcional)
+- ✅ Validação da versão do executável gerado (quando versão especificada)
 - ✅ Tratamento de erros com falha rápida
 - ✅ Log detalhado do processo de compilação
 
@@ -39,6 +41,10 @@ Esta action executa o build de um projeto Delphi XE2, incluindo o suporte para b
 ### `pasta-exe`
 
 **Obrigatório** Pasta onde o executável será gerado.
+
+### `version`
+
+**Opcional** String de versão no formato `MAJOR.MINOR.RELEASE.BUILD` (ex: `2.1.0.42`) para definir a versão do executável. Se fornecida, gera automaticamente um arquivo de recurso de versão e valida que o executável gerado possui a versão especificada.
 
 ## Estrutura de Projeto Esperada
 
@@ -90,6 +96,7 @@ jobs:
         arquivo-dpr: './src/MeuProjeto.dpr'
         pasta-base: './'
         pasta-exe: './bin'
+        version: '2.1.0.42'  # Opcional: define a versão do executável
     
     - name: Upload artefatos
       uses: actions/upload-artifact@v4
@@ -124,6 +131,14 @@ A action executa os seguintes passos:
 
 - Compila o arquivo `.dpr` especificado
 - Copia arquivo de configuração de log (se existir)
+
+### 5. **Definição de Versão do Executável** (opcional)
+
+Se o parâmetro `version` for fornecido:
+
+- Gera automaticamente um arquivo `.Version.rc` com informações de versão
+- Compila o arquivo de recurso usando `brcc32.exe`
+- Valida que o executável gerado possui a versão especificada
 
 ## Parâmetros de Compilação
 
