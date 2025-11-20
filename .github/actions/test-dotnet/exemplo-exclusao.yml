@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v6
       with:
         # Não baixar submódulos para os testes principais
         submodules: false
@@ -36,7 +36,7 @@ jobs:
     needs: test-main-projects
     
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v6
       with:
         submodules: false
     
@@ -56,7 +56,7 @@ jobs:
     if: contains(github.event.head_commit.modified, 'submodules/') || github.event_name == 'workflow_dispatch'
     
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v6
       with:
         submodules: recursive
     
@@ -89,7 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v6
     
     - name: Executar ${{ matrix.category.name }}
       uses: ./.github/actions/test-dotnet
