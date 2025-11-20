@@ -67,7 +67,7 @@ runs:
         Write-Host ""
 
     - name: Checkout       
-      uses: actions/checkout@v5
+      uses: actions/checkout@v6
       with:
         path: repo
         ref: ${{ github.ref_name }}

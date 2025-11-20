@@ -13,7 +13,7 @@ jobs:
     steps:
     # Faz o checkout do código-fonte do repositório
     - name: Checkout code
-      uses: actions/checkout@v5
+      uses: actions/checkout@v6
       with: 
         fetch-depth: 0
         fetch-tags: true      

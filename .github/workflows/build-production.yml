@@ -12,7 +12,7 @@ jobs:
     steps:
       # Faz o checkout do código-fonte do repositório
       - name: Checkout code
-        uses: actions/checkout@v5        
+        uses: actions/checkout@v6        
           
       # Restaura as dependências do projeto
       - name: Restore dependencies
