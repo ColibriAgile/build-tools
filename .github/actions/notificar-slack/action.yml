@@ -154,7 +154,7 @@ runs:
                 {
                   "type": "mrkdwn",
                   "text": "'$AUTHOR_LINK'"
-                }$DOWNLOAD_BLOCK
+                }'"$DOWNLOAD_BLOCK"'
               ]
             }
           ]
