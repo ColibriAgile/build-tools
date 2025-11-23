@@ -114,7 +114,7 @@ runs:
 
             if [ -n "$DOWNLOAD_URL" ]; then
               echo "✅ Link direto encontrado: $DOWNLOAD_URL"
-              DOWNLOAD_TEXT=":arrow_down: <$DOWNLOAD_URL|Download>"
+              DOWNLOAD_TEXT=":arrow_down: <$DOWNLOAD_URL|download>"
             else
               echo '::warning:: ⚠️ Script executado, mas nenhum link foi retornado (possivelmente sem artefatos).'
             fi
