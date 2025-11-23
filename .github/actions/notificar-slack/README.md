@@ -21,6 +21,10 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 
 **Obrigatório** - Título do commit que será exibido na notificação. Geralmente obtido através do título do commit ou mensagem personalizada.
 
+### `token`
+
+**Opcional** - Token do GitHub com permissão `actions:read` para gerar o link direto de download do artefato. Caso não seja informado, o action utiliza automaticamente `${{ github.token }}` disponibilizado pelo workflow.
+
 ## Contextos Suportados
 
 ### 1. Contexto Traditional (push, pull_request, schedule)

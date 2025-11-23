@@ -8,12 +8,17 @@ inputs:
   commit-title:
     required: true
     description: "Título do commit para exibir na notificação"
+  token:
+    required: false
+    description: "GitHub token com permissão actions:read"
 
 runs:
   using: "composite"
   steps:
     - name: Enviar notificação
       shell: sh
+      env:
+        GITHUB_TOKEN: ${{ inputs.token || github.token }}
       run: |
         # Garante que o script pare em caso de erro
         set -e
