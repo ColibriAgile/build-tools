@@ -8,7 +8,7 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 - 🎨 **Status Visual**: Emojis coloridos baseados no resultado do job/workflow
 - 🔄 **Contexto Inteligente**: Detecta automaticamente diferentes tipos de eventos (push, schedule, workflow_run)
 - 👤 **Informações do Autor**: Inclui avatar e link do GitHub do autor
-- 🔗 **Links Úteis**: Links diretos para commit, build, artefatos e repositório
+- 🔗 **Links Úteis**: Links diretos para commit, build, download e repositório
 - 🌿 **Suporte a Branch**: Exibe a branch onde o workflow está executando
 
 ## Inputs
@@ -90,7 +90,7 @@ A notificação no Slack segue este formato:
 
 **Título do Commit ou Workflow**
 
-**Workflow:** #42  **Commit:** abc1234  **Publicado por:** 👤 usuario  📚 Artefatos
+**Workflow:** #42  **Commit:** abc1234  **Publicado por:** 👤 usuario  ⬇️ Download
 ```
 
 ## Status e Emojis
@@ -136,6 +136,7 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - GitHub Actions environment
 - Slack webhook configurado
 - Shell `sh` disponível (padrão em runners Ubuntu/macOS)
+- `GITHUB_TOKEN` com permissão `actions:read` (padrão) para gerar o link direto de download
 
 ## Limitações
 
@@ -164,6 +165,7 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 - Certifique-se de que `titulo_commit` não contém caracteres especiais que quebrem o JSON
 - Verifique se as variáveis do GitHub Actions estão disponíveis no contexto
+- Caso o link de download não apareça, confirme que há ao menos um artefato disponível para o run e que o token configurado possui permissão de leitura (`actions:read`)
 
 ### Contexto workflow_run
 

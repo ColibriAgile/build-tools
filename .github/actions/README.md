@@ -346,7 +346,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 
 - **Função**: Envia notificações para Slack
 - **Inputs**: `webhook`, `titulo_commit`
-- **Características**: Suporte a workflow_run, formatação rica
+- **Características**: Suporte a workflow_run, formatação rica, link direto para download do artefato mais recente
 
 #### limpar-ambiente
 
