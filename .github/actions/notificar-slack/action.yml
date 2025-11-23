@@ -96,16 +96,31 @@ runs:
 
         # Tenta descobrir o link direto do primeiro artefato disponível
         DOWNLOAD_TEXT=""
+        DOWNLOAD_URL=""
         if [ -n "$GITHUB_TOKEN" ] && [ -n "$ARTIFACTS_API_URL" ]; then
+          echo "::group::🔍 Resolvendo link direto do artefato"
+          echo "🔐 Token disponível e endpoint de artefatos configurado"
+          echo "📥 API: $ARTIFACTS_API_URL"
+
           SCRIPT_PATH="$GITHUB_ACTION_PATH/scripts/resolve_artifact_download.py"
           if [ -f "$SCRIPT_PATH" ]; then
+            echo "🧮 Executando script auxiliar: $SCRIPT_PATH"
             DOWNLOAD_URL=$(python3 "$SCRIPT_PATH" || true)
+
             if [ -n "$DOWNLOAD_URL" ]; then
+              echo "✅ Link direto encontrado: $DOWNLOAD_URL"
               DOWNLOAD_TEXT=":arrow_down: <$DOWNLOAD_URL|Download>"
+            else
+              echo '::warning:: ⚠️ Script executado, mas nenhum link foi retornado (possivelmente sem artefatos).'
             fi
           else
             echo '::warning:: ⚠️ Script para resolver link de download não encontrado.'
           fi
+          echo "::endgroup::"
+        elif [ -z "$GITHUB_TOKEN" ]; then
+          echo '::warning:: ⚠️ Variável GITHUB_TOKEN vazia, não é possível gerar link direto de download.'
+        else
+          echo '::warning:: ⚠️ Endpoint de artefatos não disponível, pulando geração de link direto.'
         fi
 
         DOWNLOAD_BLOCK=""
