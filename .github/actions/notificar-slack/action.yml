@@ -19,6 +19,7 @@ runs:
       shell: sh
       env:
         GITHUB_TOKEN: ${{ inputs.token || github.token }}
+        COMMIT_TITLE: ${{ inputs.commit-title }}
       run: |
         # Garante que o script pare em caso de erro
         set -e
@@ -57,7 +58,12 @@ runs:
 
         # Define o título e rodapé conforme o tipo de evento
         if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-          RUN_TITLE="$(echo "${{ inputs.commit-title }}" | head -n1 | sed 's/^ *//;s/ *$//')"
+          # Usa variável de ambiente para manter o título em segurança, mesmo com múltiplas linhas
+          if [ -n "${COMMIT_TITLE:-}" ]; then
+            RUN_TITLE="$(printf '%s' "$COMMIT_TITLE" | head -n1 | sed 's/^ *//;s/ *$//')"
+          else
+            RUN_TITLE="$WORKFLOW"
+          fi
           FOOTER_TEXT="Publicado por:"          
 
         elif [ "$EVENT_NAME" = "schedule" ]; then
