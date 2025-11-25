@@ -161,7 +161,7 @@ runs:
               $fileNameWithoutExt = [System.IO.Path]::GetFileNameWithoutExtension($fileName)
           }
           
-          $artifactName = "$fileNameWithoutExt-${{ github.run_number }}"
+          $artifactName = "$fileNameWithoutExt"
           Write-Host "✅ Arquivo único: '$fileName' -> '$artifactName'"
       } else {
           # Múltiplos arquivos: analisa padrões comuns
