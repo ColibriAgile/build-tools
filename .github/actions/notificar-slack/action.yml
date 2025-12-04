@@ -139,6 +139,13 @@ runs:
           DOWNLOAD_BLOCK=$(printf ',{"type":"mrkdwn","text":"%s"}' "$DOWNLOAD_TEXT")
         fi
 
+        # Verifica se deve adicionar link para o deploy (Build + Production)
+        DEPLOY_LINK_BLOCK=""
+        if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
+          DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
+          DEPLOY_LINK_BLOCK=$(printf ',{"type":"mrkdwn","text":":rocket: <%s|Deploy>"}' "$DEPLOY_URL")
+        fi
+
         # Monta o payload JSON para o Slack
         payload='{
           "blocks": [
@@ -180,7 +187,7 @@ runs:
                 {
                   "type": "mrkdwn",
                   "text": "'$AUTHOR_LINK'"
-                }'"$DOWNLOAD_BLOCK"'
+                }'"$DOWNLOAD_BLOCK"''"$DEPLOY_LINK_BLOCK"'
               ]
             }
           ]
