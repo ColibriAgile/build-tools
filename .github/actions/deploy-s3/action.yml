@@ -20,6 +20,18 @@ inputs:
 runs:
   using: composite
   steps:
+    # Garante que a pasta de pacote esteja vazia antes de baixar arquivos
+    - name: Limpar pasta pacote antes do download
+      shell: pwsh
+      run: |
+        $packagePath = Join-Path $PWD "pacote"
+        if (Test-Path $packagePath) {
+          Write-Host "Limpando $packagePath"
+          Get-ChildItem -Path $packagePath -Force | Remove-Item -Recurse -Force
+        } else {
+          New-Item -ItemType Directory -Path $packagePath | Out-Null
+        }
+
     # Busca a tag mais recente com prefixo usando a API do GitHub (não precisa clonar o repositório)
     - name: Buscar tag mais recente com prefixo (sem clone)
       id: tag
