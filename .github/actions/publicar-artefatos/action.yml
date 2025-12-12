@@ -253,7 +253,7 @@ runs:
 
   - name: Executar upload dos artefatos
     if: "!startsWith(github.ref, 'refs/heads/production') && inputs.force-release != 'true' && success()"
-    uses: actions/upload-artifact@v5
+    uses: actions/upload-artifact@v6
     with:
       path: ${{ env.ARTIFACT_FILES }}
       name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}
