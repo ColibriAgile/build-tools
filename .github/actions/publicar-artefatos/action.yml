@@ -103,7 +103,7 @@ runs:
     run: Set-Content -Path versao.txt -Value "${{ inputs.version }}"
 
   - name: Upload do arquivo de versão
-    uses: actions/upload-artifact@v4
+    uses: actions/upload-artifact@v6
     with:
       name: versao-build
       path: versao.txt
