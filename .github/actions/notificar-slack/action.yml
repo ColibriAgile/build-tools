@@ -8,6 +8,9 @@ inputs:
   commit-title:
     required: true
     description: "Título do commit para exibir na notificação"
+  version:
+    required: false
+    description: "Versão do software para exibir na notificação"
   token:
     required: false
     description: "GitHub token com permissão actions:read"
@@ -20,6 +23,7 @@ runs:
       env:
         GITHUB_TOKEN: ${{ inputs.token || github.token }}
         COMMIT_TITLE: ${{ inputs.commit-title }}
+        VERSION: ${{ inputs.version }}
       run: |
         # Garante que o script pare em caso de erro
         set -e
@@ -146,6 +150,12 @@ runs:
           DEPLOY_LINK_BLOCK=$(printf ',{"type":"mrkdwn","text":":rocket: <%s|Deploy>"}' "$DEPLOY_URL")
         fi
 
+        # Prepara exibição da versão se existir
+        VERSION_DISPLAY=""
+        if [ -n "$VERSION" ]; then
+          VERSION_DISPLAY="   \`$VERSION\`"
+        fi
+
         # Monta o payload JSON para o Slack
         payload='{
           "blocks": [
@@ -154,7 +164,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`'$VERSION_DISPLAY'"
               }
             },
             {

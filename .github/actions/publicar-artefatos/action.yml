@@ -97,8 +97,16 @@ runs:
       "cmpkg-files=$cmpkgFilesStr" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       "cmpkg-count=$($cmpkgFiles.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       "cmpkg-dir=$cmpkgDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-      
-      Write-Host "✅ Resultado: $($cmpkgFiles.Count) arquivo(s) .cmpkg processado(s)"
+
+  - name: Salvar versão para artefato
+    shell: pwsh
+    run: Set-Content -Path versao.txt -Value "${{ inputs.version }}"
+
+  - name: Upload do arquivo de versão
+    uses: actions/upload-artifact@v4
+    with:
+      name: versao-build
+      path: versao.txt
 
   - name: Processar tag prefix
     id: processar-tag-prefix
