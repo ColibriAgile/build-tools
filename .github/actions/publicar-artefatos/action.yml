@@ -103,7 +103,7 @@ runs:
     run: Set-Content -Path versao.txt -Value "${{ inputs.version }}"
 
   - name: Upload do arquivo de versão
-    uses: actions/upload-artifact@v4
+    uses: actions/upload-artifact@v6
     with:
       name: versao-build
       path: versao.txt
@@ -261,7 +261,7 @@ runs:
 
   - name: Executar upload dos artefatos
     if: "!startsWith(github.ref, 'refs/heads/production') && inputs.force-release != 'true' && success()"
-    uses: actions/upload-artifact@v5
+    uses: actions/upload-artifact@v6
     with:
       path: ${{ env.ARTIFACT_FILES }}
       name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}
