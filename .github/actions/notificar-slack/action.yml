@@ -164,7 +164,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`'$VERSION_DISPLAY'"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`   `'$VERSION_DISPLAY'`"
               }
             },
             {
