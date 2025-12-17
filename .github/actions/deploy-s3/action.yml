@@ -58,7 +58,7 @@ runs:
       if: ${{ inputs.tag-prefix == '' }}
       shell: pwsh
       run: |
-        $tag = gh release view --json tagName --jq .tagName
+        $tag = gh release view -R ${{ github.repository }} --json tagName --jq .tagName
         Write-Host "Tag encontrada: $tag"
         echo "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       env:
