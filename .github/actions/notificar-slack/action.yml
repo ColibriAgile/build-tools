@@ -38,7 +38,8 @@ runs:
           echo "✅ Arquivo versao.txt encontrado."
           echo "📄 Conteúdo do arquivo:"
           cat versao.txt
-          VERSION=$(cat versao.txt | xargs)
+          # Remove CR e LF explicitamente e depois usa xargs para trim de espaços
+          VERSION=$(cat versao.txt | tr -d '\r' | tr -d '\n' | xargs)
           echo "🔹 Versão lida (após trim): '$VERSION'"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
         else
