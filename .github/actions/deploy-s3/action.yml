@@ -52,6 +52,18 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
 
+    # Busca a tag do último release se nenhum prefixo foi informado
+    - name: Buscar tag do último release
+      id: latest_tag
+      if: ${{ inputs.tag-prefix == '' }}
+      shell: pwsh
+      run: |
+        $tag = gh release view --json tagName --jq .tagName
+        Write-Host "Tag encontrada: $tag"
+        echo "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+
     # Se tag-prefix foi informado, baixa o release correspondente à tag encontrada
     - name: Baixar o CMPKG do release filtrado
       id: download_with_tag
@@ -86,6 +98,30 @@ runs:
         echo "📁 Arquivos baixados:"
         Get-ChildItem -Path ./pacote
         echo " "
+
+    # Cria o arquivo de versão e faz upload do artefato
+    - name: Criar arquivo de versão
+      shell: pwsh
+      run: |
+        $tag = ""
+        if ("${{ inputs.tag-prefix }}" -ne "") {
+          $tag = "${{ steps.tag.outputs.tag }}"
+        } else {
+          $tag = "${{ steps.latest_tag.outputs.tag }}"
+        }
+        
+        if (-not $tag) {
+          Write-Warning "Não foi possível identificar a tag para o arquivo de versão."
+        } else {
+          Write-Host "Gerando versao.txt com a tag: $tag"
+          $tag | Out-File -FilePath versao.txt -NoNewline -Encoding utf8
+        }
+
+    - name: Upload artifact versao-build
+      uses: actions/upload-artifact@v4
+      with:
+        name: versao-build
+        path: versao.txt
 
     # Baixa o BuildTools.exe do último release do repositório ColibriAgile/build-tools
     - name: Baixar buildTools.exe do GitHub Releases

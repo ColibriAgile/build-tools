@@ -6,6 +6,7 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
 
 - 🔄 Baixa automaticamente releases do repositório atual
 - 🏷️ Suporte a filtros por prefixo de tag (opcional)
+- 📦 Gera e faz upload do artefato `versao-build` contendo a tag implantada
 - ☁️ Upload automático para bucket S3
 - 🔧 Utiliza o BuildTools para realizar o deploy
 - 📝 Listagem dos arquivos baixados para conferência
@@ -54,10 +55,15 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
    - Baixa todos os arquivos do release selecionado para `./pacote`
    - Lista os arquivos baixados para conferência
 
-3. **Download do BuildTools**:
+3. **Geração de Artefato**:
+   - Cria um arquivo `versao.txt` contendo a tag do release (ex: `v1.0.0`)
+   - Faz upload deste arquivo como um artefato chamado `versao-build`
+   - Isso permite que outras actions (como notificação) saibam qual versão foi implantada
+
+4. **Download do BuildTools**:
    - Baixa automaticamente a versão mais recente do `BuildTools.exe` do repositório `ColibriAgile/build-tools`
 
-4. **Deploy para S3**:
+5. **Deploy para S3**:
    - Executa o comando de deploy usando o BuildTools
    - Configura o ambiente como "producao"
    - Utiliza a região `us-east-1`
