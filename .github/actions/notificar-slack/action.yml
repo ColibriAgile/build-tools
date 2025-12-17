@@ -8,22 +8,43 @@ inputs:
   commit-title:
     required: true
     description: "Título do commit para exibir na notificação"
-  version:
+  run-id:
+    description: 'ID da workflow run para baixar o artefato'
     required: false
-    description: "Versão do software para exibir na notificação"
   token:
     required: false
     description: "GitHub token com permissão actions:read"
+    default: ${{ github.token }}
 
 runs:
   using: "composite"
   steps:
+    # 1. Tenta baixar o artefato SE o run-id for informado
+    - name: Download versão
+      if: ${{ inputs.run-id != '' }}
+      uses: actions/download-artifact@v7
+      with:
+        name: versao-build
+        run-id: ${{ inputs.run-id }}
+        github-token: ${{ inputs.token || github.token }}
+      continue-on-error: true
+    
+    # 2. Lê a versão e define uma variável de ambiente ou output
+    - name: Ler versão do artefato
+      shell: bash
+      run: |
+        if [ -f versao.txt ]; then
+          echo "VERSION=$(cat versao.txt)" >> $GITHUB_ENV
+        else
+          echo "VERSION=" >> $GITHUB_ENV
+        fi
+    
+    # 3. Lógica atual de notificação
     - name: Enviar notificação
       shell: sh
       env:
         GITHUB_TOKEN: ${{ inputs.token || github.token }}
         COMMIT_TITLE: ${{ inputs.commit-title }}
-        VERSION: ${{ inputs.version }}
       run: |
         # Garante que o script pare em caso de erro
         set -e
@@ -164,7 +185,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`   `'$VERSION_DISPLAY'`"
+                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`'$VERSION_DISPLAY'"
               }
             },
             {
