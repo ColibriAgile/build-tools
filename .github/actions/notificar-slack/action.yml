@@ -34,7 +34,8 @@ runs:
       shell: bash
       run: |
         if [ -f versao.txt ]; then
-          echo "VERSION=$(cat versao.txt)" >> $GITHUB_ENV
+          VERSION=$(cat versao.txt | xargs)
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
         else
           echo "VERSION=" >> $GITHUB_ENV
         fi
