@@ -33,12 +33,19 @@ runs:
     - name: Ler versão do artefato
       shell: bash
       run: |
+        echo "::group::🔍 Verificando arquivo de versão"
         if [ -f versao.txt ]; then
+          echo "✅ Arquivo versao.txt encontrado."
+          echo "📄 Conteúdo do arquivo:"
+          cat versao.txt
           VERSION=$(cat versao.txt | xargs)
+          echo "🔹 Versão lida (após trim): '$VERSION'"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
         else
+          echo "⚠️ Arquivo versao.txt não encontrado."
           echo "VERSION=" >> $GITHUB_ENV
         fi
+        echo "::endgroup::"
     
     # 3. Lógica atual de notificação
     - name: Enviar notificação
@@ -178,7 +185,12 @@ runs:
           VERSION_DISPLAY="   \`$VERSION\`"
         fi
 
+        echo "::group::🚀 Enviando notificação para o Slack"
+        echo "🔹 Versão: '$VERSION'"
+        echo "🔹 Version Display: '$VERSION_DISPLAY'"
+
         # Monta o payload JSON para o Slack
+        # Nota: Variáveis protegidas com aspas duplas para evitar quebra de string no shell
         payload='{
           "blocks": [
             { "type": "divider" },
@@ -186,14 +198,14 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`'$VERSION_DISPLAY'"
+                "text": "'"$STATUS_EMOJI"' *'"$REPO_LINK"'*   `'"$BRANCH_NAME"'`'"$VERSION_DISPLAY"'"
               }
             },
             {
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*'$RUN_TITLE'*\n "
+                "text": "*'"$RUN_TITLE"'*\n "
               }
             },
             {
@@ -201,29 +213,33 @@ runs:
               "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*'$WORKFLOW':* '$BUILD_LINK'"
+                  "text": "*'"$WORKFLOW"':* '"$BUILD_LINK"'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "'$COMMIT_TEXT'"
+                  "text": "'"$COMMIT_TEXT"'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "*'$FOOTER_TEXT'*"
+                  "text": "*'"$FOOTER_TEXT"'*"
                 },
                 {
                   "type": "image",
-                  "image_url": "'$AUTHOR_AVATAR'",
-                  "alt_text": "'$AUTHOR'"
+                  "image_url": "'"$AUTHOR_AVATAR"'",
+                  "alt_text": "'"$AUTHOR"'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "'$AUTHOR_LINK'"
+                  "text": "'"$AUTHOR_LINK"'"
                 }'"$DOWNLOAD_BLOCK"''"$DEPLOY_LINK_BLOCK"'
               ]
             }
           ]
         }'
+
+        echo "📦 Payload JSON:"
+        echo "$payload"
+        echo "::endgroup::"
 
         # Envia o payload para o Slack
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"
