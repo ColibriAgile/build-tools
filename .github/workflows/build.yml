@@ -49,13 +49,13 @@ jobs:
     # Lista os arquivos da pasta de publicação antes de criar o zip
     - name: List publish folder before zip
       if: success()
-      run: dir BuildTools/bin/Release/net9.0/win-x64/publish
+      run: dir BuildTools/bin/Release/net10.0/win-x64/publish
 
     # Cria o arquivo zip do executável publicado
     - name: Publish zip artifact
       if: success()
       run: |
-        cd BuildTools/bin/Release/net9.0/win-x64/publish
+        cd BuildTools/bin/Release/net10.0/win-x64/publish
         del BuildTools-*.zip 2>NUL
         7z a BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip .\*
 
@@ -65,7 +65,7 @@ jobs:
       uses: actions/upload-artifact@v6
       with:
         name: BuildTools.win-64
-        path: BuildTools/bin/Release/net9.0/win-x64/publish/BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip
+        path: BuildTools/bin/Release/net10.0/win-x64/publish/BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip
         if-no-files-found: ignore
         retention-days: 2
 
