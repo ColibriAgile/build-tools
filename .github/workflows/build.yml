@@ -36,7 +36,9 @@ jobs:
 
     # Restaura as dependências do projeto .NET
     - name: Restore dependencies
-      run: dotnet restore BuildTools/BuildTools.csproj
+      run: |
+        dotnet nuget locals all --clear
+        dotnet restore
 
     # Publica o executável para Windows x64, usando a versão calculada
     - name: Publish win-x64
