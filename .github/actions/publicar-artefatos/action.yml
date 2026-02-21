@@ -254,7 +254,7 @@ runs:
     uses: actions/upload-artifact@v6
     with:
       path: ${{ env.ARTIFACT_FILES }}
-      name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}
+      name: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}.zip
       if-no-files-found: error
       retention-days: 15
 
