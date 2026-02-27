@@ -312,7 +312,7 @@ runs:
 
     - name: Publicar resultados dos testes
       if: always()
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: test-results-${{ github.run_id }}
         path: ${{ inputs.working-directory }}/repo/TestResults/**/*.trx
@@ -320,7 +320,7 @@ runs:
 
     - name: Publicar cobertura de código
       if: always()
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: code-coverage-${{ github.run_id }}
         path: ${{ inputs.working-directory }}/repo/TestResults/**/coverage.cobertura.xml

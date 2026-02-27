@@ -22,7 +22,7 @@ runs:
     # 1. Tenta baixar o artefato SE o run-id for informado
     - name: Download versão
       if: ${{ inputs.run-id != '' }}
-      uses: actions/download-artifact@v7
+      uses: actions/download-artifact@v8
       with:
         name: versao-build
         run-id: ${{ inputs.run-id }}
