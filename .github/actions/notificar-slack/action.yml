@@ -9,24 +9,24 @@ inputs:
     required: true
     description: "Título do commit para exibir na notificação"
   run-id:
-    description: 'ID da workflow run para baixar o artefato'
+    description: 'ID do workflow run de origem para baixar o artefato (opcional; em workflow_run usa automaticamente o run de origem)'
     required: false
   token:
     required: false
-    description: "GitHub token com permissão actions:read"
+    description: "GitHub token com permissão actions:read para baixar artefatos"
     default: ${{ github.token }}
 
 runs:
   using: "composite"
   steps:
-    # 1. Tenta baixar o artefato SE o run-id for informado
-    - name: Download versão
-      if: ${{ inputs.run-id != '' }}
+    # 1. Tenta baixar o artefato (em workflow_run usa automaticamente o run de origem)
+    - name: Download artefatos
+      if: ${{ inputs.run-id != '' || github.event_name == 'workflow_run' }}
       uses: actions/download-artifact@v8
       with:
-        name: versao-build
-        run-id: ${{ inputs.run-id }}
+        run-id: ${{ inputs.run-id != '' && inputs.run-id || github.event.workflow_run.id }}
         github-token: ${{ inputs.token || github.token }}
+        merge-multiple: true  # coloca todos os arquivos na raiz
       continue-on-error: true
     
     # 2. Lê a versão e define uma variável de ambiente ou output
@@ -52,11 +52,34 @@ runs:
     - name: Enviar notificação
       shell: sh
       env:
-        GITHUB_TOKEN: ${{ inputs.token || github.token }}
         COMMIT_TITLE: ${{ inputs.commit-title }}
       run: |
+        # ----------------------------------------------
         # Garante que o script pare em caso de erro
         set -e
+
+        # ----------------------------------------------
+        # Descobre o arquivo correto procurando pelo maior zip baixado nos artefatos
+        echo "::group::📤 Buscando Build"
+
+        ZIP_LOCALIZADO=$(find . -name "*.zip" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
+        
+        PUBLIC_DOWNLOAD_URL=""
+        if [ -n "$ZIP_LOCALIZADO" ]; then
+          FILENAME=$(basename "$ZIP_LOCALIZADO")
+          echo "📦 Fazendo upload de: $FILENAME"
+          # Faz o upload para o transfer.sh
+          PUBLIC_DOWNLOAD_URL=$(curl --silent --show-error --fail --upload-file "$ZIP_LOCALIZADO" "https://transfer.sh/$FILENAME" --max-time 120 | tr -d '\r\n' || echo "")
+        fi
+        echo "::endgroup::"
+
+        # ----------------------------------------------
+        # Monta o texto de download para o Slack
+        DOWNLOAD_TEXT=""
+        if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+          # Link direto que o Douglas e a equipe podem clicar sem login
+          DOWNLOAD_TEXT=":earth_americas: <$PUBLIC_DOWNLOAD_URL|Download Público>"
+        fi
 
         # Detecta se está rodando em workflow_run (workflow disparado por outro workflow)
         if [ -n "${{ github.event.workflow_run.name }}" ]; then
@@ -70,8 +93,6 @@ runs:
           EVENT_NAME="${{ github.event.workflow_run.event }}"
           STATUS="${{ github.event.workflow_run.conclusion }}"
           BRANCH_NAME="${{ github.event.workflow_run.head_branch }}"
-          TARGET_RUN_ID="${{ github.event.workflow_run.id }}"
-          ARTIFACTS_API_URL="${{ github.event.workflow_run.artifacts_url }}"
         else
           # Contexto tradicional (push, pull_request, schedule, etc)
           WORKFLOW="${{ github.workflow }}"
@@ -83,12 +104,7 @@ runs:
           EVENT_NAME="${{ github.event_name }}"
           STATUS="${{ job.status }}"
           BRANCH_NAME="${{ github.ref_name }}"
-          TARGET_RUN_ID="${{ github.run_id }}"
-          ARTIFACTS_API_URL="https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts"
         fi
-
-        export TARGET_RUN_ID
-        export ARTIFACTS_API_URL
 
         # Define o título e rodapé conforme o tipo de evento
         if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
@@ -138,35 +154,6 @@ runs:
         AUTHOR_LINK="<https://github.com/$AUTHOR|$AUTHOR>"
         COMMIT_TEXT="*Commit:* <$COMMIT_URL|$GITHUB_SHA_SHORT>"
         BUILD_LINK="<$BUILD_URL|$BUILD_NUMBER>"
-
-        # Tenta descobrir o link direto do primeiro artefato disponível
-        DOWNLOAD_TEXT=""
-        DOWNLOAD_URL=""
-        if [ -n "$GITHUB_TOKEN" ] && [ -n "$ARTIFACTS_API_URL" ]; then
-          echo "::group::🔍 Resolvendo link direto do artefato"
-          echo "🔐 Token disponível e endpoint de artefatos configurado"
-          echo "📥 API: $ARTIFACTS_API_URL"
-
-          SCRIPT_PATH="$GITHUB_ACTION_PATH/scripts/resolve_artifact_download.py"
-          if [ -f "$SCRIPT_PATH" ]; then
-            echo "🧮 Executando script auxiliar: $SCRIPT_PATH"
-            DOWNLOAD_URL=$(python3 "$SCRIPT_PATH" || true)
-
-            if [ -n "$DOWNLOAD_URL" ]; then
-              echo "✅ Link direto encontrado: $DOWNLOAD_URL"
-              DOWNLOAD_TEXT=":arrow_down: <$DOWNLOAD_URL|download>"
-            else
-              echo '::warning:: ⚠️ Script executado, mas nenhum link foi retornado (possivelmente sem artefatos).'
-            fi
-          else
-            echo '::warning:: ⚠️ Script para resolver link de download não encontrado.'
-          fi
-          echo "::endgroup::"
-        elif [ -z "$GITHUB_TOKEN" ]; then
-          echo '::warning:: ⚠️ Variável GITHUB_TOKEN vazia, não é possível gerar link direto de download.'
-        else
-          echo '::warning:: ⚠️ Endpoint de artefatos não disponível, pulando geração de link direto.'
-        fi
 
         DOWNLOAD_BLOCK=""
         if [ -n "$DOWNLOAD_TEXT" ]; then

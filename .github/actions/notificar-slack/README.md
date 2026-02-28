@@ -8,7 +8,7 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 - 🎨 **Status Visual**: Emojis coloridos baseados no resultado do job/workflow
 - 🔄 **Contexto Inteligente**: Detecta automaticamente diferentes tipos de eventos (push, schedule, workflow_run)
 - 👤 **Informações do Autor**: Inclui avatar e link do GitHub do autor
-- 🔗 **Links Úteis**: Links diretos para commit, build, download e repositório
+- 🔗 **Links Úteis**: Links diretos para commit, build, download público e repositório
 - 🌿 **Suporte a Branch**: Exibe a branch onde o workflow está executando
 
 ## Inputs
@@ -17,13 +17,17 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 
 **Obrigatório** - URL do Slack Webhook para enviar a notificação.
 
-### `titulo_commit`
+### `commit-title`
 
 **Obrigatório** - Título do commit que será exibido na notificação. Geralmente obtido através do título do commit ou mensagem personalizada.
 
+### `run-id`
+
+**Opcional** - ID do workflow run de origem para baixar artefatos (quando o workflow atual não é o mesmo que gerou os artefatos). Em workflows disparados por `workflow_run`, o action usa automaticamente o run de origem.
+
 ### `token`
 
-**Opcional** - Token do GitHub com permissão `actions:read` para gerar o link direto de download do artefato. Caso não seja informado, o action utiliza automaticamente `${{ github.token }}` disponibilizado pelo workflow.
+**Opcional** - Token do GitHub com permissão `actions:read` para baixar os artefatos do run de origem. Caso não seja informado, o action utiliza automaticamente `${{ github.token }}` disponibilizado pelo workflow.
 
 ## Contextos Suportados
 
@@ -47,7 +51,7 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
   uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
   with:
     webhook: ${{ secrets.SLACK_WEBHOOK }}
-    titulo_commit: ${{ github.event.head_commit.message }}
+    commit-title: ${{ github.event.head_commit.message }}
 ```
 
 ### Uso em Workflow com workflow_run
@@ -70,7 +74,7 @@ jobs:
         uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_DEPLOY }}
-          titulo_commit: "Deploy realizado com sucesso"
+          commit-title: "Deploy realizado com sucesso"
 ```
 
 ### Uso com Título Personalizado
@@ -80,7 +84,7 @@ jobs:
   uses: ColibriAgile/build-tools/.github/actions/notificar-slack  @master
   with:
     webhook: ${{ secrets.SLACK_WEBHOOK }}
-    titulo_commit: "Nova versão ${{ github.event.release.tag_name }} publicada"
+    commit-title: "Nova versão ${{ github.event.release.tag_name }} publicada"
 ```
 
 ## Formato da Notificação
@@ -94,17 +98,15 @@ A notificação no Slack segue este formato:
 
 **Título do Commit ou Workflow**
 
-**Workflow:** #42  **Commit:** abc1234  **Publicado por:** 👤 usuario  ⬇️ Download
+**Workflow:** #42  **Commit:** abc1234  **Publicado por:** 👤 usuario  🌎 Download Público
 ```
 
 ## Status e Emojis
 
-| Status | Emoji | Descrição |
-|--------|-------|-----------|
-| `success` | 🟢 | Workflow executado com sucesso |
-| `failure` | 🔴 | Workflow falhou |
-| `cancelled` | ⭕ | Workflow foi cancelado |
-| `outros` | ⚪ | Status desconhecido ou em andamento |
+- `success` 🟢 — Workflow executado com sucesso
+- `failure` 🔴 — Workflow falhou
+- `cancelled` ⭕ — Workflow foi cancelado
+- `outros` ⚪ — Status desconhecido ou em andamento
 
 ## Tipos de Evento
 
@@ -140,13 +142,14 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - GitHub Actions environment
 - Slack webhook configurado
 - Shell `sh` disponível (padrão em runners Ubuntu/macOS)
-- `GITHUB_TOKEN` com permissão `actions:read` (padrão) para gerar o link direto de download
+- `GITHUB_TOKEN` com permissão `actions:read` (padrão) para baixar artefatos de outro run quando necessário
 
 ## Limitações
 
 - Utiliza shell `sh`, portanto é compatível principalmente com runners Linux/macOS
 - Requer acesso à internet para envio da notificação
 - Depende da disponibilidade da API do Slack
+- O link de download é público (qualquer pessoa com o link consegue baixar)
 
 ## Desenvolvimento
 
@@ -169,7 +172,7 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 - Certifique-se de que `titulo_commit` não contém caracteres especiais que quebrem o JSON
 - Verifique se as variáveis do GitHub Actions estão disponíveis no contexto
-- Caso o link de download não apareça, confirme que há ao menos um artefato disponível para o run e que o token configurado possui permissão de leitura (`actions:read`)
+- Caso o link de download não apareça, confirme que há ao menos um arquivo `.zip` dentro dos artefatos do run e que o token configurado possui permissão de leitura (`actions:read`) para baixar esses artefatos
 
 ### Contexto workflow_run
 
