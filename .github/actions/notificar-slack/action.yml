@@ -68,8 +68,28 @@ runs:
         if [ -n "$ZIP_LOCALIZADO" ]; then
           FILENAME=$(basename "$ZIP_LOCALIZADO")
           echo "📦 Fazendo upload de: $FILENAME"
-          # Faz o upload para o transfer.sh
-          PUBLIC_DOWNLOAD_URL=$(curl --silent --show-error --fail --upload-file "$ZIP_LOCALIZADO" "https://transfer.sh/$FILENAME" --max-time 120 | tr -d '\r\n' || echo "")
+          # Faz o upload para o 0x0.st (retorna uma URL pública direta)
+          set +e
+          UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
+            --connect-timeout 10 --max-time 180 \
+            --retry 5 --retry-delay 2 --retry-connrefused \
+            -F "file=@$ZIP_LOCALIZADO" "https://0x0.st" 2>upload_curl_stderr.txt)
+          CURL_EXIT=$?
+          set -e
+
+          if [ $CURL_EXIT -eq 0 ]; then
+            PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
+          else
+            echo '::warning:: ⚠️ Falha ao fazer upload para 0x0.st; notificação seguirá sem link público.'
+            echo "::warning:: curl exit code: $CURL_EXIT"
+            if [ -s upload_curl_stderr.txt ]; then
+              echo "::warning:: curl stderr:"
+              cat upload_curl_stderr.txt >&2
+            fi
+            PUBLIC_DOWNLOAD_URL=""
+          fi
+
+          rm -f upload_curl_stderr.txt || true
         fi
         echo "::endgroup::"
 
@@ -77,7 +97,7 @@ runs:
         # Monta o texto de download para o Slack
         DOWNLOAD_TEXT=""
         if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
-          # Link direto que o Douglas e a equipe podem clicar sem login
+          # Link direto que a equipe pode clicar sem login
           DOWNLOAD_TEXT=":earth_americas: <$PUBLIC_DOWNLOAD_URL|Download Público>"
         fi
 

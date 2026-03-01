@@ -150,6 +150,7 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - Requer acesso à internet para envio da notificação
 - Depende da disponibilidade da API do Slack
 - O link de download é público (qualquer pessoa com o link consegue baixar)
+- O download público é gerado via upload do artefato para `https://0x0.st` (serviço externo)
 
 ## Desenvolvimento
 
@@ -170,9 +171,14 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 ### Formatação incorreta
 
-- Certifique-se de que `titulo_commit` não contém caracteres especiais que quebrem o JSON
+- Certifique-se de que `commit-title` não contém caracteres especiais que quebrem o JSON
 - Verifique se as variáveis do GitHub Actions estão disponíveis no contexto
 - Caso o link de download não apareça, confirme que há ao menos um arquivo `.zip` dentro dos artefatos do run e que o token configurado possui permissão de leitura (`actions:read`) para baixar esses artefatos
+
+### Upload para link público falha
+
+- Se aparecer warning de falha ao fazer upload para `0x0.st`, pode ser indisponibilidade do serviço ou bloqueio de rede (firewall/DNS) no runner
+- Mesmo com falha de upload, a notificação no Slack deve ser enviada (apenas sem o link público)
 
 ### Contexto workflow_run
 
