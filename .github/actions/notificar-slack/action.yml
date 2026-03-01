@@ -77,19 +77,19 @@ runs:
         if [ -n "$CMPKG_LOCALIZADO" ]; then
           FILENAME=$(basename "$CMPKG_LOCALIZADO")
           echo "📦 Fazendo upload de: $FILENAME"
-          # Faz o upload para o 0x0.st (retorna uma URL pública direta)
+          # Faz o upload para o temp.sh (retorna uma URL pública direta)
           set +e
           UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
-            --connect-timeout 10 --max-time 180 \
-            --retry 5 --retry-delay 2 --retry-connrefused \
-            -F "file=@$CMPKG_LOCALIZADO" "https://0x0.st" 2>upload_curl_stderr.txt)
+            --connect-timeout 10 --max-time 600 \
+            --retry 2 --retry-delay 2 --retry-connrefused \
+            -F "file=@$CMPKG_LOCALIZADO" "https://temp.sh/upload" 2>upload_curl_stderr.txt)
           CURL_EXIT=$?
           set -e
 
           if [ $CURL_EXIT -eq 0 ]; then
             PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
           else
-            echo '::warning:: ⚠️ Falha ao fazer upload para 0x0.st; notificação seguirá sem link público.'
+            echo '::warning:: ⚠️ Falha ao fazer upload para temp.sh; notificação seguirá sem link público.'
             echo "::warning:: curl exit code: $CURL_EXIT"
             if [ -s upload_curl_stderr.txt ]; then
               echo "::warning:: curl stderr:"

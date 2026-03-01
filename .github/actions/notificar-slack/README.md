@@ -150,7 +150,7 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - Requer acesso à internet para envio da notificação
 - Depende da disponibilidade da API do Slack
 - O link de download é público (qualquer pessoa com o link consegue baixar)
-- O download público é gerado via upload do artefato para `https://0x0.st` (serviço externo)
+- O download público é gerado via upload do arquivo `.cmpkg` para `https://temp.sh/upload` (serviço externo; arquivos expiram após alguns dias)
 
 ## Desenvolvimento
 
@@ -177,7 +177,7 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 ### Upload para link público falha
 
-- Se aparecer warning de falha ao fazer upload para `0x0.st`, pode ser indisponibilidade do serviço ou bloqueio de rede (firewall/DNS) no runner
+- Se aparecer warning de falha ao fazer upload para `temp.sh`, pode ser indisponibilidade do serviço ou bloqueio de rede (firewall/DNS) no runner
 - Mesmo com falha de upload, a notificação no Slack deve ser enviada (apenas sem o link público)
 
 ### Contexto workflow_run
