@@ -88,6 +88,12 @@ runs:
 
           if [ $CURL_EXIT -eq 0 ]; then
             PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
+
+            if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+              echo "::notice:: ✅ Link público gerado: $PUBLIC_DOWNLOAD_URL"
+            else
+              echo '::warning:: ⚠️ Upload retornou sucesso, mas a URL veio vazia.'
+            fi
           else
             echo '::warning:: ⚠️ Falha ao fazer upload para temp.sh; notificação seguirá sem link público.'
             echo "::warning:: curl exit code: $CURL_EXIT"
