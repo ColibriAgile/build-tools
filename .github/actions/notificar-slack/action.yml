@@ -28,6 +28,15 @@ runs:
         github-token: ${{ inputs.token || github.token }}
         merge-multiple: true  # coloca todos os arquivos na raiz
       continue-on-error: true
+
+    # 1b. Em eventos normais (push/pull_request/etc), baixa os artefatos do run atual.
+    - name: Download artefatos (run atual)
+      if: ${{ inputs.run-id == '' && github.event_name != 'workflow_run' }}
+      uses: actions/download-artifact@v8
+      with:
+        github-token: ${{ inputs.token || github.token }}
+        merge-multiple: true
+      continue-on-error: true
     
     # 2. Lê a versão e define uma variável de ambiente ou output
     - name: Ler versão do artefato
@@ -90,6 +99,12 @@ runs:
           fi
 
           rm -f upload_curl_stderr.txt || true
+        else
+          echo '::warning:: ⚠️ Nenhum arquivo .zip foi encontrado para publicar.'
+          echo "📁 Arquivos maiores (top 15):"
+          # Mostra os maiores arquivos para facilitar identificar o artefato correto.
+          # (Ignora .git e diretórios; limita a 15 linhas)
+          find . -type f -not -path './.git/*' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n 15 || true
         fi
         echo "::endgroup::"
 
