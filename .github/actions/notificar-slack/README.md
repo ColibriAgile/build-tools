@@ -173,7 +173,7 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 - Certifique-se de que `commit-title` não contém caracteres especiais que quebrem o JSON
 - Verifique se as variáveis do GitHub Actions estão disponíveis no contexto
-- Caso o link de download não apareça, confirme que há ao menos um arquivo `.zip` dentro dos artefatos do run e que o token configurado possui permissão de leitura (`actions:read`) para baixar esses artefatos
+- Caso o link de download não apareça, confirme que há ao menos um arquivo `.cmpkg` dentro dos artefatos baixados (o `download-artifact` extrai o artefato no workspace) e que o token configurado possui permissão de leitura (`actions:read`) para baixar esses artefatos
 
 ### Upload para link público falha
 

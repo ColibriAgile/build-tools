@@ -68,21 +68,21 @@ runs:
         set -e
 
         # ----------------------------------------------
-        # Descobre o arquivo correto procurando pelo maior zip baixado nos artefatos
+        # Descobre o arquivo correto procurando pelo maior .cmpkg baixado/exposto pelos artefatos
         echo "::group::📤 Buscando Build"
 
-        ZIP_LOCALIZADO=$(find . -name "*.zip" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
-        
+        CMPKG_LOCALIZADO=$(find . -name "*.cmpkg" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
         PUBLIC_DOWNLOAD_URL=""
-        if [ -n "$ZIP_LOCALIZADO" ]; then
-          FILENAME=$(basename "$ZIP_LOCALIZADO")
+        
+        if [ -n "$CMPKG_LOCALIZADO" ]; then
+          FILENAME=$(basename "$CMPKG_LOCALIZADO")
           echo "📦 Fazendo upload de: $FILENAME"
           # Faz o upload para o 0x0.st (retorna uma URL pública direta)
           set +e
           UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
             --connect-timeout 10 --max-time 180 \
             --retry 5 --retry-delay 2 --retry-connrefused \
-            -F "file=@$ZIP_LOCALIZADO" "https://0x0.st" 2>upload_curl_stderr.txt)
+            -F "file=@$CMPKG_LOCALIZADO" "https://0x0.st" 2>upload_curl_stderr.txt)
           CURL_EXIT=$?
           set -e
 
@@ -100,7 +100,7 @@ runs:
 
           rm -f upload_curl_stderr.txt || true
         else
-          echo '::warning:: ⚠️ Nenhum arquivo .zip foi encontrado para publicar.'
+          echo '::warning:: ⚠️ Nenhum arquivo .cmpkg foi encontrado para publicar.'
           echo "📁 Arquivos maiores (top 15):"
           # Mostra os maiores arquivos para facilitar identificar o artefato correto.
           # (Ignora .git e diretórios; limita a 15 linhas)
