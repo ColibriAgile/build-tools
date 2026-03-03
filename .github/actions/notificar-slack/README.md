@@ -151,6 +151,7 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - Depende da disponibilidade da API do Slack
 - O link de download é público (qualquer pessoa com o link consegue baixar)
 - O download público é gerado via upload do arquivo `.cmpkg` para `https://temp.sh/upload` (serviço externo; arquivos expiram após alguns dias)
+- A action tenta configurar `Max-Downloads: 100` no upload para reduzir bloqueios por limite de download (se o serviço suportar esse header)
 
 ## Desenvolvimento
 

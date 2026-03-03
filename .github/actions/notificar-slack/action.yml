@@ -82,6 +82,7 @@ runs:
           UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
             --connect-timeout 10 --max-time 600 \
             --retry 2 --retry-delay 2 --retry-connrefused \
+            -H "Max-Downloads: 100" \
             -F "file=@$CMPKG_LOCALIZADO" "https://temp.sh/upload" 2>upload_curl_stderr.txt)
           CURL_EXIT=$?
           set -e
