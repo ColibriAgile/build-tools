@@ -77,35 +77,69 @@ runs:
         if [ -n "$CMPKG_LOCALIZADO" ]; then
           FILENAME=$(basename "$CMPKG_LOCALIZADO")
           echo "📦 Fazendo upload de: $FILENAME"
-          # Faz o upload para o temp.sh (retorna uma URL pública direta)
+          # Provider primário: Gofile. Fallback: temp.sh.
+          GOFILE_URL=""
           set +e
-          UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
-            --connect-timeout 10 --max-time 600 \
-            --retry 2 --retry-delay 2 --retry-connrefused \
-            -H "Max-Downloads: 100" \
-            -F "file=@$CMPKG_LOCALIZADO" "https://temp.sh/upload" 2>upload_curl_stderr.txt)
-          CURL_EXIT=$?
+          GOFILE_RESPONSE=$(curl --location --silent --show-error --fail \
+            --connect-timeout 10 --max-time 300 \
+            --retry 1 --retry-delay 2 --retry-connrefused \
+            -F "file=@$CMPKG_LOCALIZADO" \
+            "https://upload.gofile.io/uploadfile" 2>gofile_curl_stderr.txt)
+          GOFILE_EXIT=$?
           set -e
 
-          if [ $CURL_EXIT -eq 0 ]; then
-            PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
+          if [ $GOFILE_EXIT -eq 0 ]; then
+            set +e
+            GOFILE_URL=$(printf '%s' "$GOFILE_RESPONSE" | sed -n 's/.*"downloadPage"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+            GOFILE_PARSE_EXIT=$?
+            set -e
 
-            if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
-              echo "::notice:: ✅ Link público gerado: $PUBLIC_DOWNLOAD_URL"
+            if [ $GOFILE_PARSE_EXIT -eq 0 ] && [ -n "$GOFILE_URL" ]; then
+              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$GOFILE_URL" | tr -d '\r\n')
+              echo "::notice:: ✅ Link público gerado (gofile): $PUBLIC_DOWNLOAD_URL"
             else
-              echo '::warning:: ⚠️ Upload retornou sucesso, mas a URL veio vazia.'
+              echo '::warning:: ⚠️ Gofile respondeu, mas não foi possível extrair o campo downloadPage do JSON. Tentando fallback para temp.sh.'
             fi
           else
-            echo '::warning:: ⚠️ Falha ao fazer upload para temp.sh; notificação seguirá sem link público.'
-            echo "::warning:: curl exit code: $CURL_EXIT"
-            if [ -s upload_curl_stderr.txt ]; then
-              echo "::warning:: curl stderr:"
-              cat upload_curl_stderr.txt >&2
+            echo '::warning:: ⚠️ Falha no provider primário gofile. Tentando fallback para temp.sh.'
+            if [ -s gofile_curl_stderr.txt ]; then
+              echo "::warning:: gofile stderr:"
+              cat gofile_curl_stderr.txt >&2
             fi
-            PUBLIC_DOWNLOAD_URL=""
           fi
 
-          rm -f upload_curl_stderr.txt || true
+          rm -f gofile_curl_stderr.txt || true
+
+          if [ -z "$PUBLIC_DOWNLOAD_URL" ]; then
+            set +e
+            UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
+              --connect-timeout 10 --max-time 600 \
+              --retry 2 --retry-delay 2 --retry-connrefused \
+              -H "Max-Downloads: 100" \
+              -F "file=@$CMPKG_LOCALIZADO" "https://temp.sh/upload" 2>upload_curl_stderr.txt)
+            CURL_EXIT=$?
+            set -e
+
+            if [ $CURL_EXIT -eq 0 ]; then
+              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
+
+              if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+                echo "::notice:: ✅ Link público gerado (temp.sh fallback): $PUBLIC_DOWNLOAD_URL"
+              else
+                echo '::warning:: ⚠️ Fallback temp.sh retornou sucesso, mas a URL veio vazia.'
+              fi
+            else
+              echo '::warning:: ⚠️ Falha ao fazer upload para temp.sh; notificação seguirá sem link público.'
+              echo "::warning:: curl exit code: $CURL_EXIT"
+              if [ -s upload_curl_stderr.txt ]; then
+                echo "::warning:: curl stderr:"
+                cat upload_curl_stderr.txt >&2
+              fi
+              PUBLIC_DOWNLOAD_URL=""
+            fi
+
+            rm -f upload_curl_stderr.txt || true
+          fi
         else
           echo '::warning:: ⚠️ Nenhum arquivo .cmpkg foi encontrado para publicar.'
           echo "📁 Arquivos maiores (top 15):"
