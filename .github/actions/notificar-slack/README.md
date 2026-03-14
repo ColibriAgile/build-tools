@@ -155,17 +155,6 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - No fallback `temp.sh`, a action tenta configurar `Max-Downloads: 100` no upload para reduzir bloqueios por limite de download (se o serviço suportar esse header)
 - O payload do Slack envia `unfurl_links: false` e `unfurl_media: false` para evitar que o Slack faça pré-busca do link (o que pode consumir downloads)
 
-## (Opcional) Usar S3 com link expiráveis
-
-Se você preferir evitar providers externos, a action pode publicar o `.cmpkg` no S3 e gerar um link **presigned** que expira (até ~7 dias).
-
-Configuração (sem precisar passar inputs por step): defina no job/workflow as variáveis de ambiente abaixo e garanta que as credenciais AWS estejam disponíveis (por exemplo via `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, ou OIDC).
-
-- `SLACK_DOWNLOAD_S3_BUCKET` (obrigatório para habilitar S3)
-- `SLACK_DOWNLOAD_S3_PREFIX` (opcional; default `slack-downloads`)
-- `SLACK_DOWNLOAD_S3_REGION` (opcional; default `us-east-1`)
-- `SLACK_DOWNLOAD_S3_EXPIRES_IN` (opcional; default `259200` = 3 dias; máximo ~`604800` = 7 dias)
-
 ## Desenvolvimento
 
 Esta action é implementada como uma **composite action** usando shell script, tornando-a:
