@@ -339,7 +339,7 @@ runs:
 
     - name: Publicar resultados dos testes no GitHub
       if: always()
-      uses: dorny/test-reporter@v2
+      uses: dorny/test-reporter@v3
       with:
         working-directory: ${{ inputs.working-directory }}/repo
         name: Resultados dos Testes .NET
