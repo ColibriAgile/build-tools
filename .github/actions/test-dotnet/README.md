@@ -14,8 +14,9 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 ## Parâmetros
 
 | Parâmetro | Descrição | Obrigatório | Padrão |
-|-----------|-----------|-------------|---------|
+| --------- | --------- | ----------- | ------ |
 | `project-suffix` | Sufixo dos projetos de teste a serem descobertos | ❌ | `.Testes` |
+| `project-path` | Caminho do projeto de teste. Se informado, ignora a descoberta por `working-directory` | ❌ | `''` |
 | `working-directory` | Diretório de trabalho onde procurar pelos projetos | ❌ | `.` |
 | `upload-codecov` | Se deve fazer upload dos resultados para o Codecov | ❌ | `true` |
 | `codecov-token` | Token do Codecov para upload dos resultados | ❌ | `''` |
@@ -81,6 +82,19 @@ jobs:
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
 ```
+
+### Informando um projeto específico
+
+```yaml
+- name: Run Specific Test Project
+  uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
+  with:
+    project-path: './tests/MeuProjeto.Testes/MeuProjeto.Testes.csproj'
+    ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+    repo-key: ${{ secrets.REPO_KEY }}
+```
+
+> Quando `project-path` é informado, a action ignora a descoberta automática por `working-directory` e também não aplica `exclude-paths`.
 
 ### Diferentes Padrões de Projeto
 
@@ -201,28 +215,36 @@ jobs:
 
 ## Como Funciona
 
-1. **Descoberta**: A action procura recursivamente por arquivos `.csproj` que terminem com o sufixo especificado
-2. **Filtragem**: Aplica exclusões baseadas nos padrões especificados em `exclude-paths`
-3. **Restore**: Executa `dotnet restore` em cada projeto encontrado (a partir do diretório do projeto)
-4. **Testes**: Executa `dotnet test` com cobertura de código para cada projeto
-   - Argumentos adicionais podem ser especificados via `additional-test-args`
-5. **Coleta**: Coleta resultados `.trx` e arquivos de cobertura `.xml`
-6. **Publicação**: Faz upload dos artefatos e publica resultados no GitHub
-7. **Codecov**: Opcionalmente envia cobertura para o Codecov
+1. **Seleção do projeto**: se `project-path` for informado, a action usa diretamente o `.csproj` especificado; caso contrário, procura recursivamente por arquivos `.csproj` que terminem com o sufixo especificado dentro de `working-directory`.
+
+2. **Filtragem**: aplica exclusões baseadas nos padrões especificados em `exclude-paths` apenas quando a descoberta automática está habilitada.
+
+3. **Restore**: executa `dotnet restore` em cada projeto encontrado, a partir do diretório do projeto.
+
+4. **Testes**: executa `dotnet test` com cobertura de código para cada projeto. Argumentos adicionais podem ser especificados via `additional-test-args`.
+
+5. **Coleta**: coleta resultados `.trx` e arquivos de cobertura `.xml`.
+
+6. **Publicação**: faz upload dos artefatos e publica resultados no GitHub.
+
+7. **Codecov**: opcionalmente envia cobertura para o Codecov.
 
 ## Argumentos Adicionais (`additional-test-args`)
 
 O parâmetro `additional-test-args` permite especificar argumentos personalizados para o comando `dotnet test`, seguindo o mesmo padrão da action de build.
 
 ### Formato
+
 Os argumentos podem ser passados de diferentes formas:
 
 **Formato simples (uma linha):**
+
 ```yaml
 additional-test-args: '--property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64'
 ```
 
 **Formato com quebra de linha (YAML):**
+
 ```yaml
 additional-test-args: >
   --property:RuntimeIdentifier=win-x64
@@ -239,6 +261,7 @@ additional-test-args: >
 - **Verbosity**: `--verbosity detailed`
 
 ### Exemplo de Comando Gerado
+
 ```bash
 # Sem argumentos adicionais
 dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Coverage" --logger trx
@@ -251,13 +274,15 @@ dotnet test MyProject.Tests.csproj --verbosity normal --collect:"XPlat Code Cove
 
 O parâmetro `exclude-paths` permite excluir projetos de teste específicos da descoberta automática:
 
-### Formatos Suportados:
+### Formatos Suportados
+
 - **Nome da pasta**: `submodules` - exclui qualquer projeto que contenha "submodules" no caminho
 - **Caminho parcial**: `external/` - exclui projetos em pastas que comecem com "external/"
 - **Wildcards**: `*legacy*` - exclui projetos que contenham "legacy" em qualquer parte do caminho
 - **Múltiplas exclusões**: `submodules, vendors, third-party` - separadas por vírgula
 
-### Exemplos de Exclusão:
+### Exemplos de Exclusão
+
 ```text
 Estrutura:
 ├── src/MainProject.Testes/           # ✅ Incluído
@@ -308,6 +333,14 @@ A action não produz outputs diretos, mas gera os seguintes artefatos:
 ```
 
 **Solução**: Verifique se os nomes dos projetos terminam exatamente com o sufixo especificado.
+
+### Projeto explícito não encontrado
+
+```text
+❌ Projeto informado em project-path não foi encontrado: ./tests/MeuProjeto.Testes/MeuProjeto.Testes.csproj
+```
+
+**Solução**: Verifique se `project-path` aponta para um arquivo `.csproj` existente e que o caminho está relativo à raiz do repositório.
 
 ### Falha no restore
 

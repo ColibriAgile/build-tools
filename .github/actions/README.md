@@ -317,9 +317,9 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 #### test-dotnet
 
 - **Função**: Executa testes .NET com cobertura
-- **Inputs**: `project-suffix`, `codecov-token`, `ssh-private-key`
+- **Inputs**: `project-suffix`, `project-path`, `working-directory`, `codecov-token`, `ssh-private-key`
 - **Dependências**: checkout
-- **Características**: Descoberta automática de projetos, upload Codecov, exclusões
+- **Características**: Descoberta automática de projetos, execução por caminho explícito, upload Codecov, exclusões
 
 ### ⚙️ Utilitários
 
