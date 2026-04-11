@@ -383,7 +383,7 @@ runs:
 
     - name: Enviar cobertura para o Codecov
       if: success() && inputs.upload-codecov == 'true' && inputs.codecov-token != ''
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@v6
       with:
         token: ${{ inputs.codecov-token }}
         slug: ${{ inputs.repository-slug }}
