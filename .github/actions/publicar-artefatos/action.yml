@@ -321,7 +321,7 @@ runs:
   # Cria release no GitHub (branch production OU force-release)
   - name: Criar release no GitHub
     if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
-    uses: softprops/action-gh-release@v2
+    uses: softprops/action-gh-release@v3
     with:
       name: ${{ github.event.repository.name }} v${{ inputs.version }}
       tag_name: ${{ steps.processar-tag-prefix.outputs.tag-prefix-formatado }}${{ inputs.version }}
