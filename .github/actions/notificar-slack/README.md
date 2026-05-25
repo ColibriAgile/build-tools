@@ -150,7 +150,7 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - Requer acesso à internet para envio da notificação
 - Depende da disponibilidade da API do Slack
 - O link de download é público (qualquer pessoa com o link consegue baixar)
-- O provider primário de upload é `https://upload.gofile.io/uploadfile`, usando o `downloadPage` público retornado pelo JSON da API
+- O provider primário de upload consulta primeiro `https://api.gofile.io/getServer` e usa o servidor retornado para montar a URL de upload, aproveitando o `downloadPage` público retornado pela API
 - Se o Gofile falhar, a action usa fallback automático para `https://temp.sh/upload`
 - No fallback `temp.sh`, a action tenta configurar `Max-Downloads: 100` no upload para reduzir bloqueios por limite de download (se o serviço suportar esse header)
 - O payload do Slack envia `unfurl_links: false` e `unfurl_media: false` para evitar que o Slack faça pré-busca do link (o que pode consumir downloads)
@@ -180,7 +180,8 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 ### Upload para link público falha
 
-- Se aparecer warning de falha no provider primário `gofile`, a action tentará fallback para `temp.sh`
+- Se aparecer warning na etapa `getServer`, a action não tenta um endpoint estático do Gofile e segue direto para o fallback `temp.sh`
+- Se aparecer warning de falha no upload para o servidor retornado pelo `gofile`, a action tentará fallback para `temp.sh`
 - Se também falhar em `temp.sh`, pode ser indisponibilidade do serviço ou bloqueio de rede (firewall/DNS) no runner
 - Mesmo com falha de upload, a notificação no Slack deve ser enviada (apenas sem o link público)
 

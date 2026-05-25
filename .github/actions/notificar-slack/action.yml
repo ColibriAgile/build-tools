@@ -78,33 +78,67 @@ runs:
           FILENAME=$(basename "$CMPKG_LOCALIZADO")
           echo "📦 Fazendo upload de: $FILENAME"
           # Provider primário: Gofile. Fallback: temp.sh.
+          GOFILE_SERVER=""
+          GOFILE_UPLOAD_URL=""
           GOFILE_URL=""
           set +e
-          GOFILE_RESPONSE=$(curl --location --silent --show-error --fail \
+          GOFILE_SERVER_RESPONSE=$(curl --location --silent --show-error --fail \
+            --connect-timeout 10 --max-time 30 \
+            --retry 1 --retry-delay 2 --retry-connrefused \
+            "https://api.gofile.io/getServer" 2>gofile_server_curl_stderr.txt)
+          GOFILE_SERVER_EXIT=$?
+          set -e
+
+          if [ $GOFILE_SERVER_EXIT -eq 0 ]; then
+            set +e
+            GOFILE_SERVER=$(printf '%s' "$GOFILE_SERVER_RESPONSE" | sed -n 's/.*"server"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+            GOFILE_SERVER_PARSE_EXIT=$?
+            set -e
+
+            if [ $GOFILE_SERVER_PARSE_EXIT -eq 0 ] && [ -n "$GOFILE_SERVER" ]; then
+              GOFILE_UPLOAD_URL="https://$GOFILE_SERVER.gofile.io/uploadFile"
+              echo "::notice:: ℹ️ Servidor do Gofile selecionado: $GOFILE_SERVER"
+            else
+              echo '::warning:: ⚠️ Não foi possível extrair o servidor do JSON retornado pelo Gofile. Tentando fallback para temp.sh.'
+            fi
+          else
+            echo '::warning:: ⚠️ Falha ao consultar o servidor disponível do Gofile. Tentando fallback para temp.sh.'
+            if [ -s gofile_server_curl_stderr.txt ]; then
+              echo "::warning:: gofile getServer stderr:"
+              cat gofile_server_curl_stderr.txt >&2
+            fi
+          fi
+
+          rm -f gofile_server_curl_stderr.txt || true
+
+          if [ -n "$GOFILE_UPLOAD_URL" ]; then
+            set +e
+            GOFILE_RESPONSE=$(curl --location --silent --show-error --fail \
             --connect-timeout 10 --max-time 300 \
             --retry 1 --retry-delay 2 --retry-connrefused \
             -F "file=@$CMPKG_LOCALIZADO" \
-            "https://upload.gofile.io/uploadfile" 2>gofile_curl_stderr.txt)
-          GOFILE_EXIT=$?
-          set -e
-
-          if [ $GOFILE_EXIT -eq 0 ]; then
-            set +e
-            GOFILE_URL=$(printf '%s' "$GOFILE_RESPONSE" | sed -n 's/.*"downloadPage"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
-            GOFILE_PARSE_EXIT=$?
+            "$GOFILE_UPLOAD_URL" 2>gofile_curl_stderr.txt)
+            GOFILE_EXIT=$?
             set -e
 
-            if [ $GOFILE_PARSE_EXIT -eq 0 ] && [ -n "$GOFILE_URL" ]; then
-              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$GOFILE_URL" | tr -d '\r\n')
-              echo "::notice:: ✅ Link público gerado (gofile): $PUBLIC_DOWNLOAD_URL"
+            if [ $GOFILE_EXIT -eq 0 ]; then
+              set +e
+              GOFILE_URL=$(printf '%s' "$GOFILE_RESPONSE" | sed -n 's/.*"downloadPage"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+              GOFILE_PARSE_EXIT=$?
+              set -e
+
+              if [ $GOFILE_PARSE_EXIT -eq 0 ] && [ -n "$GOFILE_URL" ]; then
+                PUBLIC_DOWNLOAD_URL=$(printf '%s' "$GOFILE_URL" | tr -d '\r\n')
+                echo "::notice:: ✅ Link público gerado (gofile): $PUBLIC_DOWNLOAD_URL"
+              else
+                echo '::warning:: ⚠️ Gofile respondeu, mas não foi possível extrair o campo downloadPage do JSON. Tentando fallback para temp.sh.'
+              fi
             else
-              echo '::warning:: ⚠️ Gofile respondeu, mas não foi possível extrair o campo downloadPage do JSON. Tentando fallback para temp.sh.'
-            fi
-          else
-            echo '::warning:: ⚠️ Falha no provider primário gofile. Tentando fallback para temp.sh.'
-            if [ -s gofile_curl_stderr.txt ]; then
-              echo "::warning:: gofile stderr:"
-              cat gofile_curl_stderr.txt >&2
+              echo '::warning:: ⚠️ Falha no provider primário gofile. Tentando fallback para temp.sh.'
+              if [ -s gofile_curl_stderr.txt ]; then
+                echo "::warning:: gofile stderr:"
+                cat gofile_curl_stderr.txt >&2
+              fi
             fi
           fi
 
