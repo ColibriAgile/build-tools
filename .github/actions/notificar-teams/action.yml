@@ -1,0 +1,256 @@
+name: Notificar Teams
+description: Envia notificacao para o Microsoft Teams via Webhook com resumo do build
+
+inputs:
+  webhook:
+    required: true
+    description: "Teams Webhook URL"
+  commit-title:
+    required: true
+    description: "Titulo do commit para exibir na notificacao"
+  run-id:
+    description: 'ID do workflow run de origem para baixar o artefato (opcional; em workflow_run usa automaticamente o run de origem)'
+    required: false
+  token:
+    required: false
+    description: "GitHub token com permissao actions:read para baixar artefatos"
+    default: ${{ github.token }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Download artefatos
+      if: ${{ inputs.run-id != '' || github.event_name == 'workflow_run' }}
+      uses: actions/download-artifact@v8
+      with:
+        run-id: ${{ inputs.run-id != '' && inputs.run-id || github.event.workflow_run.id }}
+        github-token: ${{ inputs.token || github.token }}
+        merge-multiple: true
+      continue-on-error: true
+
+    - name: Download artefatos (run atual)
+      if: ${{ inputs.run-id == '' && github.event_name != 'workflow_run' }}
+      uses: actions/download-artifact@v8
+      with:
+        github-token: ${{ inputs.token || github.token }}
+        merge-multiple: true
+      continue-on-error: true
+
+    - name: Ler versao do artefato
+      shell: bash
+      run: |
+        echo "::group::Verificando arquivo de versao"
+        if [ -f versao.txt ]; then
+          VERSION=$(cat versao.txt | tr -d '\r' | tr -d '\n' | xargs)
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+        else
+          echo "VERSION=" >> $GITHUB_ENV
+        fi
+        echo "::endgroup::"
+
+    - name: Enviar notificacao
+      shell: sh
+      env:
+        COMMIT_TITLE: ${{ inputs.commit-title }}
+      run: |
+        set -e
+
+        json_escape() {
+          printf '%s' "$1" | sed ':a;N;$!ba;s/\\/\\\\/g;s/"/\\"/g;s/\r//g;s/\n/\\n/g'
+        }
+
+        echo "::group::Buscando Build"
+
+        CMPKG_LOCALIZADO=$(find . -name "*.cmpkg" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
+        PUBLIC_DOWNLOAD_URL=""
+
+        if [ -n "$CMPKG_LOCALIZADO" ]; then
+          GOFILE_URL=""
+          set +e
+          GOFILE_RESPONSE=$(curl --location --silent --show-error --fail \
+            --connect-timeout 10 --max-time 300 \
+            --retry 1 --retry-delay 2 --retry-connrefused \
+            -F "file=@$CMPKG_LOCALIZADO" \
+            "https://upload.gofile.io/uploadfile" 2>gofile_curl_stderr.txt)
+          GOFILE_EXIT=$?
+          set -e
+
+          if [ $GOFILE_EXIT -eq 0 ]; then
+            set +e
+            GOFILE_URL=$(printf '%s' "$GOFILE_RESPONSE" | sed -n 's/.*"downloadPage"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+            GOFILE_PARSE_EXIT=$?
+            set -e
+
+            if [ $GOFILE_PARSE_EXIT -eq 0 ] && [ -n "$GOFILE_URL" ]; then
+              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$GOFILE_URL" | tr -d '\r\n')
+            fi
+          fi
+
+          rm -f gofile_curl_stderr.txt || true
+
+          if [ -z "$PUBLIC_DOWNLOAD_URL" ]; then
+            set +e
+            UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
+              --connect-timeout 10 --max-time 600 \
+              --retry 2 --retry-delay 2 --retry-connrefused \
+              -H "Max-Downloads: 100" \
+              -F "file=@$CMPKG_LOCALIZADO" "https://temp.sh/upload" 2>upload_curl_stderr.txt)
+            CURL_EXIT=$?
+            set -e
+
+            if [ $CURL_EXIT -eq 0 ]; then
+              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
+            else
+              PUBLIC_DOWNLOAD_URL=""
+            fi
+
+            rm -f upload_curl_stderr.txt || true
+          fi
+        fi
+
+        echo "::endgroup::"
+
+        if [ -n "${{ github.event.workflow_run.name }}" ]; then
+          WORKFLOW="${{ github.event.workflow_run.name }}"
+          AUTHOR="${{ github.event.workflow_run.actor.login }}"
+          BUILD_URL="${{ github.event.workflow_run.html_url }}"
+          BUILD_NUMBER="#${{ github.event.workflow_run.run_number }}"
+          GITHUB_SHA="${{ github.event.workflow_run.head_sha }}"
+          GITHUB_SHA_SHORT=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
+          COMMIT_URL="https://github.com/${{ github.repository }}/commit/$GITHUB_SHA"
+          EVENT_NAME="${{ github.event.workflow_run.event }}"
+          STATUS="${{ github.event.workflow_run.conclusion }}"
+          BRANCH_NAME="${{ github.event.workflow_run.head_branch }}"
+        else
+          WORKFLOW="${{ github.workflow }}"
+          AUTHOR="${{ github.actor }}"
+          BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BUILD_NUMBER="#${{ github.run_number }}"
+          GITHUB_SHA="${{ github.sha }}"
+          GITHUB_SHA_SHORT=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
+          COMMIT_URL="https://github.com/${{ github.repository }}/commit/$GITHUB_SHA"
+          EVENT_NAME="${{ github.event_name }}"
+          STATUS="${{ job.status }}"
+          BRANCH_NAME="${{ github.ref_name }}"
+        fi
+
+        if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
+          if [ -n "${COMMIT_TITLE:-}" ]; then
+            RUN_TITLE=$(printf '%s' "$COMMIT_TITLE" | head -n1 | sed 's/^ *//;s/ *$//')
+          else
+            RUN_TITLE="$WORKFLOW"
+          fi
+          FOOTER_TEXT="Publicado por"
+        elif [ "$EVENT_NAME" = "schedule" ]; then
+          RUN_TITLE="$WORKFLOW"
+          FOOTER_TEXT="Agendado"
+        else
+          RUN_TITLE="$WORKFLOW"
+          FOOTER_TEXT="Executado por"
+        fi
+
+        case "$STATUS" in
+          success)
+            STATUS_LABEL="Sucesso"
+            THEME_COLOR="2EB886"
+            ;;
+          failure)
+            STATUS_LABEL="Falha"
+            THEME_COLOR="E01E5A"
+            ;;
+          cancelled)
+            STATUS_LABEL="Cancelado"
+            THEME_COLOR="808080"
+            ;;
+          *)
+            STATUS_LABEL="Desconhecido"
+            THEME_COLOR="D0D0D0"
+            ;;
+        esac
+
+        REPO_NAME=$(echo "${{ github.repository }}" | awk -F'/' '{print $2}')
+        AUTHOR_AVATAR="https://github.com/$AUTHOR.png"
+        AUTHOR_URL="https://github.com/$AUTHOR"
+        VERSION_SUFFIX=""
+        if [ -n "$VERSION" ]; then
+          VERSION_SUFFIX=" | versao $VERSION"
+        fi
+
+        TITLE_TEXT="$STATUS_LABEL | $REPO_NAME | $BRANCH_NAME$VERSION_SUFFIX"
+        SUBTITLE_TEXT="$WORKFLOW $BUILD_NUMBER"
+        LINKS_TEXT="[Build]($BUILD_URL) | [Commit]($COMMIT_URL)"
+
+        if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+          LINKS_TEXT="$LINKS_TEXT | [Download Publico]($PUBLIC_DOWNLOAD_URL)"
+        fi
+
+        if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
+          DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
+          LINKS_TEXT="$LINKS_TEXT | [Deploy]($DEPLOY_URL)"
+        fi
+
+        TITLE_TEXT_ESCAPED=$(json_escape "$TITLE_TEXT")
+        RUN_TITLE_ESCAPED=$(json_escape "$RUN_TITLE")
+        SUBTITLE_TEXT_ESCAPED=$(json_escape "$SUBTITLE_TEXT")
+        WORKFLOW_ESCAPED=$(json_escape "$WORKFLOW")
+        BUILD_NUMBER_ESCAPED=$(json_escape "$BUILD_NUMBER")
+        GITHUB_SHA_SHORT_ESCAPED=$(json_escape "$GITHUB_SHA_SHORT")
+        STATUS_LABEL_ESCAPED=$(json_escape "$STATUS_LABEL")
+        BRANCH_NAME_ESCAPED=$(json_escape "$BRANCH_NAME")
+        VERSION_ESCAPED=$(json_escape "$VERSION")
+        AUTHOR_ESCAPED=$(json_escape "$AUTHOR")
+        AUTHOR_URL_ESCAPED=$(json_escape "$AUTHOR_URL")
+        AUTHOR_AVATAR_ESCAPED=$(json_escape "$AUTHOR_AVATAR")
+        FOOTER_TEXT_ESCAPED=$(json_escape "$FOOTER_TEXT")
+        LINKS_TEXT_ESCAPED=$(json_escape "$LINKS_TEXT")
+
+        payload=$(cat <<EOF
+        {
+          "@type": "MessageCard",
+          "@context": "https://schema.org/extensions",
+          "summary": "$TITLE_TEXT_ESCAPED",
+          "themeColor": "$THEME_COLOR",
+          "title": "$TITLE_TEXT_ESCAPED",
+          "sections": [
+            {
+              "activityTitle": "$RUN_TITLE_ESCAPED",
+              "activitySubtitle": "$SUBTITLE_TEXT_ESCAPED",
+              "activityImage": "$AUTHOR_AVATAR_ESCAPED",
+              "facts": [
+                {
+                  "name": "Workflow",
+                  "value": "$WORKFLOW_ESCAPED $BUILD_NUMBER_ESCAPED"
+                },
+                {
+                  "name": "Commit",
+                  "value": "$GITHUB_SHA_SHORT_ESCAPED"
+                },
+                {
+                  "name": "Status",
+                  "value": "$STATUS_LABEL_ESCAPED"
+                },
+                {
+                  "name": "Branch",
+                  "value": "$BRANCH_NAME_ESCAPED"
+                },
+                {
+                  "name": "Versao",
+                  "value": "$VERSION_ESCAPED"
+                }
+              ],
+              "markdown": true
+            },
+            {
+              "text": "$LINKS_TEXT_ESCAPED\n\n$FOOTER_TEXT_ESCAPED: [$AUTHOR_ESCAPED]($AUTHOR_URL_ESCAPED)",
+              "markdown": true
+            }
+          ]
+        }
+          EOF
+        )
+
+        echo "::group::Enviando notificacao para o Teams"
+        echo "$payload"
+        echo "::endgroup::"
+
+        curl -X POST -H 'Content-Type: application/json' --data "$payload" "${{ inputs.webhook }}"

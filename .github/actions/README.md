@@ -160,6 +160,7 @@ graph TD
 - **🔐 gerar-perm** - Geração de arquivos .perm criptografados (standalone)
 - **📄 gerar-eventos-json** - Geração do arquivo eventos.json a partir de arquivos .eventos.pas (standalone)
 - **📢 notificar-slack** - Notificações (standalone)
+- **📢 notificar-teams** - Notificações para Microsoft Teams (standalone)
 - **🧹 limpar-ambiente** - Limpeza de pastas (standalone)
 - **🧹 limpar-com-filtro** - Limpeza com filtros de padrão (standalone)
 - **🔐 ssh** - Configuração SSH (standalone)
@@ -347,6 +348,12 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Envia notificações para Slack
 - **Inputs**: `webhook`, `titulo_commit`
 - **Características**: Suporte a workflow_run, formatação rica, link direto para download do artefato mais recente
+
+#### notificar-teams
+
+- **Função**: Envia notificações para Microsoft Teams
+- **Inputs**: `webhook`, `titulo_commit`
+- **Características**: Suporte a workflow_run, card resumido com status do build, links para build/commit/download e separação da implementação em relação ao Slack
 
 #### limpar-ambiente
 
