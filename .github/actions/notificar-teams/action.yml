@@ -188,10 +188,6 @@ runs:
 
         LINKS_TEXT=""
 
-        if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
-          LINKS_TEXT="[Download Publico]($PUBLIC_DOWNLOAD_URL)"
-        fi
-
         if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
           DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
           if [ -n "$LINKS_TEXT" ]; then
@@ -220,6 +216,40 @@ runs:
             "spacing": "Small",
             "wrap": true
           }')
+        fi
+
+        DOWNLOAD_ACTION_BLOCK=""
+        if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+          DOWNLOAD_URL_ESCAPED=$(json_escape "$PUBLIC_DOWNLOAD_URL")
+          DOWNLOAD_ACTION_BLOCK=$(printf '%s' ',
+                  {
+                    "type": "ColumnSet",
+                    "spacing": "Small",
+                    "columns": [
+                      {
+                        "type": "Column",
+                        "width": "stretch",
+                        "items": []
+                      },
+                      {
+                        "type": "Column",
+                        "width": "auto",
+                        "items": [
+                          {
+                            "type": "ActionSet",
+                            "spacing": "None",
+                            "actions": [
+                              {
+                                "type": "Action.OpenUrl",
+                                "title": "⬇ Download",
+                                "url": "'"$DOWNLOAD_URL_ESCAPED"'"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }')
         fi
 
         payload=$(printf '%s' '{
@@ -262,7 +292,7 @@ runs:
                     "isSubtle": true,
                     "spacing": "None",
                     "wrap": true
-                  }
+                  }'"$DOWNLOAD_ACTION_BLOCK"'
                 ]
               }
             }
