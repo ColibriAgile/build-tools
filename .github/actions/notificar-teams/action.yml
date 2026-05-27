@@ -152,63 +152,110 @@ runs:
         case "$STATUS" in
           success)
             STATUS_LABEL="Sucesso"
-            THEME_COLOR="2EB886"
+            STATUS_COLOR="Good"
             ;;
           failure)
             STATUS_LABEL="Falha"
-            THEME_COLOR="E01E5A"
+            STATUS_COLOR="Attention"
             ;;
           cancelled)
             STATUS_LABEL="Cancelado"
-            THEME_COLOR="808080"
+            STATUS_COLOR="Warning"
             ;;
           *)
             STATUS_LABEL="Desconhecido"
-            THEME_COLOR="D0D0D0"
+            STATUS_COLOR="Default"
             ;;
         esac
 
         REPO_NAME=$(echo "${{ github.repository }}" | awk -F'/' '{print $2}')
         AUTHOR_URL="https://github.com/$AUTHOR"
         TITLE_TEXT="$STATUS_LABEL | $REPO_NAME"
-        DETAILS_TEXT="**$WORKFLOW $BUILD_NUMBER** | **Commit:** [$GITHUB_SHA_SHORT]($COMMIT_URL)"
-        DETAILS_TEXT="$DETAILS_TEXT\n**Branch:** $BRANCH_NAME"
+        META_TEXT="[$WORKFLOW $BUILD_NUMBER]($BUILD_URL) | Commit: [$GITHUB_SHA_SHORT]($COMMIT_URL) | Branch: $BRANCH_NAME"
 
         if [ -n "$VERSION" ]; then
-          DETAILS_TEXT="$DETAILS_TEXT | **Versao:** $VERSION"
+          META_TEXT="$META_TEXT | Versao: $VERSION"
         fi
 
-        LINKS_TEXT="[Build]($BUILD_URL) | [Commit]($COMMIT_URL)"
+        LINKS_TEXT=""
 
         if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
-          LINKS_TEXT="$LINKS_TEXT | [Download Publico]($PUBLIC_DOWNLOAD_URL)"
+          LINKS_TEXT="[Download Publico]($PUBLIC_DOWNLOAD_URL)"
         fi
 
         if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
           DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
-          LINKS_TEXT="$LINKS_TEXT | [Deploy]($DEPLOY_URL)"
+          if [ -n "$LINKS_TEXT" ]; then
+            LINKS_TEXT="$LINKS_TEXT | [Deploy]($DEPLOY_URL)"
+          else
+            LINKS_TEXT="[Deploy]($DEPLOY_URL)"
+          fi
         fi
 
         TITLE_TEXT_ESCAPED=$(json_escape "$TITLE_TEXT")
         RUN_TITLE_ESCAPED=$(json_escape "$RUN_TITLE")
-        DETAILS_TEXT_ESCAPED=$(json_escape "$DETAILS_TEXT")
+        META_TEXT_ESCAPED=$(json_escape "$META_TEXT")
         AUTHOR_ESCAPED=$(json_escape "$AUTHOR")
         AUTHOR_URL_ESCAPED=$(json_escape "$AUTHOR_URL")
         FOOTER_TEXT_ESCAPED=$(json_escape "$FOOTER_TEXT")
-        LINKS_TEXT_ESCAPED=$(json_escape "$LINKS_TEXT")
-        BODY_TEXT_ESCAPED=$(json_escape "$RUN_TITLE\n\n$DETAILS_TEXT\n\n$LINKS_TEXT\n\n$FOOTER_TEXT: [$AUTHOR]($AUTHOR_URL)")
+        FOOTER_LINE_ESCAPED=$(json_escape "$FOOTER_TEXT: [$AUTHOR]($AUTHOR_URL)")
+
+        LINKS_BLOCK=""
+        if [ -n "$LINKS_TEXT" ]; then
+          LINKS_TEXT_ESCAPED=$(json_escape "$LINKS_TEXT")
+          LINKS_BLOCK=$(printf '%s' ',
+          {
+            "type": "TextBlock",
+            "text": "'"$LINKS_TEXT_ESCAPED"'",
+            "size": "Small",
+            "spacing": "Small",
+            "wrap": true
+          }')
+        fi
 
         payload=$(printf '%s' '{
-          "@type": "MessageCard",
-          "@context": "https://schema.org/extensions",
-          "summary": "'"$TITLE_TEXT_ESCAPED"'",
-          "themeColor": "'"$THEME_COLOR"'",
-          "title": "'"$TITLE_TEXT_ESCAPED"'",
-          "sections": [
+          "type": "message",
+          "attachments": [
             {
-              "activityTitle": "'"$RUN_TITLE_ESCAPED"'",
-              "text": "'"$BODY_TEXT_ESCAPED"'",
-              "markdown": true
+              "contentType": "application/vnd.microsoft.card.adaptive",
+              "content": {
+                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                "type": "AdaptiveCard",
+                "version": "1.4",
+                "body": [
+                  {
+                    "type": "TextBlock",
+                    "text": "'"$TITLE_TEXT_ESCAPED"'",
+                    "size": "Medium",
+                    "weight": "Bolder",
+                    "color": "'"$STATUS_COLOR"'",
+                    "wrap": true
+                  },
+                  {
+                    "type": "TextBlock",
+                    "text": "'"$RUN_TITLE_ESCAPED"'",
+                    "weight": "Bolder",
+                    "spacing": "Small",
+                    "wrap": true
+                  },
+                  {
+                    "type": "TextBlock",
+                    "text": "'"$META_TEXT_ESCAPED"'",
+                    "size": "Small",
+                    "isSubtle": true,
+                    "spacing": "Small",
+                    "wrap": true
+                  }'"$LINKS_BLOCK"',
+                  {
+                    "type": "TextBlock",
+                    "text": "'"$FOOTER_LINE_ESCAPED"'",
+                    "size": "Small",
+                    "isSubtle": true,
+                    "spacing": "None",
+                    "wrap": true
+                  }
+                ]
+              }
             }
           ]
         }')
@@ -217,4 +264,4 @@ runs:
         echo "$payload"
         echo "::endgroup::"
 
-        curl -X POST -H 'Content-Type: application/json' --data "$payload" "${{ inputs.webhook }}"
+        curl -X POST -H 'Content-Type: application/json; charset=UTF-8' --data "$payload" "${{ inputs.webhook }}"

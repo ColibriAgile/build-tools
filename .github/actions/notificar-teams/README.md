@@ -39,7 +39,7 @@ Opcional. Token com permissao `actions:read` para baixar artefatos de outro run.
 
 ## Formato da notificacao
 
-A primeira versao usa payload `MessageCard`, com um resumo compacto do build e links uteis no corpo da mensagem.
+A action usa `Adaptive Card`, com metadados e rodape em estilo mais discreto para ficar mais compacta no Teams.
 
 ## Requisitos
 
@@ -50,4 +50,5 @@ A primeira versao usa payload `MessageCard`, com um resumo compacto do build e l
 ## Observacoes
 
 - O formato foi mantido separado do Slack porque o payload do Teams e diferente do Slack Blocks.
+- A notificacao usa `Adaptive Card`, o que permite controlar melhor hierarquia visual do que `MessageCard` no Teams.
 - O link de download continua publico, com a mesma estrategia atual: `gofile` com fallback para `temp.sh`.
