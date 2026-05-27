@@ -169,15 +169,15 @@ runs:
         esac
 
         REPO_NAME=$(echo "${{ github.repository }}" | awk -F'/' '{print $2}')
-        AUTHOR_AVATAR="https://github.com/$AUTHOR.png"
         AUTHOR_URL="https://github.com/$AUTHOR"
-        VERSION_SUFFIX=""
+        TITLE_TEXT="$STATUS_LABEL | $REPO_NAME"
+        DETAILS_TEXT="**$WORKFLOW $BUILD_NUMBER** | **Commit:** [$GITHUB_SHA_SHORT]($COMMIT_URL)"
+        DETAILS_TEXT="$DETAILS_TEXT\n**Branch:** $BRANCH_NAME"
+
         if [ -n "$VERSION" ]; then
-          VERSION_SUFFIX=" | versao $VERSION"
+          DETAILS_TEXT="$DETAILS_TEXT | **Versao:** $VERSION"
         fi
 
-        TITLE_TEXT="$STATUS_LABEL | $REPO_NAME | $BRANCH_NAME$VERSION_SUFFIX"
-        SUBTITLE_TEXT="$WORKFLOW $BUILD_NUMBER"
         LINKS_TEXT="[Build]($BUILD_URL) | [Commit]($COMMIT_URL)"
 
         if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
@@ -191,18 +191,12 @@ runs:
 
         TITLE_TEXT_ESCAPED=$(json_escape "$TITLE_TEXT")
         RUN_TITLE_ESCAPED=$(json_escape "$RUN_TITLE")
-        SUBTITLE_TEXT_ESCAPED=$(json_escape "$SUBTITLE_TEXT")
-        WORKFLOW_ESCAPED=$(json_escape "$WORKFLOW")
-        BUILD_NUMBER_ESCAPED=$(json_escape "$BUILD_NUMBER")
-        GITHUB_SHA_SHORT_ESCAPED=$(json_escape "$GITHUB_SHA_SHORT")
-        STATUS_LABEL_ESCAPED=$(json_escape "$STATUS_LABEL")
-        BRANCH_NAME_ESCAPED=$(json_escape "$BRANCH_NAME")
-        VERSION_ESCAPED=$(json_escape "$VERSION")
+        DETAILS_TEXT_ESCAPED=$(json_escape "$DETAILS_TEXT")
         AUTHOR_ESCAPED=$(json_escape "$AUTHOR")
         AUTHOR_URL_ESCAPED=$(json_escape "$AUTHOR_URL")
-        AUTHOR_AVATAR_ESCAPED=$(json_escape "$AUTHOR_AVATAR")
         FOOTER_TEXT_ESCAPED=$(json_escape "$FOOTER_TEXT")
         LINKS_TEXT_ESCAPED=$(json_escape "$LINKS_TEXT")
+        BODY_TEXT_ESCAPED=$(json_escape "$RUN_TITLE\n\n$DETAILS_TEXT\n\n$LINKS_TEXT\n\n$FOOTER_TEXT: [$AUTHOR]($AUTHOR_URL)")
 
         payload=$(printf '%s' '{
           "@type": "MessageCard",
@@ -213,34 +207,7 @@ runs:
           "sections": [
             {
               "activityTitle": "'"$RUN_TITLE_ESCAPED"'",
-              "activitySubtitle": "'"$SUBTITLE_TEXT_ESCAPED"'",
-              "activityImage": "'"$AUTHOR_AVATAR_ESCAPED"'",
-              "facts": [
-                {
-                  "name": "Workflow",
-                  "value": "'"$WORKFLOW_ESCAPED $BUILD_NUMBER_ESCAPED"'"
-                },
-                {
-                  "name": "Commit",
-                  "value": "'"$GITHUB_SHA_SHORT_ESCAPED"'"
-                },
-                {
-                  "name": "Status",
-                  "value": "'"$STATUS_LABEL_ESCAPED"'"
-                },
-                {
-                  "name": "Branch",
-                  "value": "'"$BRANCH_NAME_ESCAPED"'"
-                },
-                {
-                  "name": "Versao",
-                  "value": "'"$VERSION_ESCAPED"'"
-                }
-              ],
-              "markdown": true
-            },
-            {
-              "text": "'"$LINKS_TEXT_ESCAPED\n\n$FOOTER_TEXT_ESCAPED: [$AUTHOR_ESCAPED]($AUTHOR_URL_ESCAPED)"'",
+              "text": "'"$BODY_TEXT_ESCAPED"'",
               "markdown": true
             }
           ]
