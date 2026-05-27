@@ -151,18 +151,22 @@ runs:
 
         case "$STATUS" in
           success)
+            STATUS_ICON="🟢"
             STATUS_LABEL="Sucesso"
             STATUS_COLOR="Good"
             ;;
           failure)
+            STATUS_ICON="🔴"
             STATUS_LABEL="Falha"
             STATUS_COLOR="Attention"
             ;;
           cancelled)
+            STATUS_ICON="🟡"
             STATUS_LABEL="Cancelado"
             STATUS_COLOR="Warning"
             ;;
           *)
+            STATUS_ICON="⚪"
             STATUS_LABEL="Desconhecido"
             STATUS_COLOR="Default"
             ;;
@@ -170,12 +174,17 @@ runs:
 
         REPO_NAME=$(echo "${{ github.repository }}" | awk -F'/' '{print $2}')
         AUTHOR_URL="https://github.com/$AUTHOR"
-        TITLE_TEXT="$STATUS_LABEL | $REPO_NAME"
-        META_TEXT="[$WORKFLOW $BUILD_NUMBER]($BUILD_URL) | Commit: [$GITHUB_SHA_SHORT]($COMMIT_URL) | Branch: $BRANCH_NAME"
-
+        TITLE_TEXT="$STATUS_ICON $STATUS_LABEL | $REPO_NAME"
         if [ -n "$VERSION" ]; then
-          META_TEXT="$META_TEXT | Versao: $VERSION"
+          TITLE_TEXT="$TITLE_TEXT | $VERSION"
         fi
+
+        DISPLAY_RUN_TITLE="$RUN_TITLE"
+        if [ -n "$WORKFLOW" ] && [ "$RUN_TITLE" != "$WORKFLOW" ]; then
+          DISPLAY_RUN_TITLE="$WORKFLOW: $RUN_TITLE"
+        fi
+
+        META_TEXT="[$WORKFLOW $BUILD_NUMBER]($BUILD_URL) | Commit: [$GITHUB_SHA_SHORT]($COMMIT_URL) | Branch: $BRANCH_NAME"
 
         LINKS_TEXT=""
 
@@ -193,7 +202,7 @@ runs:
         fi
 
         TITLE_TEXT_ESCAPED=$(json_escape "$TITLE_TEXT")
-        RUN_TITLE_ESCAPED=$(json_escape "$RUN_TITLE")
+        RUN_TITLE_ESCAPED=$(json_escape "$DISPLAY_RUN_TITLE")
         META_TEXT_ESCAPED=$(json_escape "$META_TEXT")
         AUTHOR_ESCAPED=$(json_escape "$AUTHOR")
         AUTHOR_URL_ESCAPED=$(json_escape "$AUTHOR_URL")
