@@ -204,50 +204,47 @@ runs:
         FOOTER_TEXT_ESCAPED=$(json_escape "$FOOTER_TEXT")
         LINKS_TEXT_ESCAPED=$(json_escape "$LINKS_TEXT")
 
-        payload=$(cat <<EOF
-        {
+        payload=$(printf '%s' '{
           "@type": "MessageCard",
           "@context": "https://schema.org/extensions",
-          "summary": "$TITLE_TEXT_ESCAPED",
-          "themeColor": "$THEME_COLOR",
-          "title": "$TITLE_TEXT_ESCAPED",
+          "summary": "'"$TITLE_TEXT_ESCAPED"'",
+          "themeColor": "'"$THEME_COLOR"'",
+          "title": "'"$TITLE_TEXT_ESCAPED"'",
           "sections": [
             {
-              "activityTitle": "$RUN_TITLE_ESCAPED",
-              "activitySubtitle": "$SUBTITLE_TEXT_ESCAPED",
-              "activityImage": "$AUTHOR_AVATAR_ESCAPED",
+              "activityTitle": "'"$RUN_TITLE_ESCAPED"'",
+              "activitySubtitle": "'"$SUBTITLE_TEXT_ESCAPED"'",
+              "activityImage": "'"$AUTHOR_AVATAR_ESCAPED"'",
               "facts": [
                 {
                   "name": "Workflow",
-                  "value": "$WORKFLOW_ESCAPED $BUILD_NUMBER_ESCAPED"
+                  "value": "'"$WORKFLOW_ESCAPED $BUILD_NUMBER_ESCAPED"'"
                 },
                 {
                   "name": "Commit",
-                  "value": "$GITHUB_SHA_SHORT_ESCAPED"
+                  "value": "'"$GITHUB_SHA_SHORT_ESCAPED"'"
                 },
                 {
                   "name": "Status",
-                  "value": "$STATUS_LABEL_ESCAPED"
+                  "value": "'"$STATUS_LABEL_ESCAPED"'"
                 },
                 {
                   "name": "Branch",
-                  "value": "$BRANCH_NAME_ESCAPED"
+                  "value": "'"$BRANCH_NAME_ESCAPED"'"
                 },
                 {
                   "name": "Versao",
-                  "value": "$VERSION_ESCAPED"
+                  "value": "'"$VERSION_ESCAPED"'"
                 }
               ],
               "markdown": true
             },
             {
-              "text": "$LINKS_TEXT_ESCAPED\n\n$FOOTER_TEXT_ESCAPED: [$AUTHOR_ESCAPED]($AUTHOR_URL_ESCAPED)",
+              "text": "'"$LINKS_TEXT_ESCAPED\n\n$FOOTER_TEXT_ESCAPED: [$AUTHOR_ESCAPED]($AUTHOR_URL_ESCAPED)"'",
               "markdown": true
             }
           ]
-        }
-          EOF
-        )
+        }')
 
         echo "::group::Enviando notificacao para o Teams"
         echo "$payload"
