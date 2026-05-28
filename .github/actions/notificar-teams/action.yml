@@ -187,14 +187,10 @@ runs:
         META_TEXT="[$WORKFLOW $BUILD_NUMBER]($BUILD_URL) | Commit: [$GITHUB_SHA_SHORT]($COMMIT_URL) | Branch: $BRANCH_NAME"
 
         LINKS_TEXT=""
+        DEPLOY_URL=""
 
         if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
           DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
-          if [ -n "$LINKS_TEXT" ]; then
-            LINKS_TEXT="$LINKS_TEXT | [Deploy]($DEPLOY_URL)"
-          else
-            LINKS_TEXT="[Deploy]($DEPLOY_URL)"
-          fi
         fi
 
         TITLE_TEXT_ESCAPED=$(json_escape "$TITLE_TEXT")
@@ -218,10 +214,35 @@ runs:
           }')
         fi
 
-        DOWNLOAD_ACTION_BLOCK=""
-        if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
-          DOWNLOAD_URL_ESCAPED=$(json_escape "$PUBLIC_DOWNLOAD_URL")
-          DOWNLOAD_ACTION_BLOCK=$(printf '%s' ',
+        ACTIONS_BLOCK=""
+        if [ -n "$PUBLIC_DOWNLOAD_URL" ] || [ -n "$DEPLOY_URL" ]; then
+          ACTION_ITEMS=""
+
+          if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+            DOWNLOAD_URL_ESCAPED=$(json_escape "$PUBLIC_DOWNLOAD_URL")
+            ACTION_ITEMS=$(printf '%s' '{
+                              "type": "Action.OpenUrl",
+                              "title": "⬇ Download",
+                              "url": "'"$DOWNLOAD_URL_ESCAPED"'"
+                            }')
+          fi
+
+          if [ -n "$DEPLOY_URL" ]; then
+            DEPLOY_URL_ESCAPED=$(json_escape "$DEPLOY_URL")
+            DEPLOY_ACTION=$(printf '%s' '{
+                              "type": "Action.OpenUrl",
+                              "title": "🚀 Deploy",
+                              "url": "'"$DEPLOY_URL_ESCAPED"'"
+                            }')
+
+            if [ -n "$ACTION_ITEMS" ]; then
+              ACTION_ITEMS="$ACTION_ITEMS,$DEPLOY_ACTION"
+            else
+              ACTION_ITEMS="$DEPLOY_ACTION"
+            fi
+          fi
+
+          ACTIONS_BLOCK=$(printf '%s' ',
                   {
                     "type": "ColumnSet",
                     "spacing": "Small",
@@ -238,13 +259,7 @@ runs:
                           {
                             "type": "ActionSet",
                             "spacing": "None",
-                            "actions": [
-                              {
-                                "type": "Action.OpenUrl",
-                                "title": "⬇ Download",
-                                "url": "'"$DOWNLOAD_URL_ESCAPED"'"
-                              }
-                            ]
+                            "actions": ['"$ACTION_ITEMS"']
                           }
                         ]
                       }
@@ -292,7 +307,7 @@ runs:
                     "isSubtle": true,
                     "spacing": "None",
                     "wrap": true
-                  }'"$DOWNLOAD_ACTION_BLOCK"'
+                  }'"$ACTIONS_BLOCK"'
                 ]
               }
             }
