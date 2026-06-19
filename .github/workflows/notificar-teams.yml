@@ -15,7 +15,7 @@ jobs:
     if: ${{ github.event.workflow.name != 'Notificar Teams' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Notificar Teams
         uses: ./.github/actions/notificar-teams

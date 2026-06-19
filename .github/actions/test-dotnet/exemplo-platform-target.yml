@@ -16,7 +16,7 @@ jobs:
     if: false  # Desabilitado para não executar
     
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     
     - name: Teste que Causaria Erro
       uses: ./.github/actions/test-dotnet
@@ -31,7 +31,7 @@ jobs:
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     
     - name: Teste Windows x86 (compatível)
       uses: ./.github/actions/test-dotnet
@@ -46,7 +46,7 @@ jobs:
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     
     - name: Teste com AnyCPU
       uses: ./.github/actions/test-dotnet
@@ -61,7 +61,7 @@ jobs:
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     
     - name: Teste x64 completo
       uses: ./.github/actions/test-dotnet
@@ -89,7 +89,7 @@ jobs:
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     
     - name: Teste ${{ matrix.config.name }}
       uses: ./.github/actions/test-dotnet
@@ -104,7 +104,7 @@ jobs:
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     
     # Detectar se projeto tem PlatformTarget x86
     - name: Detectar arquitetura do projeto
