@@ -76,7 +76,7 @@ runs:
     with:
       path: repo
       ref: ${{ github.ref_name }}
-      submodules: true
+      submodules: recursive      
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
       fetch-depth: 0
@@ -88,7 +88,7 @@ runs:
     with:
       path: repo
       ref: ${{ github.ref_name }}
-      submodules: true
+      submodules: recursive
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
 
@@ -100,7 +100,7 @@ runs:
       repository: ${{ inputs.additional-repo }}
       path: ${{ env.REPO_ADICIONAL_FOLDER }}
       ref: master
-      submodules: true
+      submodules: recursive
       ssh-key: ${{ inputs.ssh-private-key }}
       token: ${{ inputs.repo-key }}
 
@@ -111,4 +111,5 @@ runs:
       repository: ColibriAgile/comum
       path: comum
       ref: master
+      submodules: recursive
       ssh-key: ${{ inputs.ssh-private-key }}
