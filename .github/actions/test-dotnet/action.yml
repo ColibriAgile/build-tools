@@ -76,7 +76,7 @@ runs:
       with:
         path: repo
         ref: ${{ github.ref_name }}
-        submodules: true
+        submodules: recursive
         token: ${{ inputs.repo-key }}
         ssh-key: ${{ inputs.ssh-private-key }}        
 
