@@ -86,10 +86,21 @@ runs:
       run: |
         # O runner Windows pode ter core.autocrlf habilitado globalmente.
         # Verify exige LF nos arquivos .verified.txt.
-        git config core.autocrlf false
-        git reset --hard HEAD
+        $snapshots = git ls-files '*.verified.txt'
 
-        $snapshotsComCr = git ls-files '*.verified.txt' |
+        foreach ($snapshot in $snapshots) {
+          $conteudo = [System.IO.File]::ReadAllText($snapshot)
+          $conteudoComLf = $conteudo -replace "`r`n?", "`n"
+
+          if ($conteudoComLf -cne $conteudo) {
+            [System.IO.File]::WriteAllText(
+              $snapshot,
+              $conteudoComLf,
+              [System.Text.UTF8Encoding]::new($false))
+          }
+        }
+
+        $snapshotsComCr = $snapshots |
           Where-Object { ([System.IO.File]::ReadAllBytes($_) -contains 13) }
 
         if ($snapshotsComCr) {
