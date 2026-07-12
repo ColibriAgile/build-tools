@@ -80,6 +80,25 @@ runs:
         token: ${{ inputs.repo-key }}
         ssh-key: ${{ inputs.ssh-private-key }}        
 
+    - name: Normalizar line endings dos snapshots Verify
+      shell: pwsh
+      working-directory: repo
+      run: |
+        # O runner Windows pode ter core.autocrlf habilitado globalmente.
+        # Verify exige LF nos arquivos .verified.txt.
+        git config core.autocrlf false
+        git reset --hard HEAD
+
+        $snapshotsComCr = git ls-files '*.verified.txt' |
+          Where-Object { ([System.IO.File]::ReadAllBytes($_) -contains 13) }
+
+        if ($snapshotsComCr) {
+          $snapshotsComCr |
+            ForEach-Object { Write-Output "::error file=$_::Snapshot Verify contém CR." }
+
+          exit 1
+        }
+
     - name: Descobrir projetos de teste
       id: discover-projects
       shell: pwsh
