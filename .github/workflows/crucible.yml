@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      CRUCIBLE_HOST: https://code.colibricloud.com
+      CRUCIBLE_HOST: https://code.nonprod.rssolutions.com.br
       RULE_PORT: 443
 
     steps:
@@ -34,13 +34,13 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
         run: |
-          securityGroupIds=${{ secrets.SECURITY_GROUP_ID }}
+          securityGroupIds=${{ secrets.SG_ID }}
           ruleDescription=GitHubActions-port-${{ env.RULE_PORT }}
           rulePort=${{ env.RULE_PORT }}
           publicIP=${{ env.IP }}
           
           securityGroupRuleId=$(aws ec2 describe-security-group-rules \
-            --filter Name="group-id",Values="'$securityGroupIds'" | \
+            --filter Name="group-id",Values="'$securityGroupIds" | \
             jq -r '.SecurityGroupRules[0] | select(.CidrIpv4 == "'$publicIP/32'") | .SecurityGroupRuleId')
           
           if [ -z "${securityGroupRuleId}" ]; then
