@@ -30,8 +30,8 @@ jobs:
       - name: Update security group ingress
         if: ${{ !contains(github.ref , 'dependabot') }}
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY }}
           AWS_REGION: us-east-2
         run: |
           securityGroupIds=${{ secrets.SG_ID }}
@@ -40,7 +40,10 @@ jobs:
           publicIP=${{ env.IP }}
           
           aws sts get-caller-identity
-          echo "REGION=$AWS_REGION"
+
+          aws ec2 describe-security-groups \
+            --region "$AWS_REGION" \
+            --group-ids "$securityGroupIds"
           securityGroupRuleId=$(aws ec2 describe-security-group-rules \
             --filter Name="group-id",Values="'$securityGroupIds'" | \
             jq -r '.SecurityGroupRules[0] | select(.CidrIpv4 == "'$publicIP/32'") | .SecurityGroupRuleId')
