@@ -4,7 +4,7 @@ on:
   workflow_dispatch:  # Adiciona suporte à execução manual
   push:
     branches:
-      - '**'
+      - 'dnx-dev'
 
 jobs:
   notify_crucible:
