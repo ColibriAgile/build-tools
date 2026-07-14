@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    runs-on: [self-hosted, colibri]
+    runs-on: ubuntu-latest
     env:
       CRUCIBLE_HOST: https://code.nonprod.rssolutions.com.br
       RULE_PORT: 443
