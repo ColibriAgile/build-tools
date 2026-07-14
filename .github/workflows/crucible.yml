@@ -1,4 +1,4 @@
-name: Crucible
+name: Crucible - dev
 
 on:
   workflow_call:
@@ -10,68 +10,24 @@ on:
 
 jobs:
   build:
-    runs-on: [self-hosted, colibri]
+    runs-on: [self-hosted, Windows, colibri]
+
     env:
       CRUCIBLE_HOST: https://code.nonprod.rssolutions.com.br
-      RULE_PORT: 443
 
     steps:
-      - name: Get public IP
-        if: ${{ !contains(github.ref, 'dependabot') }}
-        shell: powershell
-        run: |
-          try {
-            $publicIP = (Invoke-RestMethod -Uri "https://api.ipify.org").Trim()
-          }
-          catch {
-            Write-Host "Service 1 failed. Trying Service 2..."
-            $publicIP = (Invoke-RestMethod -Uri "https://ifconfig.co/ip").Trim()
-          }
-
-          "IP=$publicIP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-      - name: Update security group ingress
-        if: ${{ !contains(github.ref, 'dependabot') }}
-        shell: powershell
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY }}
-          AWS_REGION: us-east-2
-          SECURITY_GROUP_ID: ${{ secrets.SG_ID }}
-        run: |
-          $securityGroupId = $env:SECURITY_GROUP_ID
-          $ruleDescription = "GitHubActions-port-$env:RULE_PORT"
-          $rulePort = [int]$env:RULE_PORT
-          $publicIP = $env:IP
-
-          aws sts get-caller-identity
-
-          aws ec2 describe-security-groups `
-            --region $env:AWS_REGION `
-            --group-ids $securityGroupId
-
-          $securityGroupRuleId = aws ec2 describe-security-group-rules `
-            --region $env:AWS_REGION `
-            --filters "Name=group-id,Values=$securityGroupId" `
-            --query "SecurityGroupRules[?CidrIpv4=='$publicIP/32'].SecurityGroupRuleId | [0]" `
-            --output text
-
-          if ($securityGroupRuleId -eq "None" -or [string]::IsNullOrWhiteSpace($securityGroupRuleId)) {
-            aws ec2 authorize-security-group-ingress `
-              --region $env:AWS_REGION `
-              --group-id $securityGroupId `
-              --protocol tcp `
-              --port $rulePort `
-              --cidr "$publicIP/32" `
-              --tag-specifications "ResourceType=security-group-rule,Tags=[{Key=Name,Value=$ruleDescription}]"
-          }
-
       - name: Update crucible repo index
         if: ${{ !contains(github.ref, 'dependabot') }}
         shell: powershell
         run: |
           curl.exe --location `
+            --connect-timeout 10 `
+            --max-time 60 `
             --request PUT `
             --insecure `
             --header "x-api-key: ${{ secrets.CRUCIBLE_API_KEY }}" `
             "${{ env.CRUCIBLE_HOST }}/rest-service-fecru/admin/repositories/${{ inputs.repo_key }}/incremental-index"
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
