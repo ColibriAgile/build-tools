@@ -1,4 +1,4 @@
-name: Crucible - dev
+name: Crucible - Dev
 
 on:
   workflow_call:
