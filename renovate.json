@@ -35,5 +35,5 @@
   ],
   "automerge": false,
   "prHourlyLimit": 2,
-  "prConcurrentLimit": 5
+  "prConcurrentLimit": 15
 }
