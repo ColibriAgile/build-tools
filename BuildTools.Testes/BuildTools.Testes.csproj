@@ -23,7 +23,7 @@
     </PackageReference>
     <PackageReference Include="Shouldly" Version="4.3.0" />
     <PackageReference Include="NSubstitute" Version="6.0.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
     <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="22.2.0" />
     <ProjectReference Include="..\BuildTools\BuildTools.csproj" />
   </ItemGroup>
