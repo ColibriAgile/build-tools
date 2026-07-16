@@ -4,8 +4,8 @@ on:
   workflow_dispatch:  
   
   push:
-    branches: [ master ]
-    tags: [ '*' ]
+    branches: 
+      - master
     paths-ignore:
       - '.github/**'    # ignora qualquer alteração em .github e subpastas
   

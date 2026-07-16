@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - '**'
+    paths-ignore:
+      - '.github/**'    # ignora qualquer alteração em .github e subpastas
 
 jobs:
   notify_crucible:
