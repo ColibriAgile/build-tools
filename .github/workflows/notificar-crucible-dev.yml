@@ -1,14 +1,14 @@
-name: Notificar Crucible - dev
+name: Notificar Crucible
 
 on:
   workflow_dispatch:  # Adiciona suporte à execução manual
   push:
     branches:
-      - 'dnx-dev'
+      - '**'
 
 jobs:
   notify_crucible:
-    uses: ColibriAgile/build-tools/.github/workflows/crucible.yml@dnx-dev
+    uses: ColibriAgile/build-tools/.github/workflows/crucible.yml@master
     with:
       repo_key: build-tools      
     secrets: inherit
