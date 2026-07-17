@@ -234,6 +234,8 @@ runs:
     - name: Restaurar dependências
       shell: pwsh
       working-directory: repo
+      env:
+        ADDITIONAL_TEST_ARGS: ${{ inputs.additional-test-args }}
       run: |
         $currentDir = Get-Location
         Write-Host ""
@@ -241,26 +243,35 @@ runs:
         Write-Host "🚀 RESTAURAR DEPENDÊNCIAS"
         Write-Host "📁 $currentDir"
         Write-Host "=========================================="
+
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
-        
+        $restoreParams = [System.Collections.Generic.List[string]]::new()
+
+        if (-not [string]::IsNullOrWhiteSpace($env:ADDITIONAL_TEST_ARGS)) {
+          $env:ADDITIONAL_TEST_ARGS -split '\s+' | Where-Object { $_ } | ForEach-Object {
+            $restoreParams.Add($_)
+          }
+        }
+
+        $restoreParamsArray = $restoreParams.ToArray()
+
         foreach ($project in $projects) {
             Write-Host "📦 Restaurando: $project"
-            
-            # Navegar para o diretório do projeto
+
             $projectDir = Split-Path $project -Parent
             $projectFile = Split-Path $project -Leaf
-            
+
             if ($projectDir -and (Test-Path $projectDir)) {
                 Push-Location $projectDir
                 Write-Host "  📁 Mudando para diretório: $projectDir"
-                dotnet restore "$projectFile"
+              dotnet restore "$projectFile" @restoreParamsArray
                 $restoreResult = $LASTEXITCODE
                 Pop-Location
             } else {
-                dotnet restore "$project"
+              dotnet restore "$project" @restoreParamsArray
                 $restoreResult = $LASTEXITCODE
             }
-            
+
             if ($restoreResult -ne 0) {
                 Write-Output "::error:: ❌ Falha ao restaurar dependências para $project"
                 exit 1
