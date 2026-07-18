@@ -1,0 +1,25 @@
+name: Crucible Orchestrator
+
+on:
+  workflow_call:
+    inputs:
+      repo_key:
+        required: true
+        type: string
+
+jobs:
+  # 1. Chama o workflow antigo (renomeado)
+  call_colibri_crucible:
+    name: Call Colibri Crucible
+    uses: ./.github/workflows/colibri-crucible.yml
+    with:
+      repo_key: ${{ inputs.repo_key }}
+    secrets: inherit
+
+  # 2. Chama o workflow novo
+  call_dnx_crucible:
+    name: Call DNX Crucible
+    uses: ./.github/workflows/dnx-crucible.yml
+    with:
+      repo_key: ${{ inputs.repo_key }}
+    secrets: inherit

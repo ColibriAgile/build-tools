@@ -1,4 +1,4 @@
-name: Crucible
+name: DNX Crucible
 
 on:
   workflow_call:

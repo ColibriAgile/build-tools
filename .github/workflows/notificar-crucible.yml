@@ -10,6 +10,7 @@ on:
 
 jobs:
   notify_crucible:
+    name: Notify Crucible
     uses: ColibriAgile/build-tools/.github/workflows/crucible.yml@master
     with:
       repo_key: build-tools      
