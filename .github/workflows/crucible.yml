@@ -19,7 +19,6 @@ jobs:
   # 2. Chama o workflow novo
   call_dnx_crucible:
     name: Call DNX Crucible
-    continue-on-error: true  # Evita que uma falha mude o status do build para "failed"
     uses: ColibriAgile/build-tools/.github/workflows/dnx-crucible.yml@master
     with:
       repo_key: ${{ inputs.repo_key }}

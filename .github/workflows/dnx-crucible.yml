@@ -10,6 +10,7 @@ on:
 
 jobs:
   build:
+    continue-on-error: true
     runs-on: [self-hosted, colibri]
     env:
       CRUCIBLE_HOST: https://code.nonprod.rssolutions.com.br
