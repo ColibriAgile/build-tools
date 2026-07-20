@@ -8,7 +8,7 @@ on:
 
 jobs:
   notify_crucible:
-    uses: ColibriAgile/build-tools/.github/workflows/crucible.yml@dnx-dev
+    uses: ColibriAgile/build-tools/.github/workflows/dnx-crucible.yml@dnx-dev
     with:
       repo_key: build-tools      
     secrets: inherit
