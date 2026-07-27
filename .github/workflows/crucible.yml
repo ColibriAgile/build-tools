@@ -8,13 +8,13 @@ on:
         type: string
 
 jobs:
-  # 1. Chama o workflow antigo (renomeado)
-  call_colibri_crucible:
-    name: Call Colibri Crucible
-    uses: ColibriAgile/build-tools/.github/workflows/colibri-crucible.yml@master
-    with:
-      repo_key: ${{ inputs.repo_key }}
-    secrets: inherit
+  #1. Chama o workflow antigo (renomeado)
+  #call_colibri_crucible:
+  #  name: Call Colibri Crucible
+  #  uses: ColibriAgile/build-tools/.github/workflows/colibri-crucible.yml@master
+  #  with:
+  #    repo_key: ${{ inputs.repo_key }}
+  #  secrets: inherit
 
   # 2. Chama o workflow novo
   call_dnx_crucible:
