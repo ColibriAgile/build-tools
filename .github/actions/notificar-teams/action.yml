@@ -172,7 +172,7 @@ runs:
             ;;
         esac
 
-        REPO_NAME=$(echo "${{ github.repository }}" | awk -F'/' '{print $2}')
+        REPO_NAME=$(echo "${{ github.repository }}" | awk -F'/' '{print $2}' | tr '[:lower:]' '[:upper:]')
         AUTHOR_URL="https://github.com/$AUTHOR"
         TITLE_TEXT="$STATUS_ICON $STATUS_LABEL | $REPO_NAME"
         if [ -n "$VERSION" ]; then
