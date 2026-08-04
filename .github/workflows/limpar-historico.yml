@@ -31,6 +31,22 @@ jobs:
             | jq -r '.workflow_runs[] | "\(.name)\t\(.id)\t\(.created_at)"' \
             | sort > runs_by_workflow.txt
 
+          # A execução pode ser removida entre a listagem e a exclusão.
+          # Nesse caso, trata o 404 como uma condição normal e mantém o job idempotente.
+          delete_run() {
+            local run_id="$1"
+            local output
+
+            if output=$(gh api -X DELETE -H "Accept: application/vnd.github+json" "/repos/$REPO/actions/runs/$run_id" 2>&1); then
+              echo "Excluída execução $run_id do workflow $workflow_name"
+            elif echo "$output" | grep -q '404'; then
+              echo "Ignorando execução $run_id do workflow $workflow_name (404 / já removida ou indisponível)"
+            else
+              echo "$output"
+              return 1
+            fi
+          }
+
           # Para cada nome de workflow distinto encontrado nas execuções, processa separadamente
           cut -f1 runs_by_workflow.txt | sort | uniq | while read -r workflow_name; do
             echo " "
@@ -46,7 +62,9 @@ jobs:
 
             # Obtém o número de execuções a manter (padrão ou informado via input)
             keep_last="${{ inputs.keep_last }}"
-            keep_last="${keep_last:-10}"
+            if ! [[ "$keep_last" =~ ^[0-9]+$ ]]; then
+              keep_last=5
+            fi
             to_delete=$((total - keep_last))
 
             # Se keep_last=0, apaga todas as execuções exceto a execução atual
@@ -56,8 +74,7 @@ jobs:
               grep -v "^$CURRENT_RUN_ID$" run_ids.txt | while read -r run_id; do
                 run_id="$(echo "$run_id" | xargs)" # Remove espaços em branco
                 if [ -n "$run_id" ]; then
-                  gh api -X DELETE -H "Accept: application/vnd.github+json" "/repos/$REPO/actions/runs/$run_id"
-                  echo "Excluída execução $run_id do workflow $workflow_name"
+                  delete_run "$run_id"
                 fi
               done
 
@@ -68,8 +85,7 @@ jobs:
               
                 # Nunca apaga a execução atual
                 if [ "$run_id" != "$CURRENT_RUN_ID" ]; then
-                  gh api -X DELETE -H "Accept: application/vnd.github+json" "/repos/$REPO/actions/runs/$run_id"
-                  echo "Excluída execução $run_id do workflow $workflow_name"
+                  delete_run "$run_id"
                 else
                   echo "Ignorando execução atual $run_id"
                 fi
