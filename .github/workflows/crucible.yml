@@ -1,4 +1,4 @@
-name: Crucible Orchestrator
+name: Crucible
 
 on:
   workflow_call:
@@ -11,7 +11,7 @@ jobs:
   #1. Chama o workflow antigo (renomeado)
   #call_colibri_crucible:
   #  name: Call Colibri Crucible
-  #  uses: ColibriAgile/build-tools/.github/workflows/colibri-crucible.yml@master
+  #  uses: ColibriAgile/build-tools/.github/workflows/crucible-old.yml@master
   #  with:
   #    repo_key: ${{ inputs.repo_key }}
   #  secrets: inherit
@@ -19,7 +19,7 @@ jobs:
   # 2. Chama o workflow novo
   call_dnx_crucible:
     name: Call DNX Crucible
-    uses: ColibriAgile/build-tools/.github/workflows/dnx-crucible.yml@master
+    uses: ColibriAgile/build-tools/.github/workflows/crucible-nonprod.yml@master
     with:
       repo_key: ${{ inputs.repo_key }}
     secrets: inherit

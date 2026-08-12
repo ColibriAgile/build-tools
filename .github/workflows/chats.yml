@@ -1,4 +1,4 @@
-name: Notificar Chat
+name: Chats
 
 on:
   workflow_call:
