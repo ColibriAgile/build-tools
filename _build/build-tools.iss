@@ -5,10 +5,8 @@
 
 #define DisableLanguageSupport
 #define SetupBaseName "Colibri_BuildTools_"
-#define AppName "Colibri Build Tools"
-#define PastaComum "..\..\comum"
-#define PastaInno PastaComum + "\inno"
-#define PastaNSSM PastaComum + "\nssm"
+#define AppName "Colibri BuildTools"
+#define PastaInno "..\_lib-inno"
 
 #include PastaInno + "\ano.iss"
 #include PastaInno + "\servico.iss"
@@ -33,7 +31,7 @@ OutputDir=.\pacote
 SolidCompression=yes
 Uninstallable=yes
 UninstallDisplayName={#AppName}
-UninstallFilesDir={app}\bin\tools
+UninstallFilesDir={app}\bin\.uninst
 UsePreviousAppDir=no
 UsePreviousLanguage=no
 VersionInfoVersion={#FileVersion}
@@ -44,11 +42,14 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Files]
-Source: "temp\*.*"; DestDir: "{app}\bin\tools"; Flags: ignoreversion createallsubdirs recursesubdirs; Excludes: "*.pdb"
+; O BuildTools compartilha a pasta de destino com outras aplicações.
+; Liste apenas o executável pertencente a este instalador para não assumir
+; nem remover arquivos da aplicação vizinha.
+Source: "temp\BuildTools.exe"; DestDir: "{app}\bin\tools"; Flags: ignoreversion uninsneveruninstall
 
 [Registry]
-; Criar a variável de ambiente ColibriTools
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "ColibriTools"; ValueData: "{app}\bin\tools"; Flags: preservestringtype uninsdeletevalue
+; Criar a variável de ambiente BuildTools
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "BuildTools"; ValueData: "{app}\bin\tools"; Flags: preservestringtype uninsdeletevalue
 
 [Code]
 const
@@ -93,7 +94,7 @@ var
   NovoPath: string;
   Posicao: Integer;
 begin
-  LogComMoldura('Removenddo pasta do PATH');
+  LogComMoldura('Removendo pasta do PATH');
   Log(pastaParaRemover);
   
   if RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'Path', PathAtual) then
@@ -124,26 +125,12 @@ begin
   Result := APP_ID;
 end;
 {------------------------------------------------------------------------------}
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  desinstalador: string;
-begin
-  Result := '';
-
-  desinstalador := ObterCaminhoDoDesinstalador('{' + APP_ID + '_is1');
-  if (desinstalador <> '') then
-  begin
-    desinstalador := RemoveQuotes(desinstalador);
-    ExecutarcomLog(desinstalador, '/REMOVER /SILENT /VERYSILENT /SUPPRESSMSGBOXES /NORESTART');
-  end;
-end;
-{------------------------------------------------------------------------------}
 // Evento chamado após a instalação ser concluída
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
-    // Adicionar o caminho ColibriTools ao PATH
+    // Adicionar o caminho BuildTools ao PATH
     AdicionarAoPATH(ExpandConstant('{app}\bin\tools'));
   end;
 end;
@@ -151,9 +138,10 @@ end;
 // Evento chamado durante a desinstalação
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usPostUninstall then
+  if CurUninstallStep = usUninstall then
   begin
-    // Remover o caminho ColibriTools do PATH
-    RemoverDoPATH(ExpandConstant('{app}\bin\tools'));
+    // O arquivo foi marcado como uninsneveruninstall para impedir que o
+    // desinstalador trate a pasta compartilhada como sendo exclusivamente sua.
+    DeleteFile(ExpandConstant('{app}\bin\tools\BuildTools.exe'));
   end;
 end;
