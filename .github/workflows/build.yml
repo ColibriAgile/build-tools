@@ -1,76 +1,26 @@
 name: Build
 
 on:
-  workflow_dispatch:  
+  workflow_dispatch:
   push:
     branches:
       - build
+      - production
       
-permissions:
-  contents: write
-
 jobs:
   build:
-    runs-on: [self-hosted, colibri]
-
-    steps:
-    # Faz o checkout do código-fonte do repositório
-    - name: Checkout code
-      uses: actions/checkout@v7
-      with: 
-        fetch-depth: 0
-        fetch-tags: true      
-        
-    # Instala a ferramenta GitVersion
-    - name: Install GitVersion
-      uses: gittools/actions/gitversion/setup@v4.7.0
+    runs-on: [self-hosted, colibri] 
+    steps:      
+    - name: Build BuildTools
+      uses: ColibriAgile/build-tools/.github/actions/build-dotnet-simples@master
       with:
-        versionSpec: '6.x'
-
-    # Executa o GitVersion para calcular a versão do build
-    - name: Run GitVersion
-      id: gitversion
-      uses: gittools/actions/gitversion/execute@v4.7.0
-
-    # Exibe a versão calculada pelo GitVersion no log
-    - name: Show calculated version
-      run: |
-        echo GitVersion: ${{ steps.gitversion.outputs.fullSemVer }}
-
-    # Restaura as dependências do projeto .NET
-    - name: Restore dependencies
-      run: |
-        dotnet nuget locals all --clear
-        dotnet restore
-
-    # Publica o executável para Windows x64, usando a versão calculada
-    - name: Publish win-x64
-      run: |
-        dotnet publish BuildTools/BuildTools.csproj `
-          -c Release `
-          -r win-x64 `
-          /p:Version=${{ steps.gitversion.outputs.fullSemVer }}
-
-    # Lista os arquivos da pasta de publicação antes de criar o zip
-    - name: List publish folder before zip
-      if: success()
-      run: dir BuildTools/bin/Release/net10.0/win-x64/publish
-
-    # Cria o arquivo zip do executável publicado
-    - name: Publish zip artifact
-      if: success()
-      run: |
-        cd BuildTools/bin/Release/net10.0/win-x64/publish
-        del BuildTools-*.zip 2>NUL
-        7z a BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip .\*
-
-    # Faz upload do zip gerado como artifact do workflow
-    - name: Upload zip to workflow artifacts
-      if: success()
-      uses: actions/upload-artifact@v7
-      with:
-        name: BuildTools.win-64
-        path: BuildTools/bin/Release/net10.0/win-x64/publish/BuildTools-${{ steps.gitversion.outputs.assemblySemVer }}.win-x64.zip
-        if-no-files-found: ignore
-        retention-days: 2
-
+        csproj-file: 'repo/BuildTools/BuildTools.csproj'
+        additional-publish-args: >-
+          --property:PublishSingleFile=true
+          --property:SelfContained=true
+          --property:PublishAot=true
+          --property:PublishTrimmed=true
+          --property:RuntimeIdentifier=win-x64
+          --property:PlatformTarget=x64
+        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+        repo-key: ${{ secrets.REPO_KEY }}
