@@ -6,7 +6,7 @@
 #define DisableLanguageSupport
 #define SetupBaseName "Colibri_BuildTools_"
 #define AppName "Colibri BuildTools"
-#define PastaInno "..\..\_lib-inno"
+#define PastaInno "..\_lib-inno"
 
 #include PastaInno + "\ano.iss"
 #include PastaInno + "\servico.iss"
