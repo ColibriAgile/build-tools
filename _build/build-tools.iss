@@ -53,7 +53,7 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
 
 [Code]
 const
-  APP_ID = '{9c3d3a51-e1fd-4c17-8213-459ed311736b}';
+  APP_ID = '{9c3d3a51-e1fd-4c17-8213-459ed311736c}';
   
 {------------------------------------------------------------------------------}
 // Função para adicionar o caminho ao PATH se não existir
