@@ -21,7 +21,7 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 | `upload-codecov` | Se deve fazer upload dos resultados para o Codecov | ❌ | `true` |
 | `codecov-token` | Token do Codecov para upload dos resultados | ❌ | `''` |
 | `repository-slug` | Slug do repositório para o Codecov (ex: owner/repo) | ❌ | `''` |
-| `verbosity` | Nível de verbosidade do dotnet test | ❌ | `normal` |
+| `verbosity` | Nível de verbosidade do dotnet test | ❌ | `minimal` |
 | `exclude-paths` | Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula) | ❌ | `''` |
 | `additional-test-args` | Argumentos adicionais para o comando de teste (ex: --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64) | ❌ | `''` |
 | `ssh-private-key` | Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY) | ✅ | |
