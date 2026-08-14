@@ -35,7 +35,7 @@ inputs:
   verbosity:
     description: 'Nível de verbosidade do dotnet test'
     required: false
-    default: 'normal'
+    default: 'minimal'
   
   exclude-paths:
     description: 'Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula)'
