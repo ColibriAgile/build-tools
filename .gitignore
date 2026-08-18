@@ -31,3 +31,10 @@ TestResults/
 
 # Others
 EmpacotarNet9/
+
+# Artefatos gerados por `npx skills add` (Install-Skills.ps1) — reproduzíveis a
+# partir de skills.yaml + bundles.yaml, não são fonte de verdade.
+.agents/
+.claude/skills/
+.codex/skills/
+skills-lock.json

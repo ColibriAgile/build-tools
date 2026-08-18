@@ -1,0 +1,4 @@
+bundles:
+  - core
+  - dotnet
+  - sdd-planning
