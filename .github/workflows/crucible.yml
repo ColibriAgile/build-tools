@@ -25,3 +25,7 @@ jobs:
             --insecure `
             --header "x-api-key: ${{ secrets.CRUCIBLE_API_KEY }}" `
             "${{ env.CRUCIBLE_HOST }}/rest-service-fecru/admin/repositories/${{ inputs.repo_key }}/incremental-index"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Falha ao notificar Crucible (curl exit code: $LASTEXITCODE). Ignorando erro."
+          }
+          exit 0
