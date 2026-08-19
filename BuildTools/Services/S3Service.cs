@@ -171,38 +171,6 @@ public sealed class S3Service : IS3Service, IDisposable
     }
 
     /// <summary>
-    /// Verifica as configurações do bucket que podem estar bloqueando acesso público.
-    /// </summary>
-    /// <param name="bucket">Nome do bucket.</param>
-    private async Task<bool> VerificarConfiguracoesBucketAsync(string bucket)
-    {
-        if (_s3Client == null)
-            return false;
-
-        try
-        {
-            var request = new GetPublicAccessBlockRequest
-            {
-                BucketName = bucket
-            };
-
-            var response = await _s3Client.GetPublicAccessBlockAsync(request).ConfigureAwait(false);
-            
-            if (response?.PublicAccessBlockConfiguration == null)
-                return false;
-            
-            var config = response.PublicAccessBlockConfiguration;
-
-            return config.BlockPublicAcls == true || config.IgnorePublicAcls == true ||
-                   config.BlockPublicPolicy == true || config.RestrictPublicBuckets == true;
-        }
-        catch (AmazonS3Exception)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
     /// Tenta configurar acesso público usando múltiplas abordagens.
     /// </summary>
     /// <param name="bucket">Nome do bucket.</param>
