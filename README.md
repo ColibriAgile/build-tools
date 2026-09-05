@@ -18,6 +18,10 @@ O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 9 para empacotamen
 
 ## Funcionalidades
 
+As actions `release-github` e `publicar-artefatos` aceitam `production-branch: production` para publicar releases somente na branch exata `production`. Sem esse input, permanece a seleção por prefixo; `force-release` em `publicar-artefatos` continua sendo uma exceção explícita. Os gatilhos automáticos devem ser definidos no workflow consumidor.
+
+A action `publish-dotnet` aplica o input `version` às propriedades `Version`, `FileVersion` e `AssemblyVersion`. O SDK de plugins usa essa action junto de `versao-ini`, `gerar-instalador` e `release-github`, sem precisar de scripts Python.
+
 - Empacotamento de arquivos conforme manifesto (suporte a padrões regex)
 - Empacotamento de scripts SQL em pacotes zip para inclusão em .cmpkg (dedicado) ou geração automática integrada ao comando `empacotar`
 - Deploy de pacotes .cmpkg para AWS S3 e notificação de marketplace
@@ -550,4 +554,3 @@ Action para execução de testes com cobertura de código:
 - .NET 9 SDK
 - Bibliotecas principais: System.CommandLine, System.IO.Abstractions, Spectre.Console, System.IO.Compression
 - Para comando `deploy`: AWS SDK for .NET (AWSSDK.S3), System.IdentityModel.Tokens.Jwt
-

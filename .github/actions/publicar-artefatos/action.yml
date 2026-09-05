@@ -19,6 +19,10 @@ inputs:
     description: 'Número de releases a manter (releases mais antigas serão removidas)'
     required: false
     default: '5'
+  production-branch:
+    description: 'Branch exata de release; vazio preserva o prefixo production.'
+    required: false
+    default: ''
   force-release:
     description: 'Se true, força publicação como release independente do branch'
     required: false
@@ -44,6 +48,21 @@ outputs:
 runs:
   using: composite
   steps:
+  - name: Definir destino da publicação
+    id: politica
+    shell: pwsh
+    env:
+      PRODUCTION_BRANCH: ${{ inputs.production-branch }}
+      FORCE_RELEASE: ${{ inputs.force-release }}
+    run: |
+      $production = if ($env:PRODUCTION_BRANCH) {
+        $env:GITHUB_REF -ceq "refs/heads/$env:PRODUCTION_BRANCH"
+      } else {
+        $env:GITHUB_REF.StartsWith('refs/heads/production')
+      }
+      $release = $production -or $env:FORCE_RELEASE -eq 'true'
+      "release=$($release.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
   
   - name: Processar arquivos CMPKG
     id: processar-cmpkg
@@ -227,7 +246,7 @@ runs:
 
   # Faz upload dos pacotes CMPKG como artefatos no GitHub (apenas quando NÃO for release)
   - name: Upload dos CMPKGs como artefatos
-    if: "!startsWith(github.ref, 'refs/heads/production') && inputs.force-release != 'true' && success()"
+    if: steps.politica.outputs.release != 'true' && success()
     shell: pwsh
     run: |
       Write-Host ""
@@ -250,7 +269,7 @@ runs:
       Write-Host "✅ Resultado: $($validFiles.Count) arquivo(s) preparado(s) para upload como '${{ steps.gerar-nome-artefato.outputs.artifact-name }}'"
 
   - name: Executar upload dos artefatos
-    if: "!startsWith(github.ref, 'refs/heads/production') && inputs.force-release != 'true' && success()"
+    if: steps.politica.outputs.release != 'true' && success()
     uses: actions/upload-artifact@v7
     with:
       path: ${{ env.ARTIFACT_FILES }}
@@ -270,7 +289,7 @@ runs:
       
   # Prepara arquivos para release (branch production OU force-release)
   - name: Preparar arquivos para release
-    if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
+    if: steps.politica.outputs.release == 'true' && success()
     id: preparar-release
     shell: pwsh
     run: |
@@ -320,7 +339,7 @@ runs:
 
   # Cria release no GitHub (branch production OU force-release)
   - name: Criar release no GitHub
-    if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
+    if: steps.politica.outputs.release == 'true' && success()
     uses: softprops/action-gh-release@v3
     with:
       name: ${{ github.event.repository.name }} v${{ inputs.version }}
@@ -332,7 +351,7 @@ runs:
 
   # Apaga releases antigos, mantendo apenas os mais recentes (branch production OU force-release)
   - name: Apagar releases antigos (manter últimos ${{ inputs.keep-latest }})
-    if: (startsWith(github.ref, 'refs/heads/production') || inputs.force-release == 'true') && success()
+    if: steps.politica.outputs.release == 'true' && success()
     uses: dev-drprasad/delete-older-releases@v0.3.4
     with:
       repo: ${{ github.repository }}
@@ -348,7 +367,7 @@ runs:
       Write-Host "🎉 Action concluída com sucesso!"
       Write-Host "   📦 Arquivos processados: ${{ steps.processar-cmpkg.outputs.cmpkg-count }}"
       Write-Host "   🎯 Nome do artefato: ${{ steps.gerar-nome-artefato.outputs.artifact-name }}"
-      $isProduction = '${{ github.ref }}'.StartsWith('refs/heads/production')
+      $isProduction = '${{ steps.politica.outputs.release }}' -eq 'true'
       $forceRelease = '${{ inputs.force-release }}' -eq 'true'
       if ($isProduction -or $forceRelease) {
         Write-Host "   🚀 Tipo: Release publicado no GitHub"

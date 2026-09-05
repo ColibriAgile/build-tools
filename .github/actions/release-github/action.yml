@@ -34,6 +34,10 @@ inputs:
     description: 'Se está em modo desenvolvimento (branch master)'
     required: false
     default: 'false'
+  production-branch:
+    description: 'Branch exata que publica releases. Vazio preserva o prefixo production.'
+    required: false
+    default: ''
 
 outputs:
   cmpkg-path:
@@ -133,3 +137,4 @@ runs:
       tag-prefix: ${{ inputs.tag-prefix }}
       repo-key: ${{ inputs.repo-key }}
       keep-latest: ${{ inputs.keep-latest }}
+      production-branch: ${{ inputs.production-branch }}
