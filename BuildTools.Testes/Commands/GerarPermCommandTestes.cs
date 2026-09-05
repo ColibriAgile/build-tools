@@ -50,7 +50,7 @@ public sealed class GerarPermCommandTestes
             "--origem", ORIGEM,
             "--chave", CHAVE,
             "--destino", DESTINO
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -81,7 +81,7 @@ public sealed class GerarPermCommandTestes
             "--origem", ORIGEM,
             "--chave", CHAVE,
             "--silencioso"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -111,7 +111,7 @@ public sealed class GerarPermCommandTestes
             "--origem", ORIGEM,
             "--chave", CHAVE,
             "--resumo", "console"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -142,7 +142,7 @@ public sealed class GerarPermCommandTestes
             "--origem", ORIGEM,
             "--chave", CHAVE,
             "--resumo", "markdown"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -173,7 +173,7 @@ public sealed class GerarPermCommandTestes
             "--origem", ORIGEM,
             "--chave", CHAVE,
             "--sem-cor"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -198,7 +198,7 @@ public sealed class GerarPermCommandTestes
             "gerar-perm",
             "--origem", ORIGEM,
             "--chave", CHAVE
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);
@@ -210,7 +210,7 @@ public sealed class GerarPermCommandTestes
     public async Task InvokeAsync_QuandoParametrosObrigatoriosNaoInformados_DeveRetornarErro()
     {
         // Act
-        var result = await _rootCommand.Parse(["gerar-perm"]).InvokeAsync();
+        var result = await _rootCommand.Parse(["gerar-perm"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);
@@ -237,7 +237,7 @@ public sealed class GerarPermCommandTestes
             "gerar-perm",
             "--origem", ORIGEM,
             "--chave", CHAVE
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);

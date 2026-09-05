@@ -39,7 +39,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _service.Empacotar(PASTA_ORIGEM, PASTA_SAIDA, true, false).Returns(static _ => throw new Exception("Falha interna"));
 
         // Act
-        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA]).InvokeAsync();
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);
@@ -63,7 +63,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "markdown"]).InvokeAsync();
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "markdown"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -87,7 +87,7 @@ public sealed class EmpacotarScriptsCommandTestes
         _fileSystem.Directory.GetCurrentDirectory().Returns(PASTA_ORIGEM);
 
         // Act
-        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "console"]).InvokeAsync();
+        var result = await _rootCommand.Parse(["empacotar_scripts", "--pasta", PASTA_ORIGEM, "--saida", PASTA_SAIDA, "--resumo", "console"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -124,7 +124,7 @@ public sealed class EmpacotarScriptsCommandTestes
                 "--silencioso",
                 "true"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -160,7 +160,7 @@ public sealed class EmpacotarScriptsCommandTestes
                 "--sem-cor",
                 "true"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);

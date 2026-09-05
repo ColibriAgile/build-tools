@@ -44,7 +44,7 @@ public sealed class DeployCommandTestes
                 "--ambiente",
                 AMBIENTE_INVALIDO
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);
@@ -92,7 +92,7 @@ public sealed class DeployCommandTestes
         var result = await _rootCommand.Parse
         (
             ["deploy", PASTA]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -147,7 +147,7 @@ public sealed class DeployCommandTestes
                 PASTA,
                 "--ambiente", ambiente
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -200,7 +200,7 @@ public sealed class DeployCommandTestes
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(1);
@@ -256,7 +256,7 @@ public sealed class DeployCommandTestes
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(1);
@@ -301,7 +301,7 @@ public sealed class DeployCommandTestes
                 "--aws-secret-key", AWS_SECRET_KEY,
                 "--aws-region", AWS_REGION
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -354,7 +354,7 @@ public sealed class DeployCommandTestes
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -395,7 +395,7 @@ public sealed class DeployCommandTestes
                 PASTA,
                 "--ambiente", AMBIENTE
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         res.ShouldBe(1);
@@ -436,7 +436,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--forcar"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -491,7 +491,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--mkt-url", MARKETPLACE_URL
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -545,7 +545,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--resumo", "console"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -585,7 +585,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--resumo", "markdown"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -625,7 +625,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--sem-cor"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -665,7 +665,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--silencioso"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -706,7 +706,7 @@ public sealed class DeployCommandTestes
                 "--ambiente", AMBIENTE,
                 "--simulado"
             ]
-        ).InvokeAsync();
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
