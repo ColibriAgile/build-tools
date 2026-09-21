@@ -223,7 +223,7 @@ BuildTools notificar-market <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [-
 - `--forcar`, `-f`: Força o upload mesmo se o arquivo já existir no S3 (opcional)
 - `--access-key`, `-ak`: Access Key da AWS (opcional, pode usar variável de ambiente AWS_ACCESS_KEY_ID)
 - `--secret-key`, `-sk`: Secret Key da AWS (opcional, pode usar variável de ambiente AWS_SECRET_ACCESS_KEY)
-- `--s3-region`, `-sr`: Região do bucket S3 (padrão: us-east-1) (opcional)
+- `--s3-region`, `-sr`: Região do bucket S3 (padrão: us-east-2) (opcional)
 - `--resumo`: Exibe um resumo ao final do deploy. Valores possíveis: `nenhum`, `console`, `markdown` (opcional)
 - `--silencioso`: Executa o comando em modo silencioso, sem mensagens de log (opcional)
 - `--sem-cor`: Executa o comando sem cores (opcional)

@@ -172,10 +172,10 @@ BuildTools.exe deploy <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [--simul
 | `--mkt-url` | `-m` | Não | URL padrão por ambiente | URL do marketplace. |
 | `--simulado` | `-si` | Não | `false` | Simula sem upload real. |
 | `--forcar` | `-f` | Não | `false` | Força upload mesmo se já existir no S3. |
-| `--bucket` | `-bk` | Não | bucket interno da aplicação | Bucket S3 de destino. |
+| `--bucket` | `-bk` | Não | `ncr-colibri-prod` | Bucket S3 de destino. |
 | `--aws-access-key` | - | Não | variável de ambiente | AWS Access Key. |
 | `--aws-secret-key` | - | Não | variável de ambiente | AWS Secret Key. |
-| `--aws-region` | - | Não | `us-east-1` | Região AWS. |
+| `--aws-region` | - | Não | `us-east-2` | Região AWS. |
 
 ### Exemplos
 
@@ -183,7 +183,7 @@ BuildTools.exe deploy <pasta> [--ambiente <ambiente>] [--mkt-url <url>] [--simul
 |---|---|
 | Deploy para produção | `BuildTools.exe deploy C:\Pacotes -a producao` |
 | Deploy simulado para stage | `BuildTools.exe deploy C:\Pacotes -a stage -m https://marketplace.exemplo.com --simulado` |
-| Deploy forçado com credenciais AWS | `BuildTools.exe deploy C:\Pacotes -a desenvolvimento --forcar --aws-access-key ABC --aws-secret-key XYZ --aws-region us-east-1` |
+| Deploy forçado com credenciais AWS | `BuildTools.exe deploy C:\Pacotes -a desenvolvimento --forcar --aws-access-key ABC --aws-secret-key XYZ --aws-region us-east-2` |
 
 ---
 

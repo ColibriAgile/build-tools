@@ -113,12 +113,60 @@ public sealed class DeployCommandTestes
             );
     }
 
+    [Fact]
+    public async Task InvokeAsync_QuandoBucketNaoInformado_DeveUsarBucketPadrao()
+    {
+        // Arrange
+        const string PASTA = @"C:\pasta";
+        const string BUCKET_PADRAO = "ncr-colibri-prod";
+
+        var resultado = CriarDeployResultadoSucesso();
+
+        _deployService
+            .ExecutarDeployAsync
+            (
+                PASTA,
+                "desenvolvimento",
+                BUCKET_PADRAO,
+                Arg.Any<string?>(),
+                Arg.Any<bool>(),
+                Arg.Any<bool>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>()
+            )
+            .Returns(resultado);
+
+        // Act
+        var result = await _rootCommand.Parse
+        (
+            ["deploy", PASTA]
+        ).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldBe(0);
+
+        await _deployService
+            .Received(1)
+            .ExecutarDeployAsync
+            (
+                PASTA,
+                "desenvolvimento",
+                BUCKET_PADRAO,
+                Arg.Any<string?>(),
+                Arg.Any<bool>(),
+                Arg.Any<bool>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>()
+            );
+    }
+
     [Theory]
     [InlineData("desenvolvimento")]
     [InlineData("producao")]
     [InlineData("stage")]
-    public async Task InvokeAsync_QuandoAmbienteValido_DeveExecutarComSucesso(string ambiente)
-    {
+    public async Task InvokeAsync_QuandoAmbienteValido_DeveExecutarComSucesso(string ambiente)    {
         // Arrange
         const string PASTA = @"C:\pasta";
 

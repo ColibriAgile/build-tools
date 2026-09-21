@@ -54,7 +54,7 @@ public sealed class DeployCommand : Command
 
     private readonly Option<string> _awsRegionOption = new("--aws-region")
     {
-        Description = "AWS Region (opcional, usa variável AWS_REGION ou 'us-east-1' se não informado)"
+        Description = "AWS Region (opcional, usa variável AWS_REGION ou 'us-east-2' se não informado)"
     };
 
     /// <summary>
@@ -116,7 +116,7 @@ public sealed class DeployCommand : Command
                 var silencioso = parseResult.GetValue(silenciosoOption);
                 var semCor = parseResult.GetValue(semCorOption);
                 var resumo = parseResult.GetValue(resumoOption);
-                var bucketName = parseResult.GetValue(_bucketNameArgument) ?? "ncr-colibri"; //TODO: remover isso aqui assim que trocar o nome do bucket padrão
+                var bucketName = parseResult.GetValue(_bucketNameArgument) ?? "ncr-colibri-prod";
 
                 var retorno = await HandleAsync(pasta, bucketName, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo).ConfigureAwait(false);
 

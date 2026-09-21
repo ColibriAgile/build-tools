@@ -18,6 +18,7 @@ public sealed class S3Service : IS3Service, IDisposable
     private IAmazonS3? _s3Client;
     private Func<string, string, string, IAmazonS3>? _s3ClientFactory;
     private readonly IAnsiConsole _console;
+    private string _regiao = string.Empty;
 
     /// <summary>
     /// Inicializa uma nova instância da classe <see cref="S3Service"/>.
@@ -51,7 +52,18 @@ public sealed class S3Service : IS3Service, IDisposable
         _s3Client?.Dispose();
         _s3ClientFactory ??= CreateS3;
         _s3Client = _s3ClientFactory(accessKey, secretKey, region);
+        _regiao = region;
     }
+
+    /// <summary>
+    /// Monta a URL pública de um objeto no S3.
+    /// </summary>
+    /// <param name="bucket">Nome do bucket.</param>
+    /// <param name="regiao">Região AWS do bucket.</param>
+    /// <param name="chave">Chave do objeto no S3.</param>
+    /// <returns>URL pública do objeto.</returns>
+    internal static string MontarUrlPublica(string bucket, string regiao, string chave)
+        => $"https://{bucket}.s3.{regiao}.amazonaws.com/{chave}";
 
     [ExcludeFromCodeCoverage]
     private static AmazonS3Client CreateS3(string accessKey, string secretKey, string region)
@@ -167,7 +179,7 @@ public sealed class S3Service : IS3Service, IDisposable
             _console.MarkupLine("[yellow] Arquivo enviado mas acesso público pode estar restrito[/]");
         }
 
-        return $"https://{bucket}.s3.amazonaws.com/{chave}";
+        return MontarUrlPublica(bucket, _regiao, chave);
     }
 
     /// <summary>
@@ -234,7 +246,7 @@ public sealed class S3Service : IS3Service, IDisposable
     {
         try
         {
-            var url = $"https://{bucket}.s3.amazonaws.com/{chave}";
+            var url = MontarUrlPublica(bucket, _regiao, chave);
 
             using var httpClient = new HttpClient();
             httpClient.Timeout = TimeSpan.FromSeconds(5);

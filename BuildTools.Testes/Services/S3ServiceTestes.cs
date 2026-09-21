@@ -25,7 +25,7 @@ public sealed class S3ServiceTestes : IDisposable
     private const string CHAVE_ARQUIVO = "packages/test-package.cmpkg";
     private const string NOME_PACOTE = "TestePacote";
     private const string SIGLA_EMPRESA = "EMP";
-    private const string URL_S3_ESPERADA = "https://test-bucket.s3.amazonaws.com/packages/test-package.cmpkg";
+    private const string URL_S3_ESPERADA = "https://test-bucket.s3.us-east-1.amazonaws.com/packages/test-package.cmpkg";
     private const string VERSAO_PACOTE = "1.0.0";
     private readonly IAmazonS3 _mockS3Client = Substitute.For<IAmazonS3>();
     private readonly IAnsiConsole _mockConsole = Substitute.For<IAnsiConsole>();

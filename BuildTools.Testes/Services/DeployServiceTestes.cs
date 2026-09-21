@@ -173,6 +173,32 @@ public sealed class DeployServiceTestes
     }
 
     [Fact]
+    public async Task ExecutarDeployAsync_ModoSimulado_DeveGerarUrlS3ComRegiao()
+    {
+        // Arrange
+        ConfigurarFileSystemComArquivos();
+        var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
+
+        // Act
+        var resultado = await _deployService.ExecutarDeployAsync
+        (
+            PASTA_TESTES,
+            AMBIENTE_PRODUCAO,
+            BUCKET_NAME,
+            simulado: true,
+            awsAccessKey: AWS_ACCESS_KEY,
+            awsSecretKey: AWS_SECRET_KEY,
+            awsRegion: AWS_REGION
+        );
+
+        // Assert
+        resultado.ArquivosEnviados.ShouldHaveSingleItem();
+        resultado.ArquivosEnviados[0].UrlS3.ShouldBe
+            ($"https://{BUCKET_NAME}.s3.{AWS_REGION}.amazonaws.com/packages/TestePacote_1_0_0.cmpkg");
+    }
+
+    [Fact]
     public async Task ExecutarDeployAsync_ComUrlMarketplaceCustomizada_DeveUsarUrlCustomizada()
     {
         // Arrange
