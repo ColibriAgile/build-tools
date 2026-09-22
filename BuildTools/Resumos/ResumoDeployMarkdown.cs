@@ -35,6 +35,8 @@ public sealed class ResumoDeployMarkdown : IResumo
         sb.AppendLine("## Resumo");
         sb.AppendLine();
         sb.AppendLine($"- **Ambiente**: {_resultado.Ambiente}");
+        sb.AppendLine($"- **Bucket S3**: {_resultado.Bucket}");
+        sb.AppendLine($"- **Região AWS**: {_resultado.Regiao}");
         sb.AppendLine($"- **URL Marketplace**: {_resultado.UrlMarketplace}");
         sb.AppendLine($"- **Simulado**: {(_resultado.Simulado ? "Sim" : "Não")}");
         sb.AppendLine($"- **Tempo de Execução**: {_resultado.TempoExecucao.TotalSeconds:F1}s");

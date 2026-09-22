@@ -1,5 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using System.Text.Json;
+using Amazon.Runtime;
+using Amazon.S3;
 using BuildTools.Models;
 using BuildTools.Services;
 using NSubstitute.ExceptionExtensions;
@@ -452,8 +455,80 @@ public sealed class DeployServiceTestes
         // Assert
         resultado.ArquivosFalharam.ShouldHaveSingleItem();
         resultado.ArquivosEnviados.ShouldBeEmpty();
-        resultado.ArquivosFalharam[0].MensagemErro.ShouldBe("Erro no S3");
+        resultado.ArquivosFalharam[0].MensagemErro.ShouldBe("Falha na etapa 'upload para o S3': Exception: Erro no S3");
+        _console.Output.ShouldContain("Falha na etapa 'upload para o S3'");
+        _console.Output.ShouldContain($"Bucket: {BUCKET_NAME}");
     }
+
+    [Fact]
+    public async Task ExecutarDeployAsync_FalhaAmazonS3NaVerificacao_DeveLogarDetalhesDaAws()
+    {
+        // Arrange
+        ConfigurarFileSystemComArquivos();
+        var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
+
+        var excecao = new AmazonS3Exception("Access Denied", ErrorType.Sender, "AccessDenied", "REQ123", HttpStatusCode.Forbidden);
+
+        _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).ThrowsAsync(excecao);
+
+        Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
+        Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
+
+        // Act
+        var resultado = await _deployService.ExecutarDeployAsync(PASTA_TESTES, AMBIENTE_DESENVOLVIMENTO, BUCKET_NAME, awsRegion: AWS_REGION);
+
+        // Assert
+        resultado.ArquivosFalharam.ShouldHaveSingleItem();
+        resultado.ArquivosFalharam[0].MensagemErro.ShouldStartWith("Falha na etapa 'verificação de existência no S3': Access Denied");
+        _console.Output.ShouldContain("HTTP 403 Forbidden");
+        _console.Output.ShouldContain("ErrorCode: AccessDenied");
+        _console.Output.ShouldContain("RequestId: REQ123");
+        _console.Output.ShouldContain($"Região: {AWS_REGION}");
+    }
+
+    [Fact]
+    public async Task ExecutarDeployAsync_Sempre_DeveLogarConfiguracaoSemExporSegredos()
+    {
+        // Arrange
+        ConfigurarFileSystemComArquivos();
+        var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
+        _marketplaceService.ObterUrlMarketplace(Arg.Any<string>(), Arg.Any<string?>()).Returns(URL_MARKETPLACE_CUSTOM);
+        _console.Profile.Width = 500;
+
+        // Act
+        var resultado = await _deployService.ExecutarDeployAsync
+        (
+            PASTA_TESTES,
+            AMBIENTE_DESENVOLVIMENTO,
+            BUCKET_NAME,
+            simulado: true,
+            awsAccessKey: "AKIAABCDEFGHWXYZ",
+            awsSecretKey: "segredo-muito-secreto",
+            awsRegion: AWS_REGION
+        );
+
+        // Assert
+        resultado.Bucket.ShouldBe(BUCKET_NAME);
+        resultado.Regiao.ShouldBe(AWS_REGION);
+        var saida = _console.Output;
+        saida.ShouldContain($"Bucket S3: {BUCKET_NAME}");
+        saida.ShouldContain($"Região AWS: {AWS_REGION} (origem: parâmetro --aws-region)");
+        saida.ShouldContain($"Endpoint S3: https://{BUCKET_NAME}.s3.{AWS_REGION}.amazonaws.com/");
+        saida.ShouldContain("AKIA****WXYZ (16 caracteres) (origem: parâmetro --aws-access-key)");
+        saida.ShouldContain($"URL Marketplace: {URL_MARKETPLACE_CUSTOM}");
+        saida.ShouldContain($"Destino: s3://{BUCKET_NAME}/packages-dev/");
+        saida.ShouldNotContain("AKIAABCDEFGHWXYZ");
+        saida.ShouldNotContain("segredo-muito-secreto");
+    }
+
+    [Theory]
+    [InlineData("AKIAABCDEFGHWXYZ", 4, "AKIA****WXYZ (16 caracteres)")]
+    [InlineData("curta", 4, "**** (5 caracteres)")]
+    [InlineData("segredo-muito-secreto", 0, "**** (21 caracteres)")]
+    public void MascararSegredo_ValoresDiversos_DeveOcultarConteudo(string valor, int visiveis, string esperado)
+        => DeployService.MascararSegredo(valor, visiveis).ShouldBe(esperado);
 
     [Fact]
     public async Task ExecutarDeployAsync_FalhaNotificacaoMarketplace_DeveLogarWarning()

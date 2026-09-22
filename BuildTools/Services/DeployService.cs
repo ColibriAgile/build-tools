@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 using System.Text.Json;
+using Amazon.S3;
 using BuildTools.Models;
 using BuildTools.Serialization;
 using BuildTools.Validation;
@@ -28,6 +29,7 @@ public sealed class DeployService
     private const string PREFIX_PRODUCAO = "packages";
     private const string PREFIX_DESENVOLVIMENTO = "packages-dev";
     private const string PREFIX_STAGE = "packages-stage";
+    private const string REGIAO_PADRAO = "us-east-2";
 
     /// <summary>
     /// Executa o deploy de pacotes para AWS S3 e notifica o marketplace.
@@ -71,9 +73,13 @@ public sealed class DeployService
         var resultado = new DeployResultado
         {
             Ambiente = ambiente,
+            Bucket = bucketName,
+            Regiao = credenciais.Region,
             UrlMarketplace = urlMarketplaceFinal,
             Simulado = simulado
         };
+
+        ExibirConfiguracaoDeploy(ambiente, bucketName, urlMarketplaceFinal, credenciais);
 
         var arquivos = await EncontrarArquivosParaDeployAsync(pasta).ConfigureAwait(false);
 
@@ -95,23 +101,101 @@ public sealed class DeployService
     /// <param name="awsSecretKey">AWS Secret Key fornecida como parâmetro.</param>
     /// <param name="awsRegion">AWS Region fornecida como parâmetro.</param>
     /// <returns>Credenciais AWS configuradas.</returns>
-    private static (string AccessKey, string SecretKey, string Region) ObterCredenciaisAws
+    private static CredenciaisAws ObterCredenciaisAws
     (
         string? awsAccessKey,
         string? awsSecretKey,
         string? awsRegion
     )
     {
-        var accessKey = awsAccessKey ?? Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID")
-            ?? throw new InvalidOperationException("AWS Access Key não informada. Configure via parâmetro --aws-access-key ou variável AWS_ACCESS_KEY_ID");
+        var (accessKey, origemAccessKey) = ObterValorComOrigem(awsAccessKey, "--aws-access-key", "AWS_ACCESS_KEY_ID");
 
-        var secretKey = awsSecretKey ?? Environment.GetEnvironmentVariable("AWS_SECRET_ACCESS_KEY")
-            ?? throw new InvalidOperationException("AWS Secret Key não informada. Configure via parâmetro --aws-secret-key ou variável AWS_SECRET_ACCESS_KEY");
+        if (accessKey is null)
+            throw new InvalidOperationException("AWS Access Key não informada. Configure via parâmetro --aws-access-key ou variável AWS_ACCESS_KEY_ID");
 
-        var region = awsRegion ?? Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-2";
+        var (secretKey, origemSecretKey) = ObterValorComOrigem(awsSecretKey, "--aws-secret-key", "AWS_SECRET_ACCESS_KEY");
 
-        return (accessKey, secretKey, region);
+        if (secretKey is null)
+            throw new InvalidOperationException("AWS Secret Key não informada. Configure via parâmetro --aws-secret-key ou variável AWS_SECRET_ACCESS_KEY");
+
+        var (region, origemRegion) = ObterValorComOrigem(awsRegion, "--aws-region", "AWS_REGION");
+
+        return new CredenciaisAws
+        (
+            accessKey,
+            origemAccessKey,
+            secretKey,
+            origemSecretKey,
+            region ?? REGIAO_PADRAO,
+            region is null ? "padrão" : origemRegion
+        );
     }
+
+    /// <summary>
+    /// Obtém um valor priorizando o parâmetro sobre a variável de ambiente e informa de onde ele veio.
+    /// </summary>
+    private static (string? Valor, string Origem) ObterValorComOrigem(string? parametro, string nomeParametro, string variavelAmbiente)
+    {
+        if (parametro is not null)
+            return (parametro, $"parâmetro {nomeParametro}");
+
+        var valorAmbiente = Environment.GetEnvironmentVariable(variavelAmbiente);
+
+        return valorAmbiente is null
+            ? (null, string.Empty)
+            : (valorAmbiente, $"variável {variavelAmbiente}");
+    }
+
+    /// <summary>
+    /// Exibe os dados de destino do deploy para diagnóstico, sem expor segredos.
+    /// </summary>
+    private void ExibirConfiguracaoDeploy(string ambiente, string bucketName, string urlMarketplace, CredenciaisAws credenciais)
+    {
+        console.MarkupLineInterpolated($"[blue][[INFO]] Ambiente: {ambiente}[/]");
+        console.MarkupLineInterpolated($"[blue][[INFO]] Bucket S3: {bucketName}[/]");
+        console.MarkupLineInterpolated($"[blue][[INFO]] Região AWS: {credenciais.Region} (origem: {credenciais.OrigemRegion})[/]");
+        console.MarkupLineInterpolated($"[blue][[INFO]] Endpoint S3: {S3Service.MontarUrlPublica(bucketName, credenciais.Region, string.Empty)}[/]");
+        console.MarkupLineInterpolated($"[blue][[INFO]] AWS Access Key: {MascararSegredo(credenciais.AccessKey)} (origem: {credenciais.OrigemAccessKey})[/]");
+        console.MarkupLineInterpolated($"[blue][[INFO]] AWS Secret Key: {MascararSegredo(credenciais.SecretKey, 0)} (origem: {credenciais.OrigemSecretKey})[/]");
+        console.MarkupLineInterpolated($"[blue][[INFO]] URL Marketplace: {urlMarketplace}[/]");
+    }
+
+    /// <summary>
+    /// Mascara um segredo mantendo visíveis apenas as pontas.
+    /// </summary>
+    /// <param name="valor">Valor a ser mascarado.</param>
+    /// <param name="visiveis">Quantidade de caracteres visíveis em cada ponta.</param>
+    /// <returns>Valor mascarado seguido do tamanho original.</returns>
+    internal static string MascararSegredo(string valor, int visiveis = 4)
+        => visiveis == 0 || valor.Length <= visiveis * 3
+            ? $"**** ({valor.Length} caracteres)"
+            : $"{valor[..visiveis]}****{valor[^visiveis..]} ({valor.Length} caracteres)";
+
+    /// <summary>
+    /// Monta uma mensagem de erro detalhada, incluindo os dados retornados pela AWS.
+    /// </summary>
+    /// <param name="ex">Exceção capturada.</param>
+    /// <returns>Mensagem com os detalhes disponíveis.</returns>
+    internal static string DescreverErro(Exception ex)
+    {
+        if (ex is not AmazonS3Exception s3Ex)
+            return $"{ex.GetType().Name}: {ex.Message}";
+
+        var mensagem = string.IsNullOrWhiteSpace(s3Ex.Message) ? "(sem mensagem)" : s3Ex.Message;
+
+        return $"{mensagem} [HTTP {(int)s3Ex.StatusCode} {s3Ex.StatusCode} | ErrorCode: {s3Ex.ErrorCode ?? "-"} | "
+            + $"ErrorType: {s3Ex.ErrorType} | RequestId: {s3Ex.RequestId ?? "-"} | AmazonId2: {s3Ex.AmazonId2 ?? "-"}]";
+    }
+
+    private sealed record CredenciaisAws
+    (
+        string AccessKey,
+        string OrigemAccessKey,
+        string SecretKey,
+        string OrigemSecretKey,
+        string Region,
+        string OrigemRegion
+    );
 
     /// <summary>
     /// Encontra todos os arquivos .dat e .cmpkg na pasta para deploy.
@@ -238,18 +322,28 @@ public sealed class DeployService
         DeployResultado resultado
     )
     {
+        var etapa = "preparação";
+        var chaveS3 = string.Empty;
+
         try
         {
             var prefixo = ObterPrefixoS3(ambiente, arquivo.Manifesto!.Develop);
-            var chaveS3 = $"{prefixo}/{arquivo.NomeArquivoS3}";
+            chaveS3 = $"{prefixo}/{arquivo.NomeArquivoS3}";
+
+            console.MarkupLineInterpolated($"[blue][[INFO]] Pacote {arquivo.Manifesto.Nome} v{arquivo.Manifesto.Versao} (develop: {arquivo.Manifesto.Develop})[/]");
+            console.MarkupLineInterpolated($"[blue][[INFO]]   Arquivo local: {arquivo.CaminhoArquivo}[/]");
+            console.MarkupLineInterpolated($"[blue][[INFO]]   Destino: s3://{bucketName}/{chaveS3}[/]");
+            console.MarkupLineInterpolated($"[blue][[INFO]]   URL: {S3Service.MontarUrlPublica(bucketName, regiao, chaveS3)}[/]");
 
             if (!simulado && !forcar)
             {
+                etapa = "verificação de existência no S3";
                 var arquivoExiste = await s3Service.ArquivoExisteAsync(bucketName, chaveS3).ConfigureAwait(false);
 
                 if (arquivoExiste)
                 {
                     arquivo.MensagemErro = "Arquivo já existe no S3";
+                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo já existe em s3://{bucketName}/{chaveS3}. Use --forcar para sobrescrever.[/]");
                     resultado.ArquivosIgnorados.Add(arquivo);
 
                     return;
@@ -258,8 +352,11 @@ public sealed class DeployService
 
             if (!simulado)
             {
+                etapa = "upload para o S3";
                 arquivo.UrlS3 = await s3Service.FazerUploadAsync(bucketName, chaveS3, arquivo.CaminhoArquivo, arquivo.Manifesto!)
                     .ConfigureAwait(false);
+
+                etapa = "notificação do marketplace";
 
                 var notificacaoSucesso = await marketplaceService.NotificarPacoteAsync(urlMarketplace, arquivo.Manifesto!)
                     .ConfigureAwait(false);
@@ -281,7 +378,15 @@ public sealed class DeployService
         }
         catch (Exception ex)
         {
-            arquivo.MensagemErro = ex.Message;
+            var detalhes = DescreverErro(ex);
+            arquivo.MensagemErro = $"Falha na etapa '{etapa}': {detalhes}";
+            console.MarkupLineInterpolated($"[red][[ERROR]] Falha na etapa '{etapa}' de {arquivo.NomeArquivoS3}[/]");
+            console.MarkupLineInterpolated($"[red][[ERROR]]   Bucket: {bucketName} | Região: {regiao} | Chave: {chaveS3}[/]");
+            console.MarkupLineInterpolated($"[red][[ERROR]]   {detalhes}[/]");
+
+            if (ex.InnerException is not null)
+                console.MarkupLineInterpolated($"[red][[ERROR]]   Causa: {ex.InnerException.GetType().Name}: {ex.InnerException.Message}[/]");
+
             resultado.ArquivosFalharam.Add(arquivo);
         }
     }
