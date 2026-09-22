@@ -23,6 +23,8 @@ jobs:
           --property:PublishTrimmed=true
           --property:RuntimeIdentifier=win-x64
           --property:PlatformTarget=x64
+        # Empacota com o executável recém-publicado, sem depender de uma release anterior.
+        buildtools-exe: 'repo/_build/temp/BuildTools.exe'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
 

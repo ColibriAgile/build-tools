@@ -24,6 +24,10 @@ inputs:
   token:
     description: PAT para acessar o repositorio
     required: true
+  buildtools-exe:
+    description: Caminho de um BuildTools.exe local. Quando informado, usa esse executável em vez de baixar da release (opcional)
+    required: false
+    default: ''
 
 outputs:
   cmpkg-path:
@@ -38,6 +42,7 @@ runs:
   steps:
     # Baixa o BuildTools.exe mais recente do repositório ColibriAgile/build-tools
     - name: Baixar buildTools.exe do GitHub Releases
+      if: ${{ inputs.buildtools-exe == '' }}
       uses: robinraju/release-downloader@v1
       with:
         repository: ColibriAgile/build-tools
@@ -72,7 +77,16 @@ runs:
             $args += "${{ inputs.extras }}".Split(" ", [StringSplitOptions]::RemoveEmptyEntries)
           }
           
-          & .\BuildTools.exe @args
+          $buildTools = ".\BuildTools.exe"
+          if ("${{ inputs.buildtools-exe }}" -ne "") {
+            if (-not (Test-Path "${{ inputs.buildtools-exe }}" -PathType Leaf)) {
+              Write-Output "::error:: BuildTools.exe local não encontrado: ${{ inputs.buildtools-exe }}"
+              exit 1
+            }
+            $buildTools = (Resolve-Path "${{ inputs.buildtools-exe }}").Path
+          }
+          Write-Host "🔧 BuildTools: $buildTools"
+          & $buildTools @args
         } catch {
           Write-Output "::error:: Erro ao executar BuildTools.exe: $($_.Exception.Message)"
           exit 1
