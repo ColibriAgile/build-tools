@@ -241,7 +241,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Empacota arquivos usando BuildTools
 - **Inputs**: `pasta-origem`, `pasta-destino`, `versao`, `develop`
 - **Outputs**: `caminho-cmpkg`, `nome-cmpkg`
-- **Dependência Externa**: Downloads BuildTools.exe automaticamente
+- **Dependência Externa**: Downloads BuildTools.exe automaticamente (ou usa o executável local informado em `buildtools-exe`)
 
 #### empacotar-scripts
 
@@ -289,7 +289,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 #### release-github
 
 - **Função**: Workflow completo de release no GitHub usando publicar-artefatos
-- **Inputs**: `version`, `iss-file`, `scripts-folder`, `tag-prefix`, `source-folder`, `target-folder`, `repo-key`, `keep-latest`, `develop`
+- **Inputs**: `version`, `iss-file`, `scripts-folder`, `tag-prefix`, `source-folder`, `target-folder`, `repo-key`, `keep-latest`, `develop`, `buildtools-exe`
 - **Outputs**: `cmpkg-path`, `cmpkg-name`
 - **Dependências**: gerar-instalador → empacotar → publicar-artefatos
 - **Características**: Geração de instalador opcional, empacotamento e publicação automatizada

@@ -28,6 +28,10 @@ inputs:
     description: 'Prefixo da tag a ser usada no release (ex: dconnect).'
     required: false
     default: ''
+  buildtools-exe:
+    description: 'Caminho de um BuildTools.exe local para empacotar. Vazio baixa da release do build-tools.'
+    required: false
+    default: ''
   ssh-private-key:
     description: 'Chave SSH para autenticação com repositórios (secrets.SSH_PRIVATE_KEY)'
     required: true
@@ -105,3 +109,4 @@ runs:
       target-folder: ${{ env.PASTA_DESTINO }}
       repo-key: ${{ inputs.repo-key }}
       develop: ${{ !contains(github.ref_name, 'production') }}
+      buildtools-exe: ${{ inputs.buildtools-exe }}

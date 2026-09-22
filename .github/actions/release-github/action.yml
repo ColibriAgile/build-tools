@@ -38,6 +38,10 @@ inputs:
     description: 'Branch exata que publica releases. Vazio preserva o prefixo production.'
     required: false
     default: ''
+  buildtools-exe:
+    description: 'Caminho de um BuildTools.exe local para empacotar. Vazio baixa da release do build-tools.'
+    required: false
+    default: ''
 
 outputs:
   cmpkg-path:
@@ -78,6 +82,7 @@ runs:
       version: ${{ inputs.version }}
       develop: ${{ inputs.develop }}
       token: ${{ inputs.repo-key }}
+      buildtools-exe: ${{ inputs.buildtools-exe }}
 
   # Renomeia o arquivo .cmpkg para incluir o nome do branch
   - name: Renomear artefato com nome do branch
