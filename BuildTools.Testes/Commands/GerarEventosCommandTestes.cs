@@ -52,7 +52,7 @@ public sealed class GerarEventosCommandTestes
             "--source-folders", sourceFolders[0],
             "--source-folders", sourceFolders[1],
             "--target-file", TARGET_FILE
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -88,7 +88,7 @@ public sealed class GerarEventosCommandTestes
             "--source-folders", sourceFolders[0],
             "--target-file", TARGET_FILE,
             "--silencioso"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -121,7 +121,7 @@ public sealed class GerarEventosCommandTestes
             "--source-folders", sourceFolders[0],
             "--target-file", TARGET_FILE,
             "--resumo", "console"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -155,7 +155,7 @@ public sealed class GerarEventosCommandTestes
             "--source-folders", sourceFolders[0],
             "--target-file", TARGET_FILE,
             "--resumo", "markdown"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -180,7 +180,7 @@ public sealed class GerarEventosCommandTestes
             "gerar-eventos",
             "--source-folders", sourceFolders[0],
             "--target-file", TARGET_FILE
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);
@@ -209,7 +209,7 @@ public sealed class GerarEventosCommandTestes
             "gerar-eventos",
             "--source-folders", SOURCE_FOLDERS_COM_VIRGULA,
             "--target-file", TARGET_FILE
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -244,7 +244,7 @@ public sealed class GerarEventosCommandTestes
             "--source-folders", sourceFolders[0],
             "--target-file", TARGET_FILE,
             "--sem-cor"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);

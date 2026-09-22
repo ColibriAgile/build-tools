@@ -20,6 +20,18 @@ inputs:
 runs:
   using: composite
   steps:
+    # Garante que a pasta de pacote esteja vazia antes de baixar arquivos
+    - name: Limpar pasta pacote antes do download
+      shell: pwsh
+      run: |
+        $packagePath = Join-Path $PWD "pacote"
+        if (Test-Path $packagePath) {
+          Write-Host "Limpando $packagePath"
+          Get-ChildItem -Path $packagePath -Force | Remove-Item -Recurse -Force
+        } else {
+          New-Item -ItemType Directory -Path $packagePath | Out-Null
+        }
+
     # Busca a tag mais recente com prefixo usando a API do GitHub (não precisa clonar o repositório)
     - name: Buscar tag mais recente com prefixo (sem clone)
       id: tag
@@ -37,6 +49,18 @@ runs:
         if (-not $tag) { Write-Output "::error:: Nenhuma tag encontrada com prefixo $prefix"; exit 1 }
         # Exporta a tag encontrada para ser usada nos próximos passos
         echo "tag=$($tag.tag_name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+
+    # Busca a tag do último release se nenhum prefixo foi informado
+    - name: Buscar tag do último release
+      id: latest_tag
+      if: ${{ inputs.tag-prefix == '' }}
+      shell: pwsh
+      run: |
+        $tag = gh release view -R ${{ github.repository }} --json tagName --jq .tagName
+        Write-Host "Tag encontrada: $tag"
+        echo "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       env:
         GH_TOKEN: ${{ inputs.token }}
 
@@ -74,6 +98,30 @@ runs:
         echo "📁 Arquivos baixados:"
         Get-ChildItem -Path ./pacote
         echo " "
+
+    # Cria o arquivo de versão e faz upload do artefato
+    - name: Criar arquivo de versão
+      shell: pwsh
+      run: |
+        $tag = ""
+        if ("${{ inputs.tag-prefix }}" -ne "") {
+          $tag = "${{ steps.tag.outputs.tag }}"
+        } else {
+          $tag = "${{ steps.latest_tag.outputs.tag }}"
+        }
+        
+        if (-not $tag) {
+          Write-Warning "Não foi possível identificar a tag para o arquivo de versão."
+        } else {
+          Write-Host "Gerando versao.txt com a tag: $tag"
+          $tag | Out-File -FilePath versao.txt -NoNewline -Encoding utf8
+        }
+
+    - name: Upload artifact versao-build
+      uses: actions/upload-artifact@v7
+      with:
+        name: versao-build
+        path: versao.txt
 
     # Baixa o BuildTools.exe do último release do repositório ColibriAgile/build-tools
     - name: Baixar buildTools.exe do GitHub Releases

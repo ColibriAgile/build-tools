@@ -1,0 +1,38 @@
+name: Chats
+
+on:
+  workflow_call:
+    inputs:
+      commit-title:
+        description: Título do commit para exibir na notificação.
+        required: false
+        type: string
+        default: ''
+    secrets:
+      SLACK_WEBHOOK:
+        description: Webhook do Slack. A notificação é ignorada quando não informado.
+        required: false
+      TEAMS_WEBHOOK:
+        description: Webhook do Microsoft Teams. A notificação é ignorada quando não informado.
+        required: false
+
+jobs:
+  notificar:
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+      TEAMS_WEBHOOK: ${{ secrets.TEAMS_WEBHOOK }}
+      COMMIT_TITLE: ${{ inputs.commit-title || github.event.workflow_run.head_commit.message || github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
+    steps:
+      - name: Notificar Teams
+        if: ${{ env.TEAMS_WEBHOOK != '' }}
+        uses: ColibriAgile/build-tools/.github/actions/notificar-teams@master
+        with:
+          webhook: ${{ env.TEAMS_WEBHOOK }}
+          commit-title: ${{ env.COMMIT_TITLE }}
+      - name: Notificar Slack
+        if: ${{ env.SLACK_WEBHOOK != '' }}
+        uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
+        with:
+          webhook: ${{ env.SLACK_WEBHOOK }}
+          commit-title: ${{ env.COMMIT_TITLE }}

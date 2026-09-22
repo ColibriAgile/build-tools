@@ -74,14 +74,10 @@ public sealed partial class GerarEventosService : IGerarEventosService
         }
 
         // Escreve o arquivo JSON usando o contexto AOT-compatível
-        var options = new JsonSerializerOptions 
-        { 
-            WriteIndented = true,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            TypeInfoResolver = BuildToolsJsonContext.Default
-        };
-        
-        var jsonString = JsonSerializer.Serialize(estruturaJson, options);
+        var jsonString = JsonSerializer.Serialize(
+            estruturaJson,
+            BuildToolsJsonContext.Default.EstruturaEventos
+        );
         _fileSystem.File.WriteAllText(caminhoFinal, jsonString);
 
         return new GerarEventosResultado(

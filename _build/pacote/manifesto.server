@@ -1,0 +1,22 @@
+{
+  "arquivos": [
+    {
+      "_pattern_nome": "Colibri_BuildTools_.*\\.exe\\b",
+      "destino": "shared",      
+	    "params_client": "/SP- /SILENT /VERYSILENT /SUPPRESSMSGBOXES /NOCANCEL /NORESTART",
+      "params_serv": "/SP- /SILENT /VERYSILENT /SUPPRESSMSGBOXES /NOCANCEL /NORESTART /SERVIDORMASTER"
+    }
+  ],
+  "dependencias": {
+    "DotnetCore": "10.0.*"
+  },
+  "nome": "BuildTools",
+  "nome_exibicao": "Build Tools",
+  "produto": "master",
+  "versao": "0.0.0.1",
+  "empresa": "Colibri",
+  "sistema": true,
+  "sigla_empresa": "col",
+  "download_obrigatorio": false,
+  "atualizacao_obrigatoria": false
+}

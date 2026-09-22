@@ -70,7 +70,7 @@ public sealed class MarketplaceServiceTestes : IDisposable
         request.Method.ShouldBe(HttpMethod.Post);
         request.RequestUri?.ToString().ShouldBe($"{URL_MARKETPLACE_BASE}{ENDPOINT_NOTIFICAR}");
 
-        var content = await request.Content!.ReadAsStringAsync();
+        var content = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var payload = JsonSerializer.Deserialize<Dictionary<string, object>>(content);
 
         payload.ShouldNotBeNull();
@@ -211,7 +211,7 @@ public sealed class MarketplaceServiceTestes : IDisposable
 
         // Assert
         var request = _httpMessageHandler.LastRequest;
-        var content = await request!.Content!.ReadAsStringAsync();
+        var content = await request!.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var payload = JsonSerializer.Deserialize<Dictionary<string, object>>(content);
 
         payload.ShouldNotBeNull();
@@ -242,7 +242,7 @@ public sealed class MarketplaceServiceTestes : IDisposable
         resultado.ShouldBeTrue();
 
         var request = _httpMessageHandler.LastRequest;
-        var content = await request!.Content!.ReadAsStringAsync();
+        var content = await request!.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var payload = JsonSerializer.Deserialize<Dictionary<string, object>>(content);
 
         payload.ShouldNotBeNull();

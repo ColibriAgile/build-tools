@@ -42,7 +42,7 @@ public sealed class DeployServiceTestes
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false, "EMP");
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>())
@@ -96,7 +96,7 @@ public sealed class DeployServiceTestes
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -129,7 +129,7 @@ public sealed class DeployServiceTestes
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", null);
@@ -159,7 +159,7 @@ public sealed class DeployServiceTestes
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -173,6 +173,32 @@ public sealed class DeployServiceTestes
     }
 
     [Fact]
+    public async Task ExecutarDeployAsync_ModoSimulado_DeveGerarUrlS3ComRegiao()
+    {
+        // Arrange
+        ConfigurarFileSystemComArquivos();
+        var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
+
+        // Act
+        var resultado = await _deployService.ExecutarDeployAsync
+        (
+            PASTA_TESTES,
+            AMBIENTE_PRODUCAO,
+            BUCKET_NAME,
+            simulado: true,
+            awsAccessKey: AWS_ACCESS_KEY,
+            awsSecretKey: AWS_SECRET_KEY,
+            awsRegion: AWS_REGION
+        );
+
+        // Assert
+        resultado.ArquivosEnviados.ShouldHaveSingleItem();
+        resultado.ArquivosEnviados[0].UrlS3.ShouldBe
+            ($"https://{BUCKET_NAME}.s3.{AWS_REGION}.amazonaws.com/packages/TestePacote_1_0_0.cmpkg");
+    }
+
+    [Fact]
     public async Task ExecutarDeployAsync_ComUrlMarketplaceCustomizada_DeveUsarUrlCustomizada()
     {
         // Arrange
@@ -180,7 +206,7 @@ public sealed class DeployServiceTestes
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
         _marketplaceService.ObterUrlMarketplace(AMBIENTE_DESENVOLVIMENTO, URL_MARKETPLACE_CUSTOM).Returns(URL_MARKETPLACE_CUSTOM);
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -208,7 +234,7 @@ public sealed class DeployServiceTestes
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
         _marketplaceService.ObterUrlMarketplace(AMBIENTE_DESENVOLVIMENTO, null).Returns("http://localhost:8888");
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -246,7 +272,7 @@ public sealed class DeployServiceTestes
         _marketplaceService.ObterUrlMarketplace(ambiente, null).Returns(urlEsperada);
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
 
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>())
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -310,7 +336,7 @@ public sealed class DeployServiceTestes
         _fileSystem.Path.GetFileName(manifestoPath).Returns(ARQUIVO_MANIFESTO);
 
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(manifestoPath).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(manifestoPath, Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
@@ -337,7 +363,7 @@ public sealed class DeployServiceTestes
         _fileSystem.Path.GetFileName(manifestoPath).Returns(ARQUIVO_MANIFESTO);
 
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(manifestoPath).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(manifestoPath, Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);
@@ -360,7 +386,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
 
@@ -382,7 +408,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
 
@@ -410,7 +436,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
@@ -437,7 +463,7 @@ public sealed class DeployServiceTestes
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
         _fileSystem
             .File
-            .ReadAllTextAsync(Arg.Any<string>())
+            .ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
@@ -474,7 +500,7 @@ public sealed class DeployServiceTestes
 
         _fileSystem
             .File
-            .ReadAllTextAsync(Arg.Any<string>())
+            .ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(manifestoJson);
 
         _s3Service
@@ -507,7 +533,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
@@ -536,7 +562,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
@@ -565,7 +591,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
@@ -602,7 +628,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", true);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         _s3Service.ArquivoExisteAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
 
@@ -631,7 +657,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false, "EMP");
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         var caminhoArquivoCmpkg = Path.Combine(PASTA_TESTES, "EMP-TestePacote_1_0_0.cmpkg");
         _fileSystem.Path.Combine(PASTA_TESTES, "EMP-TestePacote_1_0_0.cmpkg").Returns(caminhoArquivoCmpkg);
@@ -655,7 +681,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         var caminhoArquivoCmpkg = Path.Combine(PASTA_TESTES, "TestePacote_1_0_0.cmpkg");
         _fileSystem.Path.Combine(PASTA_TESTES, "TestePacote_1_0_0.cmpkg").Returns(caminhoArquivoCmpkg);
@@ -681,7 +707,7 @@ public sealed class DeployServiceTestes
 
         _fileSystem.Directory.Exists(PASTA_TESTES).Returns(true);
         _fileSystem.Directory.GetFiles(PASTA_TESTES, "*.dat").Returns([manifestoPath]);
-        _fileSystem.File.ReadAllTextAsync(manifestoPath).Returns("json-invalido");
+        _fileSystem.File.ReadAllTextAsync(manifestoPath, Arg.Any<CancellationToken>()).Returns("json-invalido");
         _fileSystem.Path.GetFileName(manifestoPath).Returns(ARQUIVO_MANIFESTO);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
@@ -702,7 +728,7 @@ public sealed class DeployServiceTestes
         // Arrange
         ConfigurarFileSystemComArquivos();
         var manifestoJson = CriarManifestoJson("TestePacote", "1.0.0", false);
-        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>()).Returns(manifestoJson);
+        _fileSystem.File.ReadAllTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(manifestoJson);
 
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", AWS_ACCESS_KEY);
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", AWS_SECRET_KEY);

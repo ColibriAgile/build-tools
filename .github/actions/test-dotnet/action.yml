@@ -6,6 +6,11 @@ inputs:
     description: 'Sufixo dos projetos de teste a serem descobertos'
     required: false
     default: '.Testes'
+
+  project-path:
+    description: 'Caminho do projeto de teste. Se informado, ignora a descoberta por working-directory'
+    required: false
+    default: ''
   
   working-directory:
     description: 'Diretório de trabalho onde procurar pelos projetos'
@@ -30,7 +35,7 @@ inputs:
   verbosity:
     description: 'Nível de verbosidade do dotnet test'
     required: false
-    default: 'normal'
+    default: 'minimal'
   
   exclude-paths:
     description: 'Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula)'
@@ -67,18 +72,48 @@ runs:
         Write-Host ""
 
     - name: Checkout       
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
       with:
         path: repo
         ref: ${{ github.ref_name }}
-        submodules: true
+        submodules: recursive
         token: ${{ inputs.repo-key }}
         ssh-key: ${{ inputs.ssh-private-key }}        
+
+    - name: Normalizar line endings dos snapshots Verify
+      shell: pwsh
+      working-directory: repo
+      run: |
+        # O runner Windows pode ter core.autocrlf habilitado globalmente.
+        # Verify exige LF nos arquivos .verified.txt.
+        $snapshots = git ls-files '*.verified.txt'
+
+        foreach ($snapshot in $snapshots) {
+          $conteudo = [System.IO.File]::ReadAllText($snapshot)
+          $conteudoComLf = $conteudo -replace "`r`n?", "`n"
+
+          if ($conteudoComLf -cne $conteudo) {
+            [System.IO.File]::WriteAllText(
+              $snapshot,
+              $conteudoComLf,
+              [System.Text.UTF8Encoding]::new($false))
+          }
+        }
+
+        $snapshotsComCr = $snapshots |
+          Where-Object { ([System.IO.File]::ReadAllBytes($_) -contains 13) }
+
+        if ($snapshotsComCr) {
+          $snapshotsComCr |
+            ForEach-Object { Write-Output "::error file=$_::Snapshot Verify contém CR." }
+
+          exit 1
+        }
 
     - name: Descobrir projetos de teste
       id: discover-projects
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}/repo
+      working-directory: repo
       run: |
         $currentDir = Get-Location
         Write-Host ""
@@ -88,20 +123,63 @@ runs:
         Write-Host "=========================================="
         
         $suffix = "${{ inputs.project-suffix }}"
+        $projectPath = "${{ inputs.project-path }}"
+        $searchRoot = "${{ inputs.working-directory }}"
         $excludePaths = "${{ inputs.exclude-paths }}"
-        Write-Host "🔍 Procurando por projetos terminados em '$suffix.csproj'..."
-        
-        # Descobrir todos os projetos de teste
-        $testProjects = Get-ChildItem -Path . -Filter "*$suffix.csproj" -Recurse | Select-Object -ExpandProperty FullName
+        $repoRoot = (Get-Location).Path
+        $testProjects = @()
+
+        if (-not [string]::IsNullOrWhiteSpace($projectPath)) {
+          Write-Host "📌 project-path informado. Ignorando descoberta por working-directory."
+
+          $projectPaths = $projectPath -split '[,\r\n]+' | ForEach-Object { $_.Trim() } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+
+          foreach ($item in $projectPaths) {
+            $resolvedProject = Resolve-Path -Path $item -ErrorAction SilentlyContinue
+
+            if (-not $resolvedProject) {
+              Write-Output "::error:: ❌ Projeto informado em project-path não foi encontrado: $item"
+              exit 1
+            }
+
+            $resolvedProjectPath = $resolvedProject.Path
+
+            if (-not (Test-Path -Path $resolvedProjectPath -PathType Leaf)) {
+              Write-Output "::error:: ❌ O caminho informado em project-path não é um arquivo: $item"
+              exit 1
+            }
+
+            if (-not $resolvedProjectPath.EndsWith('.csproj', [System.StringComparison]::OrdinalIgnoreCase)) {
+              Write-Output "::error:: ❌ O caminho informado em project-path deve apontar para um arquivo .csproj: $item"
+              exit 1
+            }
+
+            $testProjects += $resolvedProjectPath
+          }
+        } else {
+          if ([string]::IsNullOrWhiteSpace($searchRoot)) {
+            $searchRoot = '.'
+          }
+
+          if (-not (Test-Path -Path $searchRoot -PathType Container)) {
+            Write-Output "::error:: ❌ O diretório informado em working-directory não foi encontrado: $searchRoot"
+            exit 1
+          }
+
+          Write-Host "🔍 Procurando por projetos terminados em '$suffix.csproj' dentro de '$searchRoot'..."
+
+          # Descobrir todos os projetos de teste
+          $testProjects = @(Get-ChildItem -Path $searchRoot -Filter "*$suffix.csproj" -Recurse | Select-Object -ExpandProperty FullName)
+        }
         
         # Aplicar exclusões se especificadas
-        if ($excludePaths -and $excludePaths.Trim() -ne "") {
+        if ([string]::IsNullOrWhiteSpace($projectPath) -and $excludePaths -and $excludePaths.Trim() -ne "") {
             $excludePatterns = $excludePaths -split ',' | ForEach-Object { $_.Trim() }
             Write-Host "🚫 Aplicando exclusões: $($excludePatterns -join ', ')"
             
             $filteredProjects = @()
             foreach ($project in $testProjects) {
-                $relativePath = [System.IO.Path]::GetRelativePath((Get-Location), $project)
+            $relativePath = [System.IO.Path]::GetRelativePath($repoRoot, $project)
                 $shouldExclude = $false
                 
                 foreach ($pattern in $excludePatterns) {
@@ -118,11 +196,18 @@ runs:
                 }
             }
             $testProjects = $filteredProjects
+          } elseif (-not [string]::IsNullOrWhiteSpace($projectPath) -and $excludePaths -and $excludePaths.Trim() -ne "") {
+            Write-Host "ℹ️ exclude-paths foi ignorado porque project-path foi informado."
         }
         
         if ($testProjects.Count -eq 0) {
-            Write-Output "::error:: ❌ Nenhum projeto de teste encontrado com o sufixo '$suffix'"
-            if ($excludePaths -and $excludePaths.Trim() -ne "") {
+            if (-not [string]::IsNullOrWhiteSpace($projectPath)) {
+              Write-Output "::error:: ❌ Nenhum projeto de teste válido foi encontrado em project-path"
+            } else {
+              Write-Output "::error:: ❌ Nenhum projeto de teste encontrado com o sufixo '$suffix'"
+            }
+
+            if ([string]::IsNullOrWhiteSpace($projectPath) -and $excludePaths -and $excludePaths.Trim() -ne "") {
                 Write-Host "   (após aplicar exclusões: $excludePaths)"
             }
             exit 1
@@ -134,12 +219,12 @@ runs:
         Write-Host "=========================================="
 
         foreach ($project in $testProjects) {
-            $relativePath = [System.IO.Path]::GetRelativePath((Get-Location), $project)
+            $relativePath = [System.IO.Path]::GetRelativePath($repoRoot, $project)
             Write-Host "  📦 $relativePath"
         }
         
         # Converter para paths relativos e criar uma string JSON
-        $relativeProjects = $testProjects | ForEach-Object { [System.IO.Path]::GetRelativePath((Get-Location), $_) }
+        $relativeProjects = $testProjects | ForEach-Object { [System.IO.Path]::GetRelativePath($repoRoot, $_) }
         $projectsJson = $relativeProjects | ConvertTo-Json -Compress
         
         # Definir outputs
@@ -148,7 +233,9 @@ runs:
 
     - name: Restaurar dependências
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}/repo
+      working-directory: repo
+      env:
+        ADDITIONAL_TEST_ARGS: ${{ inputs.additional-test-args }}
       run: |
         $currentDir = Get-Location
         Write-Host ""
@@ -156,26 +243,35 @@ runs:
         Write-Host "🚀 RESTAURAR DEPENDÊNCIAS"
         Write-Host "📁 $currentDir"
         Write-Host "=========================================="
+
         $projects = '${{ steps.discover-projects.outputs.projects }}' | ConvertFrom-Json
-        
+        $restoreParams = [System.Collections.Generic.List[string]]::new()
+
+        if (-not [string]::IsNullOrWhiteSpace($env:ADDITIONAL_TEST_ARGS)) {
+          $env:ADDITIONAL_TEST_ARGS -split '\s+' | Where-Object { $_ } | ForEach-Object {
+            $restoreParams.Add($_)
+          }
+        }
+
+        $restoreParamsArray = $restoreParams.ToArray()
+
         foreach ($project in $projects) {
             Write-Host "📦 Restaurando: $project"
-            
-            # Navegar para o diretório do projeto
+
             $projectDir = Split-Path $project -Parent
             $projectFile = Split-Path $project -Leaf
-            
+
             if ($projectDir -and (Test-Path $projectDir)) {
                 Push-Location $projectDir
                 Write-Host "  📁 Mudando para diretório: $projectDir"
-                dotnet restore "$projectFile"
+              dotnet restore "$projectFile" @restoreParamsArray
                 $restoreResult = $LASTEXITCODE
                 Pop-Location
             } else {
-                dotnet restore "$project"
+              dotnet restore "$project" @restoreParamsArray
                 $restoreResult = $LASTEXITCODE
             }
-            
+
             if ($restoreResult -ne 0) {
                 Write-Output "::error:: ❌ Falha ao restaurar dependências para $project"
                 exit 1
@@ -184,7 +280,7 @@ runs:
 
     - name: Executar testes com cobertura
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}/repo
+      working-directory: repo
       run: |
         $currentDir = Get-Location
         Write-Host ""
@@ -288,7 +384,7 @@ runs:
     - name: Listar resultados dos testes (debug)
       if: always()
       shell: pwsh
-      working-directory: ${{ inputs.working-directory }}/repo
+      working-directory: repo
       run: |
         $currentDir = Get-Location
         Write-Host ""
@@ -312,36 +408,36 @@ runs:
 
     - name: Publicar resultados dos testes
       if: always()
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: test-results-${{ github.run_id }}
-        path: ${{ inputs.working-directory }}/repo/TestResults/**/*.trx
+        path: repo/TestResults/**/*.trx
         if-no-files-found: warn
 
     - name: Publicar cobertura de código
       if: always()
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: code-coverage-${{ github.run_id }}
-        path: ${{ inputs.working-directory }}/repo/TestResults/**/coverage.cobertura.xml
+        path: repo/TestResults/**/coverage.cobertura.xml
         if-no-files-found: warn
 
     - name: Enviar cobertura para o Codecov
       if: success() && inputs.upload-codecov == 'true' && inputs.codecov-token != ''
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@v7
       with:
         token: ${{ inputs.codecov-token }}
         slug: ${{ inputs.repository-slug }}
-        directory: ${{ inputs.working-directory }}/repo/TestResults/
+        directory: repo/TestResults/
         fail_ci_if_error: false
         flags: unittests
         verbose: true
 
     - name: Publicar resultados dos testes no GitHub
       if: always()
-      uses: dorny/test-reporter@v2
+      uses: dorny/test-reporter@v3
       with:
-        working-directory: ${{ inputs.working-directory }}/repo
+        working-directory: repo
         name: Resultados dos Testes .NET
         path: TestResults/**/*.trx
         reporter: dotnet-trx

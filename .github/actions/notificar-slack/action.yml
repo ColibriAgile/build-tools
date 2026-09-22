@@ -8,15 +8,154 @@ inputs:
   commit-title:
     required: true
     description: "Título do commit para exibir na notificação"
+  run-id:
+    description: 'ID do workflow run de origem para baixar o artefato (opcional; em workflow_run usa automaticamente o run de origem)'
+    required: false
+  token:
+    required: false
+    description: "GitHub token com permissão actions:read para baixar artefatos"
+    default: ${{ github.token }}
 
 runs:
   using: "composite"
   steps:
+    # 1. Tenta baixar o artefato (em workflow_run usa automaticamente o run de origem)
+    - name: Download artefatos
+      if: ${{ inputs.run-id != '' || github.event_name == 'workflow_run' }}
+      uses: actions/download-artifact@v8
+      with:
+        run-id: ${{ inputs.run-id != '' && inputs.run-id || github.event.workflow_run.id }}
+        github-token: ${{ inputs.token || github.token }}
+        merge-multiple: true  # coloca todos os arquivos na raiz
+      continue-on-error: true
+
+    # 1b. Em eventos normais (push/pull_request/etc), baixa os artefatos do run atual.
+    - name: Download artefatos (run atual)
+      if: ${{ inputs.run-id == '' && github.event_name != 'workflow_run' }}
+      uses: actions/download-artifact@v8
+      with:
+        github-token: ${{ inputs.token || github.token }}
+        merge-multiple: true
+      continue-on-error: true
+    
+    # 2. Lê a versão e define uma variável de ambiente ou output
+    - name: Ler versão do artefato
+      shell: bash
+      run: |
+        echo "::group::🔍 Verificando arquivo de versão"
+        if [ -f versao.txt ]; then
+          echo "✅ Arquivo versao.txt encontrado."
+          echo "📄 Conteúdo do arquivo:"
+          cat versao.txt
+          # Remove CR e LF explicitamente e depois usa xargs para trim de espaços
+          VERSION=$(cat versao.txt | tr -d '\r' | tr -d '\n' | xargs)
+          echo "🔹 Versão lida (após trim): '$VERSION'"
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+        else
+          echo "⚠️ Arquivo versao.txt não encontrado."
+          echo "VERSION=" >> $GITHUB_ENV
+        fi
+        echo "::endgroup::"
+    
+    # 3. Lógica atual de notificação
     - name: Enviar notificação
       shell: sh
+      env:
+        COMMIT_TITLE: ${{ inputs.commit-title }}
       run: |
+        # ----------------------------------------------
         # Garante que o script pare em caso de erro
         set -e
+
+        # ----------------------------------------------
+        # Descobre o arquivo correto procurando pelo maior .cmpkg baixado/exposto pelos artefatos
+        echo "::group::📤 Buscando Build"
+
+        CMPKG_LOCALIZADO=$(find . -name "*.cmpkg" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
+        PUBLIC_DOWNLOAD_URL=""
+        
+        if [ -n "$CMPKG_LOCALIZADO" ]; then
+          FILENAME=$(basename "$CMPKG_LOCALIZADO")
+          echo "📦 Fazendo upload de: $FILENAME"
+          # Provider primário: Gofile. Fallback: temp.sh.
+          GOFILE_URL=""
+          set +e
+          GOFILE_RESPONSE=$(curl --location --silent --show-error --fail \
+            --connect-timeout 10 --max-time 300 \
+            --retry 1 --retry-delay 2 --retry-connrefused \
+            -F "file=@$CMPKG_LOCALIZADO" \
+            "https://upload.gofile.io/uploadfile" 2>gofile_curl_stderr.txt)
+          GOFILE_EXIT=$?
+          set -e
+
+          if [ $GOFILE_EXIT -eq 0 ]; then
+            set +e
+            GOFILE_URL=$(printf '%s' "$GOFILE_RESPONSE" | sed -n 's/.*"downloadPage"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+            GOFILE_PARSE_EXIT=$?
+            set -e
+
+            if [ $GOFILE_PARSE_EXIT -eq 0 ] && [ -n "$GOFILE_URL" ]; then
+              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$GOFILE_URL" | tr -d '\r\n')
+              echo "::notice:: ✅ Link público gerado (gofile): $PUBLIC_DOWNLOAD_URL"
+            else
+              echo '::warning:: ⚠️ Gofile respondeu, mas não foi possível extrair o campo downloadPage do JSON. Tentando fallback para temp.sh.'
+            fi
+          else
+            echo '::warning:: ⚠️ Falha no provider primário gofile. Tentando fallback para temp.sh.'
+            if [ -s gofile_curl_stderr.txt ]; then
+              echo "::warning:: gofile stderr:"
+              cat gofile_curl_stderr.txt >&2
+            fi
+          fi
+
+          rm -f gofile_curl_stderr.txt || true
+
+          if [ -z "$PUBLIC_DOWNLOAD_URL" ]; then
+            set +e
+            UPLOAD_STDOUT=$(curl --location --silent --show-error --fail \
+              --connect-timeout 10 --max-time 600 \
+              --retry 2 --retry-delay 2 --retry-connrefused \
+              -H "Max-Downloads: 100" \
+              -F "file=@$CMPKG_LOCALIZADO" "https://temp.sh/upload" 2>upload_curl_stderr.txt)
+            CURL_EXIT=$?
+            set -e
+
+            if [ $CURL_EXIT -eq 0 ]; then
+              PUBLIC_DOWNLOAD_URL=$(printf '%s' "$UPLOAD_STDOUT" | tr -d '\r\n')
+
+              if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+                echo "::notice:: ✅ Link público gerado (temp.sh fallback): $PUBLIC_DOWNLOAD_URL"
+              else
+                echo '::warning:: ⚠️ Fallback temp.sh retornou sucesso, mas a URL veio vazia.'
+              fi
+            else
+              echo '::warning:: ⚠️ Falha ao fazer upload para temp.sh; notificação seguirá sem link público.'
+              echo "::warning:: curl exit code: $CURL_EXIT"
+              if [ -s upload_curl_stderr.txt ]; then
+                echo "::warning:: curl stderr:"
+                cat upload_curl_stderr.txt >&2
+              fi
+              PUBLIC_DOWNLOAD_URL=""
+            fi
+
+            rm -f upload_curl_stderr.txt || true
+          fi
+        else
+          echo '::warning:: ⚠️ Nenhum arquivo .cmpkg foi encontrado para publicar.'
+          echo "📁 Arquivos maiores (top 15):"
+          # Mostra os maiores arquivos para facilitar identificar o artefato correto.
+          # (Ignora .git e diretórios; limita a 15 linhas)
+          find . -type f -not -path './.git/*' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n 15 || true
+        fi
+        echo "::endgroup::"
+
+        # ----------------------------------------------
+        # Monta o texto de download para o Slack
+        DOWNLOAD_TEXT=""
+        if [ -n "$PUBLIC_DOWNLOAD_URL" ]; then
+          # Link direto que a equipe pode clicar sem login
+          DOWNLOAD_TEXT=":earth_americas: <$PUBLIC_DOWNLOAD_URL|Download Público>"
+        fi
 
         # Detecta se está rodando em workflow_run (workflow disparado por outro workflow)
         if [ -n "${{ github.event.workflow_run.name }}" ]; then
@@ -45,7 +184,12 @@ runs:
 
         # Define o título e rodapé conforme o tipo de evento
         if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-          RUN_TITLE="$(echo "${{ inputs.commit-title }}" | head -n1 | sed 's/^ *//;s/ *$//')"
+          # Usa variável de ambiente para manter o título em segurança, mesmo com múltiplas linhas
+          if [ -n "${COMMIT_TITLE:-}" ]; then
+            RUN_TITLE="$(printf '%s' "$COMMIT_TITLE" | head -n1 | sed 's/^ *//;s/ *$//')"
+          else
+            RUN_TITLE="$WORKFLOW"
+          fi
           FOOTER_TEXT="Publicado por:"          
 
         elif [ "$EVENT_NAME" = "schedule" ]; then
@@ -84,12 +228,33 @@ runs:
         # Monta links e textos úteis para a notificação usando as variáveis unificadas
         AUTHOR_AVATAR="https://github.com/$AUTHOR.png"
         AUTHOR_LINK="<https://github.com/$AUTHOR|$AUTHOR>"
-        ARTIFACTS_URL="$BUILD_URL#artifacts"
-        ARTIFACTS_TEXT=":books: <$ARTIFACTS_URL|Artefatos>"
         COMMIT_TEXT="*Commit:* <$COMMIT_URL|$GITHUB_SHA_SHORT>"
         BUILD_LINK="<$BUILD_URL|$BUILD_NUMBER>"
 
+        DOWNLOAD_BLOCK=""
+        if [ -n "$DOWNLOAD_TEXT" ]; then
+          DOWNLOAD_BLOCK=$(printf ',{"type":"mrkdwn","text":"%s"}' "$DOWNLOAD_TEXT")
+        fi
+
+        # Verifica se deve adicionar link para o deploy (Build + Production)
+        DEPLOY_LINK_BLOCK=""
+        if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
+          DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
+          DEPLOY_LINK_BLOCK=$(printf ',{"type":"mrkdwn","text":":rocket: <%s|Deploy>"}' "$DEPLOY_URL")
+        fi
+
+        # Prepara exibição da versão se existir
+        VERSION_DISPLAY=""
+        if [ -n "$VERSION" ]; then
+          VERSION_DISPLAY="   \`$VERSION\`"
+        fi
+
+        echo "::group::🚀 Enviando notificação para o Slack"
+        echo "🔹 Versão: '$VERSION'"
+        echo "🔹 Version Display: '$VERSION_DISPLAY'"
+
         # Monta o payload JSON para o Slack
+        # Nota: Variáveis protegidas com aspas duplas para evitar quebra de string no shell
         payload='{
           "blocks": [
             { "type": "divider" },
@@ -97,14 +262,14 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'$STATUS_EMOJI' *'$REPO_LINK'*   `'$BRANCH_NAME'`"
+                "text": "'"$STATUS_EMOJI"' *'"$REPO_LINK"'*   `'"$BRANCH_NAME"'`'"$VERSION_DISPLAY"'"
               }
             },
             {
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*'$RUN_TITLE'*\n "
+                "text": "*'"$RUN_TITLE"'*\n "
               }
             },
             {
@@ -112,33 +277,33 @@ runs:
               "elements": [
                 {
                   "type": "mrkdwn",
-                  "text": "*'$WORKFLOW':* '$BUILD_LINK'"
+                  "text": "*'"$WORKFLOW"':* '"$BUILD_LINK"'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "'$COMMIT_TEXT'"
+                  "text": "'"$COMMIT_TEXT"'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "*'$FOOTER_TEXT'*"
+                  "text": "*'"$FOOTER_TEXT"'*"
                 },
                 {
                   "type": "image",
-                  "image_url": "'$AUTHOR_AVATAR'",
-                  "alt_text": "'$AUTHOR'"
+                  "image_url": "'"$AUTHOR_AVATAR"'",
+                  "alt_text": "'"$AUTHOR"'"
                 },
                 {
                   "type": "mrkdwn",
-                  "text": "'$AUTHOR_LINK'"
-                },
-                {
-                  "type": "mrkdwn",
-                  "text": "'$ARTIFACTS_TEXT'"
-                }
+                  "text": "'"$AUTHOR_LINK"'"
+                }'"$DOWNLOAD_BLOCK"''"$DEPLOY_LINK_BLOCK"'
               ]
             }
           ]
         }'
+
+        echo "📦 Payload JSON:"
+        echo "$payload"
+        echo "::endgroup::"
 
         # Envia o payload para o Slack
         curl -X POST -H 'Content-type: application/json' --data "$payload" "${{ inputs.webhook }}"

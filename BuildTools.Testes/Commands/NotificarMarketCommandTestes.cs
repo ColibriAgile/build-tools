@@ -61,7 +61,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -85,7 +85,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --mkt-url {URL_MARKETPLACE_CUSTOM}").InvokeAsync();
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --mkt-url {URL_MARKETPLACE_CUSTOM}").InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -109,7 +109,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --ambiente {AMBIENTE_HOMOLOGACAO}").InvokeAsync();
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --ambiente {AMBIENTE_HOMOLOGACAO}").InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -131,7 +131,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --silencioso").InvokeAsync();
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE} --silencioso").InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -153,7 +153,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.Parse(["notificar-market", PASTA_TESTE, "--sem-cor"]).InvokeAsync();
+        var result = await rootCommand.Parse(["notificar-market", PASTA_TESTE, "--sem-cor"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -175,7 +175,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act
-        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(1);
@@ -196,7 +196,7 @@ public sealed class NotificarMarketCommandTestes
         };
 
         // Act & Assert
-        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync();
+        var result = await rootCommand.Parse($"notificar-market {PASTA_TESTE}").InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
         result.ShouldNotBe(0);
         _console.Output.ShouldContain("ERROR");
         _console.Output.ShouldContain("Arquivo não encontrado");

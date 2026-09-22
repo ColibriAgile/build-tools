@@ -14,7 +14,7 @@ jobs:
     name: Testes Padrão
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     
     - name: Executar Testes Padrão
       uses: ./.github/actions/test-dotnet
@@ -49,7 +49,7 @@ jobs:
     
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     
     - name: Executar Testes para ${{ matrix.display }}
       uses: ./.github/actions/test-dotnet
@@ -64,7 +64,7 @@ jobs:
     name: Testes com Dependências Nativas
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     
     - name: Testes Windows (dependências nativas)
       uses: ./.github/actions/test-dotnet
@@ -81,7 +81,7 @@ jobs:
     name: Testes Condicionais
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     
     # Testes para mudanças em código Windows-específico
     - name: Detectar mudanças Windows
@@ -116,10 +116,10 @@ jobs:
     
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     
     - name: Setup .NET SDK (múltiplas versões)
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
           6.0.x

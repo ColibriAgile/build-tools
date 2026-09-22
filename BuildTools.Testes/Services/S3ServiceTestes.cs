@@ -25,7 +25,7 @@ public sealed class S3ServiceTestes : IDisposable
     private const string CHAVE_ARQUIVO = "packages/test-package.cmpkg";
     private const string NOME_PACOTE = "TestePacote";
     private const string SIGLA_EMPRESA = "EMP";
-    private const string URL_S3_ESPERADA = "https://test-bucket.s3.amazonaws.com/packages/test-package.cmpkg";
+    private const string URL_S3_ESPERADA = "https://test-bucket.s3.us-east-1.amazonaws.com/packages/test-package.cmpkg";
     private const string VERSAO_PACOTE = "1.0.0";
     private readonly IAmazonS3 _mockS3Client = Substitute.For<IAmazonS3>();
     private readonly IAnsiConsole _mockConsole = Substitute.For<IAnsiConsole>();
@@ -55,7 +55,7 @@ public sealed class S3ServiceTestes : IDisposable
         // Arrange
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
 
-        _mockS3Client.GetObjectMetadataAsync(BUCKET_NAME, CHAVE_ARQUIVO)
+        _mockS3Client.GetObjectMetadataAsync(BUCKET_NAME, CHAVE_ARQUIVO, Arg.Any<CancellationToken>())
             .Returns(new GetObjectMetadataResponse());
 
         // Act
@@ -71,7 +71,7 @@ public sealed class S3ServiceTestes : IDisposable
         // Arrange
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
 
-        _mockS3Client.GetObjectMetadataAsync(BUCKET_NAME, CHAVE_ARQUIVO)
+        _mockS3Client.GetObjectMetadataAsync(BUCKET_NAME, CHAVE_ARQUIVO, Arg.Any<CancellationToken>())
             .ThrowsAsync(new AmazonS3Exception("Not Found") { StatusCode = HttpStatusCode.NotFound });
 
         // Act
@@ -100,7 +100,7 @@ public sealed class S3ServiceTestes : IDisposable
         // Arrange
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
 
-        _mockS3Client.GetObjectMetadataAsync(BUCKET_NAME, CHAVE_ARQUIVO)
+        _mockS3Client.GetObjectMetadataAsync(BUCKET_NAME, CHAVE_ARQUIVO, Arg.Any<CancellationToken>())
             .ThrowsAsync(new AmazonS3Exception("Internal Server Error") { StatusCode = HttpStatusCode.InternalServerError });
 
         // Act & Assert
@@ -237,14 +237,14 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, true, SIGLA_EMPRESA);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
         // Act
         await _s3Service.FazerUploadAsync(BUCKET_NAME, CHAVE_ARQUIVO, CAMINHO_ARQUIVO, manifesto);
 
         // Assert - Primeiro verificar se PutObjectAsync foi chamado
-        await _mockS3Client.Received(1).PutObjectAsync(Arg.Any<PutObjectRequest>());
+        await _mockS3Client.Received(1).PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new AmazonS3Exception("Upload failed"));
 
         // Act & Assert
@@ -268,7 +268,7 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false, SIGLA_EMPRESA);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
         // Act
@@ -277,7 +277,7 @@ public sealed class S3ServiceTestes : IDisposable
         // Assert - Verificar apenas que o upload foi realizado
         await _mockS3Client
             .Received(1)
-            .PutObjectAsync(Arg.Any<PutObjectRequest>());
+            .PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -297,14 +297,14 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
         // Act
         await _s3Service.FazerUploadAsync(BUCKET_NAME, CHAVE_ARQUIVO, CAMINHO_ARQUIVO, manifesto);
 
         // Assert - Verificar apenas que o upload foi realizado
-        await _mockS3Client.Received(1).PutObjectAsync(Arg.Any<PutObjectRequest>());
+        await _mockS3Client.Received(1).PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -314,14 +314,14 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false, SIGLA_EMPRESA);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
         // Act
         await _s3Service.FazerUploadAsync(BUCKET_NAME, CHAVE_ARQUIVO, CAMINHO_ARQUIVO, manifesto);
 
         // Assert - Primeiro verificar se PutObjectAsync foi chamado
-        await _mockS3Client.Received(1).PutObjectAsync(Arg.Any<PutObjectRequest>());
+        await _mockS3Client.Received(1).PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -345,7 +345,7 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false, SIGLA_EMPRESA);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
         // Act
@@ -363,7 +363,8 @@ public sealed class S3ServiceTestes : IDisposable
                         request.Key == CHAVE_ARQUIVO &&
                         request.FilePath == CAMINHO_ARQUIVO &&
                         request.ContentType == "application/zip"
-                )
+                ),
+                Arg.Any<CancellationToken>()
             );
     }
 
@@ -374,7 +375,7 @@ public sealed class S3ServiceTestes : IDisposable
         _s3Service.ConfigurarCredenciais(AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION);
         var manifesto = CriarManifesto(NOME_PACOTE, VERSAO_PACOTE, false, SIGLA_EMPRESA);
 
-        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>())
+        _mockS3Client.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
         // Act

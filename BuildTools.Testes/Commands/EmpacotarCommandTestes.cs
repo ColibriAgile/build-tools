@@ -46,7 +46,7 @@ public sealed class EmpacotarCommandTestes
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -70,7 +70,7 @@ public sealed class EmpacotarCommandTestes
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);
@@ -99,7 +99,7 @@ public sealed class EmpacotarCommandTestes
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--resumo", "markdown"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -128,7 +128,7 @@ public sealed class EmpacotarCommandTestes
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--silencioso", "true"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -157,7 +157,7 @@ public sealed class EmpacotarCommandTestes
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--sem-cor", "true"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -188,7 +188,7 @@ public sealed class EmpacotarCommandTestes
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--resumo", "console"
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -224,7 +224,7 @@ public sealed class EmpacotarCommandTestes
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--scripts", SCRIPTS
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -251,7 +251,7 @@ public sealed class EmpacotarCommandTestes
             "empacotar",
             "--pasta", PASTA,
             "--saida", SAIDA
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBe(0);
@@ -276,7 +276,7 @@ public sealed class EmpacotarCommandTestes
             "--pasta", PASTA,
             "--saida", SAIDA,
             "--scripts", SCRIPTS
-        ]).InvokeAsync();
+        ]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldNotBe(0);

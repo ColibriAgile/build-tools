@@ -502,7 +502,7 @@ public sealed class ManifestoServiceTestes
             ["nome"] = "PacoteDeploy",
             ["versao"] = "1.5.0",
             ["develop"] = false,
-            ["siglaEmpresa"] = "TESTE"
+            ["sigla_empresa"] = "TESTE"
         };
 
         var json = JsonSerializer.Serialize(dadosManifesto, new JsonSerializerOptions { WriteIndented = true });

@@ -8,7 +8,7 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 - 🎨 **Status Visual**: Emojis coloridos baseados no resultado do job/workflow
 - 🔄 **Contexto Inteligente**: Detecta automaticamente diferentes tipos de eventos (push, schedule, workflow_run)
 - 👤 **Informações do Autor**: Inclui avatar e link do GitHub do autor
-- 🔗 **Links Úteis**: Links diretos para commit, build, artefatos e repositório
+- 🔗 **Links Úteis**: Links diretos para commit, build, download público e repositório
 - 🌿 **Suporte a Branch**: Exibe a branch onde o workflow está executando
 
 ## Inputs
@@ -17,9 +17,17 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
 
 **Obrigatório** - URL do Slack Webhook para enviar a notificação.
 
-### `titulo_commit`
+### `commit-title`
 
 **Obrigatório** - Título do commit que será exibido na notificação. Geralmente obtido através do título do commit ou mensagem personalizada.
+
+### `run-id`
+
+**Opcional** - ID do workflow run de origem para baixar artefatos (quando o workflow atual não é o mesmo que gerou os artefatos). Em workflows disparados por `workflow_run`, o action usa automaticamente o run de origem.
+
+### `token`
+
+**Opcional** - Token do GitHub com permissão `actions:read` para baixar os artefatos do run de origem. Caso não seja informado, o action utiliza automaticamente `${{ github.token }}` disponibilizado pelo workflow.
 
 ## Contextos Suportados
 
@@ -43,7 +51,7 @@ Esta action personalizada envia notificações formatadas para o Slack via webho
   uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
   with:
     webhook: ${{ secrets.SLACK_WEBHOOK }}
-    titulo_commit: ${{ github.event.head_commit.message }}
+    commit-title: ${{ github.event.head_commit.message }}
 ```
 
 ### Uso em Workflow com workflow_run
@@ -66,7 +74,7 @@ jobs:
         uses: ColibriAgile/build-tools/.github/actions/notificar-slack@master
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_DEPLOY }}
-          titulo_commit: "Deploy realizado com sucesso"
+          commit-title: "Deploy realizado com sucesso"
 ```
 
 ### Uso com Título Personalizado
@@ -76,7 +84,7 @@ jobs:
   uses: ColibriAgile/build-tools/.github/actions/notificar-slack  @master
   with:
     webhook: ${{ secrets.SLACK_WEBHOOK }}
-    titulo_commit: "Nova versão ${{ github.event.release.tag_name }} publicada"
+    commit-title: "Nova versão ${{ github.event.release.tag_name }} publicada"
 ```
 
 ## Formato da Notificação
@@ -90,17 +98,15 @@ A notificação no Slack segue este formato:
 
 **Título do Commit ou Workflow**
 
-**Workflow:** #42  **Commit:** abc1234  **Publicado por:** 👤 usuario  📚 Artefatos
+**Workflow:** #42  **Commit:** abc1234  **Publicado por:** 👤 usuario  🌎 Download Público
 ```
 
 ## Status e Emojis
 
-| Status | Emoji | Descrição |
-|--------|-------|-----------|
-| `success` | 🟢 | Workflow executado com sucesso |
-| `failure` | 🔴 | Workflow falhou |
-| `cancelled` | ⭕ | Workflow foi cancelado |
-| `outros` | ⚪ | Status desconhecido ou em andamento |
+- `success` 🟢 — Workflow executado com sucesso
+- `failure` 🔴 — Workflow falhou
+- `cancelled` ⭕ — Workflow foi cancelado
+- `outros` ⚪ — Status desconhecido ou em andamento
 
 ## Tipos de Evento
 
@@ -136,12 +142,18 @@ SLACK_WEBHOOK: https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXX
 - GitHub Actions environment
 - Slack webhook configurado
 - Shell `sh` disponível (padrão em runners Ubuntu/macOS)
+- `GITHUB_TOKEN` com permissão `actions:read` (padrão) para baixar artefatos de outro run quando necessário
 
 ## Limitações
 
 - Utiliza shell `sh`, portanto é compatível principalmente com runners Linux/macOS
 - Requer acesso à internet para envio da notificação
 - Depende da disponibilidade da API do Slack
+- O link de download é público (qualquer pessoa com o link consegue baixar)
+- O provider primário de upload é `https://upload.gofile.io/uploadfile`, usando o `downloadPage` público retornado pelo JSON da API
+- Se o Gofile falhar, a action usa fallback automático para `https://temp.sh/upload`
+- No fallback `temp.sh`, a action tenta configurar `Max-Downloads: 100` no upload para reduzir bloqueios por limite de download (se o serviço suportar esse header)
+- O payload do Slack envia `unfurl_links: false` e `unfurl_media: false` para evitar que o Slack faça pré-busca do link (o que pode consumir downloads)
 
 ## Desenvolvimento
 
@@ -162,8 +174,15 @@ Esta action é implementada como uma **composite action** usando shell script, t
 
 ### Formatação incorreta
 
-- Certifique-se de que `titulo_commit` não contém caracteres especiais que quebrem o JSON
+- Certifique-se de que `commit-title` não contém caracteres especiais que quebrem o JSON
 - Verifique se as variáveis do GitHub Actions estão disponíveis no contexto
+- Caso o link de download não apareça, confirme que há ao menos um arquivo `.cmpkg` dentro dos artefatos baixados (o `download-artifact` extrai o artefato no workspace) e que o token configurado possui permissão de leitura (`actions:read`) para baixar esses artefatos
+
+### Upload para link público falha
+
+- Se aparecer warning de falha no provider primário `gofile`, a action tentará fallback para `temp.sh`
+- Se também falhar em `temp.sh`, pode ser indisponibilidade do serviço ou bloqueio de rede (firewall/DNS) no runner
+- Mesmo com falha de upload, a notificação no Slack deve ser enviada (apenas sem o link público)
 
 ### Contexto workflow_run
 

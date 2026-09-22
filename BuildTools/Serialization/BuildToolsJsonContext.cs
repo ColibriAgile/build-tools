@@ -30,9 +30,6 @@ namespace BuildTools.Serialization;
 [JsonSerializable(typeof(InfoPacote))]
 [JsonSerializable(typeof(PayloadMarketplace))]
 [JsonSerializable(typeof(EstruturaEventos))]
-[JsonSerializable(typeof(Dictionary<string, string>))]
-
-
 [JsonSourceGenerationOptions(
     WriteIndented = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull

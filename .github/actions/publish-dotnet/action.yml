@@ -99,6 +99,7 @@ runs:
           if (-not [string]::IsNullOrWhiteSpace($version)) {
             $publishArgs.Add("--property:Version=$version")
             $publishArgs.Add("--property:FileVersion=$version")
+            $publishArgs.Add("--property:AssemblyVersion=$version")
           }
 
           $publishArgs.Add("--property:DebugType=None")
@@ -180,4 +181,3 @@ runs:
             }
           }
         }
-

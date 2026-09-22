@@ -72,11 +72,11 @@ runs:
   # Faz checkout do repositório principal para branch production
   - name: Checkout (production)
     if: startsWith(github.ref, 'refs/heads/production')
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7
     with:
       path: repo
       ref: ${{ github.ref_name }}
-      submodules: true
+      submodules: recursive      
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
       fetch-depth: 0
@@ -84,31 +84,32 @@ runs:
   # Faz checkout do repositório principal para outras branches
   - name: Checkout (other branches)
     if: "!startsWith(github.ref, 'refs/heads/production')"
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7
     with:
       path: repo
       ref: ${{ github.ref_name }}
-      submodules: true
+      submodules: recursive
       token: ${{ inputs.repo-key }}
       ssh-key: ${{ inputs.ssh-private-key }}
 
   # Faz checkout do repositório adicional, se informado
   - name: Checkout (adicional)
     if: ${{ inputs.additional-repo != '' }}
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7
     with:
       repository: ${{ inputs.additional-repo }}
       path: ${{ env.REPO_ADICIONAL_FOLDER }}
       ref: master
-      submodules: true
+      submodules: recursive
       ssh-key: ${{ inputs.ssh-private-key }}
       token: ${{ inputs.repo-key }}
 
   # Faz checkout do repositório comum compartilhado
   - name: Checkout (comum)
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7
     with:
       repository: ColibriAgile/comum
       path: comum
       ref: master
+      submodules: recursive
       ssh-key: ${{ inputs.ssh-private-key }}

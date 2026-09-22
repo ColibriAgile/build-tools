@@ -79,7 +79,7 @@ public sealed class DeployService
 
         foreach (var arquivo in arquivos)
         {
-            await ProcessarArquivoAsync(arquivo, ambiente, bucketName, urlMarketplaceFinal, simulado, forcar, resultado)
+            await ProcessarArquivoAsync(arquivo, ambiente, bucketName, urlMarketplaceFinal, simulado, forcar, credenciais.Region, resultado)
                 .ConfigureAwait(false);
         }
 
@@ -108,7 +108,7 @@ public sealed class DeployService
         var secretKey = awsSecretKey ?? Environment.GetEnvironmentVariable("AWS_SECRET_ACCESS_KEY")
             ?? throw new InvalidOperationException("AWS Secret Key não informada. Configure via parâmetro --aws-secret-key ou variável AWS_SECRET_ACCESS_KEY");
 
-        var region = awsRegion ?? Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-1";
+        var region = awsRegion ?? Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-2";
 
         return (accessKey, secretKey, region);
     }
@@ -224,6 +224,7 @@ public sealed class DeployService
     /// <param name="urlMarketplace">URL do marketplace.</param>
     /// <param name="simulado">Indica se é uma execução simulada.</param>
     /// <param name="forcar">Força o upload mesmo se o arquivo já existir.</param>
+    /// <param name="regiao">Região AWS do bucket.</param>
     /// <param name="resultado">Resultado do deploy para atualizar.</param>
     private async Task ProcessarArquivoAsync
     (
@@ -233,6 +234,7 @@ public sealed class DeployService
         string urlMarketplace,
         bool simulado,
         bool forcar,
+        string regiao,
         DeployResultado resultado
     )
     {
@@ -272,7 +274,7 @@ public sealed class DeployService
             }
             else
             {
-                arquivo.UrlS3 = $"https://{bucketName}.s3.amazonaws.com/{chaveS3}";
+                arquivo.UrlS3 = S3Service.MontarUrlPublica(bucketName, regiao, chaveS3);
             }
 
             resultado.ArquivosEnviados.Add(arquivo);

@@ -1,0 +1,18 @@
+name: Notificar Chat
+
+on:
+  workflow_run:
+    workflows:
+      - Build production
+      - Build
+      - Testes
+    types:
+      - completed
+
+jobs:
+  notificar:
+    if: ${{ github.event.workflow.name != 'Notificar Chat' }}
+    uses: ColibriAgile/build-tools/.github/workflows/chats.yml@master
+    with:
+      commit-title: ${{ github.event.workflow_run.head_commit.message }}
+    secrets: inherit
