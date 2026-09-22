@@ -145,5 +145,5 @@ runs:
           --resumo console `
           --aws-access-key "${{ inputs.aws_access_key_id }}" `
           --aws-secret-key "${{ inputs.aws_secret_access_key }}" `
-          --aws-region "us-east-1"
+          --aws-region "us-east-2"
         echo " "
