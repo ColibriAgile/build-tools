@@ -13,6 +13,8 @@ namespace BuildTools.Commands;
 /// </summary>
 public sealed class DeployCommand : Command
 {
+    private const string BUCKET_PADRAO = "ncr-colibri-prod";
+
     private readonly IDeployService _deployService;
 
     private readonly IAnsiConsole _console;
@@ -116,7 +118,15 @@ public sealed class DeployCommand : Command
                 var silencioso = parseResult.GetValue(silenciosoOption);
                 var semCor = parseResult.GetValue(semCorOption);
                 var resumo = parseResult.GetValue(resumoOption);
-                var bucketName = parseResult.GetValue(_bucketNameArgument) ?? "ncr-colibri-prod";
+                var bucketName = parseResult.GetValue(_bucketNameArgument);
+
+                if (bucketName is null)
+                {
+                    bucketName = BUCKET_PADRAO;
+
+                    if (!silencioso)
+                        _console.MarkupLineInterpolated($"[blue][[INFO]] Opção --bucket não informada; usando bucket padrão '{BUCKET_PADRAO}'.[/]");
+                }
 
                 var retorno = await HandleAsync(pasta, bucketName, ambiente, marketplaceUrl, simulado, forcar, awsAccessKey, awsSecretKey, awsRegion, silencioso, semCor, resumo).ConfigureAwait(false);
 

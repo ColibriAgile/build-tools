@@ -32,6 +32,8 @@ public sealed class ResumoDeployConsole : IResumo
         table.AddColumn("Valor");
 
         table.AddRow("Ambiente", _resultado.Ambiente);
+        table.AddRow("Bucket S3", _resultado.Bucket);
+        table.AddRow("Região AWS", _resultado.Regiao);
         table.AddRow("URL Marketplace", _resultado.UrlMarketplace);
         table.AddRow("Simulado", _resultado.Simulado ? "Sim" : "Não");
         table.AddRow("Tempo de Execução", $"{_resultado.TempoExecucao.TotalSeconds:F1}s");

@@ -26,6 +26,16 @@ public sealed class DeployResultado
     public string Ambiente { get; set; } = string.Empty;
 
     /// <summary>
+    /// Bucket S3 de destino.
+    /// </summary>
+    public string Bucket { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Região AWS utilizada.
+    /// </summary>
+    public string Regiao { get; set; } = string.Empty;
+
+    /// <summary>
     /// URL do marketplace utilizada.
     /// </summary>
     public string UrlMarketplace { get; set; } = string.Empty;
