@@ -106,7 +106,39 @@ A notificação no Slack segue este formato:
 - `success` 🟢 — Workflow executado com sucesso
 - `failure` 🔴 — Workflow falhou
 - `cancelled` ⭕ — Workflow foi cancelado
-- `outros` ⚪ — Status desconhecido ou em andamento
+- `requested`/`queued`/`waiting`/`pending` ⏳ — Workflow na fila (_Na fila_)
+- `in_progress` 🔵 — Workflow em execução (_Em execução_)
+- `outros` ⚪ — Status desconhecido
+
+## Notificação de início (build em andamento)
+
+Em workflows disparados por `workflow_run` com `types: [requested]` ou `[in_progress]`, o run de origem ainda não terminou. Nesse caso a action:
+
+- usa o `status` do run (a `conclusion` só existe ao final) para montar o card ⏳ / 🔵;
+- não baixa artefatos nem procura/publica `.cmpkg`;
+- não exibe o link de Deploy (ele só aparece em build `production` concluído com `success`).
+
+Para receber o aviso de início de builds demorados, adicione ao repositório um workflow separado (além do `notificar-chat.yml`, que continua enviando o card final):
+
+```yaml
+name: Notificar Início
+
+on:
+  workflow_run:
+    workflows:
+      - Build production
+    types:
+      - in_progress   # ou "requested" para avisar já ao entrar na fila
+
+jobs:
+  notificar:
+    uses: ColibriAgile/build-tools/.github/workflows/chats.yml@master
+    with:
+      commit-title: ${{ github.event.workflow_run.head_commit.message }}
+    secrets: inherit
+```
+
+> `in_progress` pode disparar mais de uma vez em workflows com vários jobs (um card por job iniciado).
 
 ## Tipos de Evento
 
