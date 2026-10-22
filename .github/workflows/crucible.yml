@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: [self-hosted, colibri]
     env:
-      CRUCIBLE_HOST: https://code.nonprod.rssolutions.com.br
+      CRUCIBLE_HOST: https://code.nonprod.colibricloud.com
       # RULE_PORT: 443
 
     steps:
