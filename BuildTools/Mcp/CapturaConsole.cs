@@ -34,6 +34,10 @@ public sealed partial class CapturaConsole
     /// <summary>
     /// Cria um console Spectre sem ANSI, sem cores e não interativo sobre o escritor informado.
     /// </summary>
+    /// <remarks>
+    /// Os enrichers padrão ficam desligados porque os enrichers de CI (por exemplo, GitHub Actions)
+    /// ligam o ANSI e ignoram <see cref="AnsiSupport.No"/>.
+    /// </remarks>
     /// <param name="escritor">Destino do texto.</param>
     /// <returns>Console configurado.</returns>
     public static IAnsiConsole CriarConsole(TextWriter escritor)
@@ -45,6 +49,7 @@ public sealed partial class CapturaConsole
                 Ansi = AnsiSupport.No,
                 ColorSystem = ColorSystemSupport.NoColors,
                 Interactive = InteractionSupport.No,
+                Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
                 Out = new AnsiConsoleOutput(escritor)
             }
         );
