@@ -13,7 +13,7 @@ namespace BuildTools.Commands;
 /// </summary>
 public sealed class DeployCommand : Command
 {
-    private const string BUCKET_PADRAO = "ncr-colibri-prod";
+    internal const string BUCKET_PADRAO = "ncr-colibri-prod";
 
     private readonly IDeployService _deployService;
 

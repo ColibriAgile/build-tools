@@ -34,6 +34,7 @@ A action `publish-dotnet` aplica o input `version` às propriedades `Version`, `
 - Estrutura modular e testável
 - Saída colorida e amigável via Spectre.Console
 - Suporte a execução silenciosa e sem cor
+- Servidor MCP (`BuildTools.exe mcp`) para agentes de IA usarem os comandos e as consultas do BuildTools (ver `docs/HELP_CLI.md`, seção `mcp`)
 
 ## Formato do Manifesto
 

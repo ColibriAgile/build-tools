@@ -1,7 +1,11 @@
-using BuildTools.Commands;
+﻿using BuildTools.Commands;
+using BuildTools.Mcp;
+using BuildTools.Mcp.Tools;
 using BuildTools.Services;
 using BuildTools.Validation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Spectre.Console;
 using System.CommandLine;
 using System.IO.Abstractions;
@@ -28,6 +32,8 @@ public static class Startup
         services.AddSingleton<IZipService, ZipService>();
         services.AddSingleton<IManifestoService, ManifestoService>();
         services.AddSingleton<IManifestoGeradorService, ManifestoGeradorService>();
+        services.AddSingleton<ILeitorManifestoService, LeitorManifestoService>();
+        services.AddSingleton<IAnalisadorScriptsService, AnalisadorScriptsService>();
         services.AddSingleton<IVersaoBaseService, VersaoBaseService>();
         services.AddSingleton<IArquivoService, ArquivoService>();
         services.AddSingleton<IEmpacotadorScriptsService, EmpacotadorScriptsService>();
@@ -38,7 +44,9 @@ public static class Startup
         // Serviços de Deploy
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<IDeployService, DeployService>();
-        services.AddSingleton<IS3Service, S3Service>();
+        // Transient: cada consumidor (deploy e Planejamento de deploy) guarda o próprio cliente S3.
+        services.AddTransient<IS3Service, S3Service>();
+        services.AddSingleton<IPlanejadorDeployService, PlanejadorDeployService>();
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
 
         services.AddSingleton<IJwtService, JwtService>();
@@ -54,6 +62,7 @@ public static class Startup
 
         // Serviços de Assinatura
         services.AddSingleton<IAssinadorArquivo, AssinadorArquivo>();
+        services.AddSingleton<IAssinaturaArquivoService, AssinaturaArquivoService>();
         services.AddSingleton<AssinaturaArquivoCommand>();
 
         // Serviços de Geração de Arquivos .perm
@@ -64,6 +73,11 @@ public static class Startup
         // Serviços de Geração de Eventos
         services.AddSingleton<IGerarEventosService, GerarEventosService>();
         services.AddSingleton<GerarEventosCommand>();
+
+        // Servidor MCP
+        services.AddSingleton<IVariaveisAmbiente, VariaveisAmbiente>();
+        services.AddSingleton<IServidorMcp, ServidorMcp>();
+        services.AddSingleton<McpCommand>();
 
         var silenciosoOption = new Option<bool>("--silencioso", "-sl")
         {
@@ -121,6 +135,7 @@ public static class Startup
         var assinaturaArquivoCommand = serviceProvider.GetRequiredService<AssinaturaArquivoCommand>();
         var gerarPermCommand = serviceProvider.GetRequiredService<GerarPermCommand>();
         var gerarEventosCommand = serviceProvider.GetRequiredService<GerarEventosCommand>();
+        var mcpCommand = serviceProvider.GetRequiredService<McpCommand>();
 
         rootCommand.Add(empacotarCommand);
         rootCommand.Add(empacotarScriptsCommand);
@@ -129,7 +144,50 @@ public static class Startup
         rootCommand.Add(assinaturaArquivoCommand);
         rootCommand.Add(gerarPermCommand);
         rootCommand.Add(gerarEventosCommand);
+        rootCommand.Add(mcpCommand);
 
         return rootCommand;
+    }
+
+    /// <summary>
+    /// Configura o modo MCP sobre os serviços do BuildTools: console roteado, executor das Tools e servidor stdio.
+    /// </summary>
+    /// <param name="services">Coleção já configurada por <see cref="ConfigureServices"/>.</param>
+    /// <param name="opcoes">Opções definidas por quem inicia o servidor.</param>
+    /// <param name="consolePadrao">Console usado fora das chamadas de Tool (stderr).</param>
+    /// <returns>A coleção de serviços configurada.</returns>
+    public static IServiceCollection ConfigureMcp(this IServiceCollection services, OpcoesServidorMcp opcoes, IAnsiConsole consolePadrao)
+    {
+        var consoleRoteado = new ConsoleRoteado(consolePadrao);
+        services.Replace(ServiceDescriptor.Singleton<IAnsiConsole>(consoleRoteado));
+        services.AddSingleton(consoleRoteado);
+        services.AddSingleton(opcoes);
+        services.AddSingleton<ExecutorTool>();
+        services.AddSingleton<LeitorSegredosMcp>();
+
+        services.AddLogging
+        (
+            static builder => builder
+                .AddConsole(static o => o.LogToStandardErrorThreshold = LogLevel.Trace)
+                .SetMinimumLevel(LogLevel.Warning)
+        );
+
+        var opcoesJson = McpJsonContext.CriarOpcoesServidor();
+
+        services.AddMcpServer()
+            .WithStdioServerTransport()
+            .WithTools<EmpacotarTool>(opcoesJson)
+            .WithTools<EmpacotarScriptsTool>(opcoesJson)
+            .WithTools<GerarPermTool>(opcoesJson)
+            .WithTools<GerarEventosTool>(opcoesJson)
+            .WithTools<AssinarTool>(opcoesJson)
+            .WithTools<ValidarAssinaturaTool>(opcoesJson)
+            .WithTools<DeployTool>(opcoesJson)
+            .WithTools<NotificarMarketTool>(opcoesJson)
+            .WithTools<PlanejarDeployTool>(opcoesJson)
+            .WithTools<LerManifestoTool>(opcoesJson)
+            .WithTools<ValidarScriptsTool>(opcoesJson);
+
+        return services;
     }
 }
