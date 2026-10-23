@@ -363,7 +363,7 @@ BuildTools.exe mcp [--permitir-producao]
 {
   "mcpServers": {
     "buildtools": {
-      "command": "C:\BuildTools\BuildTools.exe",
+      "command": "C:\\BuildTools\\BuildTools.exe",
       "args": ["mcp"],
       "env": {
         "AWS_ACCESS_KEY_ID": "<access-key>",
@@ -383,7 +383,7 @@ BuildTools.exe mcp [--permitir-producao]
   "servers": {
     "buildtools": {
       "type": "stdio",
-      "command": "C:\BuildTools\BuildTools.exe",
+      "command": "C:\\BuildTools\\BuildTools.exe",
       "args": ["mcp"],
       "env": {
         "AWS_ACCESS_KEY_ID": "${input:aws-access-key}",
