@@ -38,6 +38,8 @@ Estas opções podem ser usadas em qualquer comando:
 | `gerar-perm` | Gera arquivos `.perm` criptografados | Arquivo(s) `.yml` + chave | Arquivos `.perm` |
 | `gerar-eventos` | Gera `eventos.json` a partir do source | Pastas com `*.eventos.pas` | Arquivo `eventos.json` |
 | `mcp` | Inicia o servidor MCP (stdio) para agentes de IA | Requisições JSON-RPC no stdin | Respostas JSON-RPC no stdout |
+| `mcp-instalar` | Registra o servidor MCP no Claude Code e no Codex | Clientes escolhidos | Servidor `buildtools` registrado |
+| `mcp-remover` | Remove o registro do servidor MCP | Clientes escolhidos | Registro `buildtools` removido |
 
 ---
 
@@ -304,6 +306,10 @@ Inicia o servidor MCP (Model Context Protocol) do BuildTools com transporte stdi
 
 O cliente MCP inicia o processo. Não execute o comando à mão: ele espera mensagens JSON-RPC no stdin. O stdout contém só mensagens do protocolo; o diagnóstico vai para o stderr.
 
+### Instalação automática
+
+O instalador do BuildTools executa `mcp-instalar` e registra o servidor `buildtools` no Claude Code (escopo `user`) e no Codex. O desinstalador executa `mcp-remover`. Para registrar o servidor sem o instalador, use [`mcp-instalar`](#9-mcp-instalar). As configurações manuais abaixo continuam válidas para outros clientes e para o escopo de projeto.
+
 ### Sintaxe
 
 ```powershell
@@ -395,6 +401,78 @@ BuildTools.exe mcp [--permitir-producao]
 Para permitir publicação em produção, acrescente `"--permitir-producao"` em `args`. Faça isso só quando a pessoa responsável aprovar.
 
 Não grave segredos reais em arquivos versionados. Use variáveis do sistema ou os `inputs` do cliente.
+
+---
+
+## 9) `mcp-instalar`
+
+Registra o servidor MCP `buildtools` no Claude Code (escopo `user`) e no Codex. O comando usa as CLIs oficiais dos clientes (`claude mcp add` e `codex mcp add`) e registra o executável em execução com o argumento `mcp`.
+
+Se o servidor já está registrado, o comando substitui o registro. Isso atualiza o caminho do executável depois de uma nova instalação.
+
+O comando não grava segredos na configuração do cliente. O servidor lê os segredos das variáveis de ambiente (ver [`mcp`](#8-mcp)).
+
+### Sintaxe
+
+```powershell
+BuildTools.exe mcp-instalar [--cliente <todos|claude|codex>] [--permitir-producao]
+```
+
+### Parâmetros
+
+| Parâmetro | Alias | Obrigatório | Padrão | Descrição |
+|---|---|---|---|---|
+| `--cliente` | `-c` | Não | `todos` | Cliente a registrar: `todos`, `claude` ou `codex`. |
+| `--permitir-producao` | `-pp` | Não | `false` | Registra o servidor com `--permitir-producao`. Use só quando a pessoa responsável aprovar. |
+
+### Resultado
+
+- `[SUCCESS]` para cada cliente registrado. Reinicie o cliente para carregar o servidor.
+- `[WARN]` quando o executável do cliente (`claude` ou `codex`) não está no PATH. O comando continua com o outro cliente.
+- `[ERROR]` com a saída de erro da CLI quando o cliente falha.
+- Código de saída `1` quando um cliente falha. Nos outros casos, `0`.
+
+### Exemplos
+
+```powershell
+BuildTools.exe mcp-instalar
+BuildTools.exe mcp-instalar --cliente claude
+BuildTools.exe mcp-instalar -c codex --permitir-producao
+```
+
+Para conferir o registro: `claude mcp get buildtools` e `codex mcp get buildtools`.
+
+---
+
+## 10) `mcp-remover`
+
+Remove o registro do servidor MCP `buildtools` do Claude Code (escopo `user`) e do Codex.
+
+### Sintaxe
+
+```powershell
+BuildTools.exe mcp-remover [--cliente <todos|claude|codex>]
+```
+
+### Parâmetros
+
+| Parâmetro | Alias | Obrigatório | Padrão | Descrição |
+|---|---|---|---|---|
+| `--cliente` | `-c` | Não | `todos` | Cliente de onde remover: `todos`, `claude` ou `codex`. |
+
+### Resultado
+
+- `[SUCCESS]` para cada cliente de onde o registro foi removido.
+- `[INFO]` quando o cliente não tem o servidor registrado. Isso não é erro.
+- `[WARN]` quando o executável do cliente não está no PATH.
+- Código de saída `1` quando um cliente falha. Nos outros casos, `0`.
+
+### Exemplos
+
+```powershell
+BuildTools.exe mcp-remover
+BuildTools.exe mcp-remover --cliente codex
+```
 
 ---
 

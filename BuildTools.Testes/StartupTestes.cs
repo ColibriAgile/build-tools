@@ -32,6 +32,9 @@ public sealed class StartupTestes
         provider.GetService<IArquivoService>().ShouldNotBeNull();
         provider.GetService<IManifestoGeradorService>().ShouldNotBeNull();
         provider.GetService<IAnsiConsole>().ShouldNotBeNull();
+        provider.GetService<IInstaladorMcpService>().ShouldNotBeNull();
+        provider.GetService<McpInstalarCommand>().ShouldNotBeNull();
+        provider.GetService<McpRemoverCommand>().ShouldNotBeNull();
     }
 
     [Fact]
@@ -54,6 +57,8 @@ public sealed class StartupTestes
         rootCommand.Children.ShouldContain(static c => c is EmpacotarCommand);
         rootCommand.Children.ShouldContain(static c => c is EmpacotarScriptsCommand);
         rootCommand.Children.ShouldContain(static c => c is McpCommand);
+        rootCommand.Children.ShouldContain(static c => c is McpInstalarCommand);
+        rootCommand.Children.ShouldContain(static c => c is McpRemoverCommand);
     }
 
     [Fact]

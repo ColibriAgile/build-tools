@@ -79,6 +79,14 @@ public static class Startup
         services.AddSingleton<IServidorMcp, ServidorMcp>();
         services.AddSingleton<McpCommand>();
 
+        // Instalação do servidor MCP nos clientes
+        services.AddSingleton<IProcessoAtual, ProcessoAtual>();
+        services.AddSingleton<ILocalizadorExecutavel, LocalizadorExecutavel>();
+        services.AddSingleton<IExecutorProcessos, ExecutorProcessos>();
+        services.AddSingleton<IInstaladorMcpService, InstaladorMcpService>();
+        services.AddSingleton<McpInstalarCommand>();
+        services.AddSingleton<McpRemoverCommand>();
+
         var silenciosoOption = new Option<bool>("--silencioso", "-sl")
         {
             Description = "Executa o comando de forma silenciosa, exibindo apenas erros. (global)",
@@ -136,6 +144,8 @@ public static class Startup
         var gerarPermCommand = serviceProvider.GetRequiredService<GerarPermCommand>();
         var gerarEventosCommand = serviceProvider.GetRequiredService<GerarEventosCommand>();
         var mcpCommand = serviceProvider.GetRequiredService<McpCommand>();
+        var mcpInstalarCommand = serviceProvider.GetRequiredService<McpInstalarCommand>();
+        var mcpRemoverCommand = serviceProvider.GetRequiredService<McpRemoverCommand>();
 
         rootCommand.Add(empacotarCommand);
         rootCommand.Add(empacotarScriptsCommand);
@@ -145,6 +155,8 @@ public static class Startup
         rootCommand.Add(gerarPermCommand);
         rootCommand.Add(gerarEventosCommand);
         rootCommand.Add(mcpCommand);
+        rootCommand.Add(mcpInstalarCommand);
+        rootCommand.Add(mcpRemoverCommand);
 
         return rootCommand;
     }

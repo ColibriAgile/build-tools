@@ -51,6 +51,15 @@ Source: "temp\BuildTools.exe"; DestDir: "{app}\bin\tools"; Flags: ignoreversion 
 ; Criar a variável de ambiente BuildTools
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: string; ValueName: "BuildTools"; ValueData: "{app}\bin\tools"; Flags: preservestringtype uninsdeletevalue
 
+[Run]
+; Registra o servidor MCP no Claude Code e no Codex do usuário que instalou.
+; A falha do comando não interrompe a instalação.
+Filename: "{app}\bin\tools\BuildTools.exe"; Parameters: "mcp-instalar --sem-cor"; Flags: runasoriginaluser runhidden waituntilterminated
+
+[UninstallRun]
+; Remove o registro do servidor MCP. Executa antes de CurUninstallStepChanged(usPostUninstall), que apaga o exe.
+Filename: "{app}\bin\tools\BuildTools.exe"; Parameters: "mcp-remover --sem-cor"; Flags: runhidden waituntilterminated; RunOnceId: "RemoverMcpBuildTools"
+
 [Code]
 const
   APP_ID = '{9c3d3a51-e1fd-4c17-8213-459ed311736c}';
@@ -138,7 +147,8 @@ end;
 // Evento chamado durante a desinstalação
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usUninstall then
+  // usPostUninstall: o [UninstallRun] (mcp-remover) executa antes e precisa do exe.
+  if CurUninstallStep = usPostUninstall then
   begin
     // O arquivo foi marcado como uninsneveruninstall para impedir que o
     // desinstalador trate a pasta compartilhada como sendo exclusivamente sua.
