@@ -48,12 +48,17 @@ jobs:
           }
 
           # Para cada nome de workflow distinto encontrado nas execuções, processa separadamente
-          cut -f1 runs_by_workflow.txt | sort | uniq | while read -r workflow_name; do
+          cut -f1 runs_by_workflow.txt | sort | uniq | while IFS= read -r workflow_name; do
             echo " "
             echo "»»» Processando workflow: $workflow_name"
 
-            # Filtra execuções deste workflow, ordenando do mais antigo para o mais novo pela data de criação
-            grep -F "$workflow_name" runs_by_workflow.txt | sort -k3 | awk -F'\t' '{print $2}' > run_ids.txt
+            # Filtra execuções deste workflow, ordenando do mais antigo para o mais novo pela data de criação.
+            # O nome é comparado inteiro: com busca por trecho, "Testes" levaria junto as execuções de
+            # "Testes Frontend". A ordenação usa só o tab como separador, porque nome com espaço
+            # deslocaria a coluna da data.
+            NOME="$workflow_name" awk -F'\t' '$1 == ENVIRON["NOME"]' runs_by_workflow.txt \
+              | sort -t $'\t' -k3,3 \
+              | awk -F'\t' '{print $2}' > run_ids.txt
             total=$(wc -l < run_ids.txt)
             echo "««« Execuções encontradas: $total"
             echo " "
