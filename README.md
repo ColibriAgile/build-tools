@@ -288,8 +288,8 @@ O comando `notificar-market` permite notificar o marketplace sobre um pacote esp
 
 ### URLs Padrão por Ambiente
 
-- **desenvolvimento**: `https://qa-marketplace.colibricloud.com`
-- **stage**: `https://qa-marketplace.colibricloud.com`
+- **desenvolvimento**: `https://marketplace.nonprod.colibricloud.com`
+- **stage**: `https://marketplace.nonprod.colibricloud.com`
 - **producao**: `https://marketplace.colibricloud.com`
 
 ### Exemplos de Notificação
@@ -348,8 +348,8 @@ O endpoint completo é construído concatenando a URL base do marketplace com o 
 
 | Ambiente | URL Base |
 |----------|----------|
-| **desenvolvimento** | `https://qa-marketplace.colibricloud.com` |
-| **stage** | `https://qa-marketplace.colibricloud.com` |
+| **desenvolvimento** | `https://marketplace.nonprod.colibricloud.com` |
+| **stage** | `https://marketplace.nonprod.colibricloud.com` |
 | **producao** | `https://marketplace.colibricloud.com` |
 | **teste** | `http://localhost:8888` |
 

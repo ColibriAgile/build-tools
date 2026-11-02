@@ -265,9 +265,9 @@ public sealed class DeployServiceTestes
     }
 
     [Theory]
-    [InlineData(AMBIENTE_STAGE, "https://qa-marketplace.colibricloud.com")]
+    [InlineData(AMBIENTE_STAGE, "https://marketplace.nonprod.colibricloud.com")]
     [InlineData(AMBIENTE_PRODUCAO, "https://marketplace.colibricloud.com")]
-    [InlineData(AMBIENTE_DESENVOLVIMENTO, "https://qa-marketplace.colibricloud.com")]
+    [InlineData(AMBIENTE_DESENVOLVIMENTO, "https://marketplace.nonprod.colibricloud.com")]
     public async Task ExecutarDeployAsync_AmbientesEspecificos_DeveUsarUrlCorreta(string ambiente, string urlEsperada)
     {
         // Arrange
