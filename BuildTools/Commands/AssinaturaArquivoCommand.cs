@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Diagnostics;
 using BuildTools.Models;
 using BuildTools.Resumos;
 using BuildTools.Services;
@@ -13,7 +12,7 @@ namespace BuildTools.Commands;
 /// </summary>
 public sealed class AssinaturaArquivoCommand : Command
 {
-    private readonly IAssinadorArquivo _assinadorArquivo;
+    private readonly IAssinaturaArquivoService _assinaturaArquivoService;
     private readonly IAnsiConsole _console;
 
     private readonly Argument<string> _arquivoArgument = new("arquivo")
@@ -43,7 +42,7 @@ public sealed class AssinaturaArquivoCommand : Command
     /// <param name="resumoOption">
     /// Se deve imprimir o resumo em markdown ou console ao final do processo.
     /// </param>
-    /// <param name="assinadorArquivo">Serviço para assinatura de arquivos.</param>
+    /// <param name="assinaturaArquivoService">Serviço com as regras de assinatura de arquivos.</param>
     /// <param name="console">Console para saída de informações.</param>
     public AssinaturaArquivoCommand
     (
@@ -53,11 +52,11 @@ public sealed class AssinaturaArquivoCommand : Command
         Option<bool> semCorOption,
         [FromKeyedServices("resumo")]
         Option<string> resumoOption,
-        IAssinadorArquivo assinadorArquivo,
+        IAssinaturaArquivoService assinaturaArquivoService,
         IAnsiConsole console
     ) : base("assinar", "Assina ou valida assinatura de arquivos .exe")
     {
-        _assinadorArquivo = assinadorArquivo;
+        _assinaturaArquivoService = assinaturaArquivoService;
         _console = console;
 
         Add(_arquivoArgument);
@@ -103,30 +102,9 @@ public sealed class AssinaturaArquivoCommand : Command
         if (semCor)
             _console.Profile.Capabilities.Ansi = false;
 
-        var sw = Stopwatch.StartNew();
-
         try
         {
-            // Validações iniciais
-            if (!File.Exists(caminhoArquivo))
-            {
-                if (!silencioso)
-                    _console.MarkupLineInterpolated($"[red][[ERROR]] Arquivo não encontrado: {caminhoArquivo}[/]");
-
-                return 1;
-            }
-
-            var extensao = Path.GetExtension(caminhoArquivo).ToLowerInvariant();
-
-            if (extensao != ".exe")
-            {
-                if (!silencioso)
-                    _console.MarkupLineInterpolated($"[red][[ERROR]] Arquivo deve ter extensão .exe. Arquivo: {caminhoArquivo}[/]");
-
-                return 1;
-            }
-
-            var fileInfo = new FileInfo(caminhoArquivo);
+            _assinaturaArquivoService.ValidarEntrada(caminhoArquivo);
 
             if (!silencioso)
             {
@@ -134,77 +112,24 @@ public sealed class AssinaturaArquivoCommand : Command
                 _console.MarkupLineInterpolated($"[blue][[INFO]] Iniciando {operacao} do arquivo '{caminhoArquivo}'...[/]");
             }
 
-            var resultado = new AssinaturaArquivoResultado
-            {
-                CaminhoArquivo = caminhoArquivo,
-                OperacaoValidacao = validar,
-                TamanhoArquivo = fileInfo.Length,
-                ForcarReAssinatura = forcar
-            };
-
-            bool sucesso;
-            string mensagem;
-
-            if (validar)
-            {
-                sucesso = _assinadorArquivo.ValidarArquivo(caminhoArquivo);
-                mensagem = sucesso
-                    ? "Arquivo possui assinatura válida"
-                    : "Arquivo não possui assinatura válida ou está corrompido";
-            }
-            else
-            {
-                sucesso = _assinadorArquivo.AssinarArquivo(caminhoArquivo, forcar);
-
-                if (sucesso)
-                {
-                    mensagem = forcar
-                        ? "Arquivo re-assinado com sucesso"
-                        : "Arquivo assinado com sucesso";
-                }
-                else
-                {
-                    var jaAssinado = _assinadorArquivo.ValidarArquivo(caminhoArquivo);
-
-                    if (jaAssinado && !forcar)
-                    {
-                        mensagem = "Arquivo já está assinado. Use --forcar para re-assinar";
-                    }
-                    else if (fileInfo.Length < 1024)
-                    {
-                        mensagem = "Arquivo muito pequeno para ser assinado (mínimo 1024 bytes)";
-                    }
-                    else
-                    {
-                        mensagem = "Falha ao assinar o arquivo";
-                    }
-                }
-            }
-
-            sw.Stop();
-
-            resultado.Sucesso = sucesso;
-            resultado.Mensagem = mensagem;
-            resultado.TempoExecucao = sw.Elapsed;
+            var resultado = _assinaturaArquivoService.Executar(caminhoArquivo, validar, forcar);
 
             if (!silencioso)
             {
-                var statusColor = sucesso ? "green" : "red";
-                var statusText = sucesso ? "SUCCESS" : "ERROR";
+                var statusColor = resultado.Sucesso ? "green" : "red";
+                var statusText = resultado.Sucesso ? "SUCCESS" : "ERROR";
                 var operacao = validar ? "Validação" : "Assinatura";
 
-                _console.MarkupLineInterpolated($"[{statusColor}][[{statusText}]] {operacao} concluída em {sw.Elapsed.TotalMilliseconds:F0}ms![/]");
-                _console.MarkupLineInterpolated($"[{statusColor}] {mensagem}[/]");
+                _console.MarkupLineInterpolated($"[{statusColor}][[{statusText}]] {operacao} concluída em {resultado.TempoExecucao.TotalMilliseconds:F0}ms![/]");
+                _console.MarkupLineInterpolated($"[{statusColor}] {resultado.Mensagem}[/]");
 
                 ExibirResumo(resultado, resumo);
             }
 
-            return sucesso ? 0 : 1;
+            return resultado.Sucesso ? 0 : 1;
         }
         catch (Exception ex)
         {
-            sw.Stop();
-
             if (!silencioso)
                 _console.MarkupLineInterpolated($"[red][[ERROR]] {ex.Message}[/]");
 

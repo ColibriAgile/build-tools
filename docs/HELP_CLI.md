@@ -37,6 +37,9 @@ Estas opções podem ser usadas em qualquer comando:
 | `assinar` | Assina/valida arquivo executável | Arquivo `.exe` | Assinatura/validação |
 | `gerar-perm` | Gera arquivos `.perm` criptografados | Arquivo(s) `.yml` + chave | Arquivos `.perm` |
 | `gerar-eventos` | Gera `eventos.json` a partir do source | Pastas com `*.eventos.pas` | Arquivo `eventos.json` |
+| `mcp` | Inicia o servidor MCP (stdio) para agentes de IA | Requisições JSON-RPC no stdin | Respostas JSON-RPC no stdout |
+| `mcp-instalar` | Registra o servidor MCP no Claude Code e no Codex | Clientes escolhidos | Servidor `buildtools` registrado |
+| `mcp-remover` | Remove o registro do servidor MCP | Clientes escolhidos | Registro `buildtools` removido |
 
 ---
 
@@ -294,6 +297,182 @@ BuildTools.exe gerar-eventos --source-folders <pastas> --target-file <arquivo_ou
 | Duas pastas de origem e arquivo final explícito | `BuildTools.exe gerar-eventos -sf C:\Fonte\ModuloA C:\Fonte\ModuloB -tf C:\Saida\eventos.json` |
 | Pastas em lista separada por vírgula | `BuildTools.exe gerar-eventos --source-folders "C:\Fonte\ModuloA,C:\Fonte\ModuloB" --target-file C:\Saida` |
 | Geração com resumo markdown | `BuildTools.exe gerar-eventos -sf C:\Fonte\ModuloA -tf C:\Saida --resumo markdown` |
+
+---
+
+## 8) `mcp`
+
+Inicia o servidor MCP (Model Context Protocol) do BuildTools com transporte stdio. Um agente de IA (Claude Code, VS Code/Copilot, Codex) usa as funcionalidades do BuildTools por este servidor.
+
+O cliente MCP inicia o processo. Não execute o comando à mão: ele espera mensagens JSON-RPC no stdin. O stdout contém só mensagens do protocolo; o diagnóstico vai para o stderr.
+
+### Instalação automática
+
+O instalador do BuildTools executa `mcp-instalar` e registra o servidor `buildtools` no Claude Code (escopo `user`) e no Codex. O desinstalador executa `mcp-remover`. Para registrar o servidor sem o instalador, use [`mcp-instalar`](#9-mcp-instalar). As configurações manuais abaixo continuam válidas para outros clientes e para o escopo de projeto.
+
+### Sintaxe
+
+```powershell
+BuildTools.exe mcp [--permitir-producao]
+```
+
+### Parâmetros
+
+| Parâmetro | Alias | Obrigatório | Padrão | Descrição |
+|---|---|---|---|---|
+| `--permitir-producao` | `-pp` | Não | `false` | Liberação de produção: permite que `deploy` e `notificar_market` usem o ambiente `producao`. Sem a flag, as duas Tools recusam `producao`. |
+
+### Regras de segurança
+
+- As Tools não recebem segredos por parâmetro. O servidor lê os segredos das variáveis de ambiente do processo.
+- Todo parâmetro de caminho exige caminho absoluto. Um caminho relativo causa erro.
+- As Tools de ação executam uma por vez. As Tools de leitura executam em paralelo.
+- Cada Tool devolve um resultado estruturado (`structuredContent`), um texto markdown e as mensagens `[INFO]`, `[WARN]` e `[ERROR]` da execução.
+
+### Variáveis de ambiente
+
+| Variável | Usada por | Descrição |
+|---|---|---|
+| `AWS_ACCESS_KEY_ID` | `deploy`, `planejar_deploy` | AWS Access Key. Sem ela, `deploy` falha e `planejar_deploy` não consulta o S3. |
+| `AWS_SECRET_ACCESS_KEY` | `deploy`, `planejar_deploy` | AWS Secret Key. |
+| `AWS_REGION` | `deploy`, `planejar_deploy` | Região AWS quando a Tool não recebe `awsRegion`. Padrão: `us-east-2`. |
+| `BUILDTOOLS_SENHA_PACOTE` | `empacotar` | Senha do Pacote quando a Tool recebe `usarSenha: true`. |
+| `BUILDTOOLS_CHAVE_PERM` | `gerar_perm` | Chave de criptografia dos arquivos `.perm`. |
+| `STAGE` | `deploy`, `planejar_deploy` | Com `true`, usa o prefixo S3 de stage, igual à CLI. |
+| `TEST` | `deploy`, `notificar_market`, `planejar_deploy` | Com `true`, usa o marketplace local `http://localhost:8888`, igual à CLI. |
+
+### Tools
+
+| Tool | Tipo | Parâmetros | Descrição |
+|---|---|---|---|
+| `empacotar` | Ação | `pasta`, `saida`, `versao?`, `develop?`, `scripts?`, `usarSenha?` | Gera o Pacote `.cmpkg` conforme o Manifesto de origem. |
+| `empacotar_scripts` | Ação | `pasta`, `saida`, `padronizarNomes?` | Gera os zips de scripts SQL. |
+| `gerar_perm` | Ação | `origem`, `destino` | Gera arquivos `.perm` a partir de `.yml`. |
+| `gerar_eventos` | Ação | `pastasOrigem[]`, `arquivoDestino` | Gera o `eventos.json`. |
+| `assinar` | Ação | `arquivo`, `forcar?` | Assina um `.exe`. |
+| `deploy` | Ação externa | `pasta`, `ambiente?`, `mktUrl?`, `forcar?`, `bucket?`, `awsRegion?` | Envia os Pacotes ao S3 e notifica o marketplace. Não tem modo simulado: use `planejar_deploy`. |
+| `notificar_market` | Ação externa | `pasta`, `ambiente?`, `mktUrl?` | Notifica o marketplace sobre o Pacote do `manifesto.dat`. |
+| `validar_assinatura` | Leitura | `arquivo` | Informa se o `.exe` tem assinatura válida. |
+| `planejar_deploy` | Leitura | `pasta`, `ambiente?`, `mktUrl?`, `bucket?`, `awsRegion?` | Mostra o que o `deploy` faria (Pacotes, renomeações, chaves S3, existência no S3) sem alterar nada. |
+| `ler_manifesto` | Leitura | `pasta` | Lê o Manifesto de origem, o Manifesto expandido e as Dependências. |
+| `validar_scripts` | Leitura | `pasta` | Analisa uma pasta de scripts antes de empacotar. |
+
+### Configuração no Claude Code (`.mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "buildtools": {
+      "command": "C:\\BuildTools\\BuildTools.exe",
+      "args": ["mcp"],
+      "env": {
+        "AWS_ACCESS_KEY_ID": "<access-key>",
+        "AWS_SECRET_ACCESS_KEY": "<secret-key>",
+        "BUILDTOOLS_SENHA_PACOTE": "<senha>",
+        "BUILDTOOLS_CHAVE_PERM": "<chave>"
+      }
+    }
+  }
+}
+```
+
+### Configuração no VS Code (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "buildtools": {
+      "type": "stdio",
+      "command": "C:\\BuildTools\\BuildTools.exe",
+      "args": ["mcp"],
+      "env": {
+        "AWS_ACCESS_KEY_ID": "${input:aws-access-key}",
+        "AWS_SECRET_ACCESS_KEY": "${input:aws-secret-key}"
+      }
+    }
+  },
+  "inputs": [
+    { "id": "aws-access-key", "type": "promptString", "description": "AWS Access Key", "password": true },
+    { "id": "aws-secret-key", "type": "promptString", "description": "AWS Secret Key", "password": true }
+  ]
+}
+```
+
+Para permitir publicação em produção, acrescente `"--permitir-producao"` em `args`. Faça isso só quando a pessoa responsável aprovar.
+
+Não grave segredos reais em arquivos versionados. Use variáveis do sistema ou os `inputs` do cliente.
+
+---
+
+## 9) `mcp-instalar`
+
+Registra o servidor MCP `buildtools` no Claude Code (escopo `user`) e no Codex. O comando usa as CLIs oficiais dos clientes (`claude mcp add` e `codex mcp add`) e registra o executável em execução com o argumento `mcp`.
+
+Se o servidor já está registrado, o comando substitui o registro. Isso atualiza o caminho do executável depois de uma nova instalação.
+
+O comando não grava segredos na configuração do cliente. O servidor lê os segredos das variáveis de ambiente (ver [`mcp`](#8-mcp)).
+
+### Sintaxe
+
+```powershell
+BuildTools.exe mcp-instalar [--cliente <todos|claude|codex>] [--permitir-producao]
+```
+
+### Parâmetros
+
+| Parâmetro | Alias | Obrigatório | Padrão | Descrição |
+|---|---|---|---|---|
+| `--cliente` | `-c` | Não | `todos` | Cliente a registrar: `todos`, `claude` ou `codex`. |
+| `--permitir-producao` | `-pp` | Não | `false` | Registra o servidor com `--permitir-producao`. Use só quando a pessoa responsável aprovar. |
+
+### Resultado
+
+- `[SUCCESS]` para cada cliente registrado. Reinicie o cliente para carregar o servidor.
+- `[WARN]` quando o executável do cliente (`claude` ou `codex`) não está no PATH. O comando continua com o outro cliente.
+- `[ERROR]` com a saída de erro da CLI quando o cliente falha.
+- Código de saída `1` quando um cliente falha. Nos outros casos, `0`.
+
+### Exemplos
+
+```powershell
+BuildTools.exe mcp-instalar
+BuildTools.exe mcp-instalar --cliente claude
+BuildTools.exe mcp-instalar -c codex --permitir-producao
+```
+
+Para conferir o registro: `claude mcp get buildtools` e `codex mcp get buildtools`.
+
+---
+
+## 10) `mcp-remover`
+
+Remove o registro do servidor MCP `buildtools` do Claude Code (escopo `user`) e do Codex.
+
+### Sintaxe
+
+```powershell
+BuildTools.exe mcp-remover [--cliente <todos|claude|codex>]
+```
+
+### Parâmetros
+
+| Parâmetro | Alias | Obrigatório | Padrão | Descrição |
+|---|---|---|---|---|
+| `--cliente` | `-c` | Não | `todos` | Cliente de onde remover: `todos`, `claude` ou `codex`. |
+
+### Resultado
+
+- `[SUCCESS]` para cada cliente de onde o registro foi removido.
+- `[INFO]` quando o cliente não tem o servidor registrado. Isso não é erro.
+- `[WARN]` quando o executável do cliente não está no PATH.
+- Código de saída `1` quando um cliente falha. Nos outros casos, `0`.
+
+### Exemplos
+
+```powershell
+BuildTools.exe mcp-remover
+BuildTools.exe mcp-remover --cliente codex
+```
 
 ---
 

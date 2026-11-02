@@ -1,8 +1,6 @@
 using System.IO.Abstractions;
-using System.Text.Json;
 using Amazon.S3;
 using BuildTools.Models;
-using BuildTools.Serialization;
 using BuildTools.Validation;
 using Spectre.Console;
 
@@ -29,7 +27,7 @@ public sealed class DeployService
     private const string PREFIX_PRODUCAO = "packages";
     private const string PREFIX_DESENVOLVIMENTO = "packages-dev";
     private const string PREFIX_STAGE = "packages-stage";
-    private const string REGIAO_PADRAO = "us-east-2";
+    internal const string REGIAO_PADRAO = "us-east-2";
 
     /// <summary>
     /// Executa o deploy de pacotes para AWS S3 e notifica o marketplace.
@@ -200,50 +198,43 @@ public sealed class DeployService
     /// <summary>
     /// Encontra todos os arquivos .dat e .cmpkg na pasta para deploy.
     /// </summary>
+    /// <remarks>
+    /// Cada manifesto é localizado depois da renomeação do anterior, porque uma renomeação muda os .cmpkg da pasta.
+    /// </remarks>
     /// <param name="pasta">Pasta para buscar os arquivos.</param>
     /// <returns>Lista de arquivos encontrados para deploy.</returns>
     private async Task<List<DeployArquivo>> EncontrarArquivosParaDeployAsync(string pasta)
     {
         var arquivos = new List<DeployArquivo>();
 
-        if (!fileSystem.Directory.Exists(pasta))
-            throw new DirectoryNotFoundException($"Pasta não encontrada: {pasta}");
-
-        var arquivosManifesto = fileSystem.Directory.GetFiles(pasta, "*.dat");
-
-        foreach (var manifestoPath in arquivosManifesto)
+        foreach (var manifestoPath in LocalizadorPacotesDeploy.ListarManifestos(fileSystem, pasta))
         {
             try
             {
-                var manifesto = await LerManifestoAsync(manifestoPath).ConfigureAwait(false);
-                var nomeArquivoCmpkg = CriarNomeArquivoCmpkg(manifesto);
-                var caminhoArquivoCmpkg = Path.Combine(pasta, nomeArquivoCmpkg);
-                console.MarkupLineInterpolated($"[blue][[INFO]] Procurando arquivo: {nomeArquivoCmpkg}[/]");
+                var pacote = await LocalizadorPacotesDeploy.LocalizarPacoteAsync(fileSystem, pasta, manifestoPath).ConfigureAwait(false);
+                console.MarkupLineInterpolated($"[blue][[INFO]] Procurando arquivo: {pacote.NomeArquivoCmpkg}[/]");
 
-                if (!fileSystem.File.Exists(caminhoArquivoCmpkg))
+                if (!pacote.CmpkgEncontrado)
                 {
-                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado: \"{caminhoArquivoCmpkg}\"[/]");
+                    console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado: \"{pacote.CaminhoCmpkg}\"[/]");
 
-                    // Procurar por qualquer arquivo .cmpkg na pasta
-                    var arquivosCmpkg = fileSystem.Directory.GetFiles(pasta, "*.cmpkg");
-
-                    if (arquivosCmpkg.Length == 0)
+                    if (pacote.RenomearDe is null)
                     {
                         console.MarkupLineInterpolated($"[yellow][[WARN]] Arquivo .cmpkg não encontrado para manifesto {fileSystem.Path.GetFileName(manifestoPath)}[/]");
 
                         continue;
                     }
 
-                    var nomeArquivoEncontrado = fileSystem.Path.GetFileName(arquivosCmpkg[0]);
-                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {nomeArquivoEncontrado} para {nomeArquivoCmpkg}[/]");
-                    fileSystem.File.Move(arquivosCmpkg[0], caminhoArquivoCmpkg, true);
+                    var nomeArquivoEncontrado = fileSystem.Path.GetFileName(pacote.RenomearDe);
+                    console.MarkupLineInterpolated($"[blue][[INFO]] Renomeando arquivo {nomeArquivoEncontrado} para {pacote.NomeArquivoCmpkg}[/]");
+                    fileSystem.File.Move(pacote.RenomearDe, pacote.CaminhoCmpkg, true);
                 }
 
                 var arquivo = new DeployArquivo
                 {
-                    CaminhoArquivo = caminhoArquivoCmpkg,
-                    NomeArquivoS3 = nomeArquivoCmpkg,
-                    Manifesto = manifesto
+                    CaminhoArquivo = pacote.CaminhoCmpkg,
+                    NomeArquivoS3 = pacote.NomeArquivoCmpkg,
+                    Manifesto = pacote.Manifesto
                 };
 
                 arquivos.Add(arquivo);
@@ -256,46 +247,6 @@ public sealed class DeployService
 
         return arquivos;
     }
-
-    /// <summary>
-    /// Lê e deserializa um arquivo de manifesto.
-    /// </summary>
-    /// <param name="caminhoManifesto">Caminho para o arquivo de manifesto.</param>
-    /// <returns>Dados do manifesto.</returns>
-    private async Task<ManifestoDeploy> LerManifestoAsync(string caminhoManifesto)
-    {
-        var json = await fileSystem.File.ReadAllTextAsync(caminhoManifesto).ConfigureAwait(false);
-
-        var dadosCompletos = JsonSerializer.Deserialize(json, BuildToolsJsonContext.Default.DictionaryStringObject)
-            ?? throw new InvalidOperationException($"Não foi possível deserializar o manifesto: {caminhoManifesto}");
-
-        var manifesto = new ManifestoDeploy
-        {
-            DadosCompletos = dadosCompletos
-        };
-
-        if (dadosCompletos.TryGetValue("nome", out var nomeObj) && nomeObj is JsonElement nomeElement)
-            manifesto.Nome = nomeElement.GetString() ?? string.Empty;
-
-        if (dadosCompletos.TryGetValue("versao", out var versaoObj) && versaoObj is JsonElement versaoElement)
-            manifesto.Versao = versaoElement.GetString() ?? string.Empty;
-
-        if (dadosCompletos.TryGetValue("develop", out var developObj) && developObj is JsonElement developElement)
-            manifesto.Develop = developElement.GetBoolean();
-
-        if (dadosCompletos.TryGetValue("sigla_empresa", out var empresaObj) && empresaObj is JsonElement empresaElement)
-            manifesto.SiglaEmpresa = empresaElement.GetString();
-
-        return manifesto;
-    }
-
-    /// <summary>
-    /// Cria o nome do arquivo .cmpkg baseado no manifesto.
-    /// </summary>
-    /// <param name="manifesto">Dados do manifesto.</param>
-    /// <returns>Nome do arquivo .cmpkg.</returns>
-    private static string CriarNomeArquivoCmpkg(ManifestoDeploy manifesto)
-        => ManifestoGeradorService.CriarNomeArquivoCmpkg(manifesto.SiglaEmpresa, manifesto.Versao, manifesto.Nome, out var _);
 
     /// <summary>
     /// Processa um arquivo individual para deploy.
@@ -397,7 +348,7 @@ public sealed class DeployService
     /// <param name="ambiente">Ambiente de deploy.</param>
     /// <param name="develop">Indica se é versão de desenvolvimento.</param>
     /// <returns>Prefixo para usar no S3.</returns>
-    private static string ObterPrefixoS3(string ambiente, bool develop)
+    internal static string ObterPrefixoS3(string ambiente, bool develop)
     {
         if (develop)
             return PREFIX_DESENVOLVIMENTO;

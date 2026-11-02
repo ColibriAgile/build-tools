@@ -19,9 +19,10 @@ inputs:
 runs:
   using: "composite"
   steps:
-    # 1. Tenta baixar o artefato (em workflow_run usa automaticamente o run de origem)
+    # 1. Tenta baixar o artefato (em workflow_run usa automaticamente o run de origem).
+    #    Em workflow_run ainda em andamento (requested/in_progress) não há artefatos para baixar.
     - name: Download artefatos
-      if: ${{ inputs.run-id != '' || github.event_name == 'workflow_run' }}
+      if: ${{ (inputs.run-id != '' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || github.event.workflow_run.status == 'completed') }}
       uses: actions/download-artifact@v8
       with:
         run-id: ${{ inputs.run-id != '' && inputs.run-id || github.event.workflow_run.id }}
@@ -62,16 +63,28 @@ runs:
       shell: sh
       env:
         COMMIT_TITLE: ${{ inputs.commit-title }}
+        RUN_STATUS: ${{ github.event.workflow_run.status }}
       run: |
         # ----------------------------------------------
         # Garante que o script pare em caso de erro
         set -e
 
+        # Em workflow_run disparado por requested/in_progress o run de origem ainda não terminou
+        EM_ANDAMENTO=false
+        if [ -n "$RUN_STATUS" ] && [ "$RUN_STATUS" != "completed" ]; then
+          EM_ANDAMENTO=true
+        fi
+
         # ----------------------------------------------
         # Descobre o arquivo correto procurando pelo maior .cmpkg baixado/exposto pelos artefatos
         echo "::group::📤 Buscando Build"
 
-        CMPKG_LOCALIZADO=$(find . -name "*.cmpkg" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
+        CMPKG_LOCALIZADO=""
+        if [ "$EM_ANDAMENTO" = "true" ]; then
+          echo "ℹ️ Workflow de origem em andamento ($RUN_STATUS); busca de build ignorada."
+        else
+          CMPKG_LOCALIZADO=$(find . -name "*.cmpkg" -type f -printf "%s %p\n" | sort -nr | head -n1 | cut -d' ' -f2-)
+        fi
         PUBLIC_DOWNLOAD_URL=""
         
         if [ -n "$CMPKG_LOCALIZADO" ]; then
@@ -140,7 +153,7 @@ runs:
 
             rm -f upload_curl_stderr.txt || true
           fi
-        else
+        elif [ "$EM_ANDAMENTO" != "true" ]; then
           echo '::warning:: ⚠️ Nenhum arquivo .cmpkg foi encontrado para publicar.'
           echo "📁 Arquivos maiores (top 15):"
           # Mostra os maiores arquivos para facilitar identificar o artefato correto.
@@ -167,7 +180,8 @@ runs:
           GITHUB_SHA_SHORT=$(echo "${{ github.event.workflow_run.head_sha }}" | cut -c1-7)
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/${{ github.event.workflow_run.head_sha }}"
           EVENT_NAME="${{ github.event.workflow_run.event }}"
-          STATUS="${{ github.event.workflow_run.conclusion }}"
+          # conclusion só é preenchido ao final; em requested/in_progress usa o status atual do run
+          STATUS="${{ github.event.workflow_run.conclusion || github.event.workflow_run.status }}"
           BRANCH_NAME="${{ github.event.workflow_run.head_branch }}"
         else
           # Contexto tradicional (push, pull_request, schedule, etc)
@@ -206,6 +220,7 @@ runs:
         echo "RUN_TITLE: $RUN_TITLE"
 
         # Define o emoji de status conforme o resultado do job/workflow
+        STATUS_TEXT=""
         case "$STATUS" in
           success)
             STATUS_EMOJI=":large_green_circle:"
@@ -215,6 +230,14 @@ runs:
             ;;
           cancelled)
             STATUS_EMOJI=":o:"
+            ;;
+          requested|queued|waiting|pending)
+            STATUS_EMOJI=":hourglass_flowing_sand:"
+            STATUS_TEXT="   _Na fila_"
+            ;;
+          in_progress)
+            STATUS_EMOJI=":large_blue_circle:"
+            STATUS_TEXT="   _Em execução_"
             ;;
           *)
             STATUS_EMOJI=":white_circle:"
@@ -236,9 +259,9 @@ runs:
           DOWNLOAD_BLOCK=$(printf ',{"type":"mrkdwn","text":"%s"}' "$DOWNLOAD_TEXT")
         fi
 
-        # Verifica se deve adicionar link para o deploy (Build + Production)
+        # Verifica se deve adicionar link para o deploy (Build + Production concluído com sucesso)
         DEPLOY_LINK_BLOCK=""
-        if echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
+        if [ "$STATUS" = "success" ] && echo "$WORKFLOW" | grep -qi "build" && echo "$BRANCH_NAME" | grep -qi "production"; then
           DEPLOY_URL="https://github.com/${{ github.repository }}/actions/workflows/deploy.yml"
           DEPLOY_LINK_BLOCK=$(printf ',{"type":"mrkdwn","text":":rocket: <%s|Deploy>"}' "$DEPLOY_URL")
         fi
@@ -262,7 +285,7 @@ runs:
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "'"$STATUS_EMOJI"' *'"$REPO_LINK"'*   `'"$BRANCH_NAME"'`'"$VERSION_DISPLAY"'"
+                "text": "'"$STATUS_EMOJI"' *'"$REPO_LINK"'*   `'"$BRANCH_NAME"'`'"$VERSION_DISPLAY"''"$STATUS_TEXT"'"
               }
             },
             {

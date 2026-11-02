@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "generation": 13,
+  "feature": "instalar-mcp",
+  "workspace": "D:/Projetos/build-tools",
+  "phase": "concluido",
+  "status": "concluido",
+  "safe_to_stop": true,
+  "owner_session": "session_019B85p4JGytAfckYUy8j94D",
+  "mode": "auto",
+  "decision_log": "decisoes-autonomas.md",
+  "objective": "Comandos mcp-instalar e mcp-remover registram o servidor MCP buildtools no Claude Code (escopo user) e no Codex; instalador Inno chama os comandos",
+  "constraints": [
+    "CLI desktop .NET 10: sem E2E",
+    "Sem segredos na config do cliente (ADR 0002)",
+    "PublishTrimmed",
+    "CLI existente sem mudança"
+  ],
+  "sources": {
+    "workflow": "workflow.md",
+    "prd": "prd.md",
+    "techspec": "techspec.md",
+    "tasks": "tasks.md",
+    "review": "codereview_3/codereview.md",
+    "snapshot": "snapshot-contexto.md"
+  },
+  "review_status": "APROVADO COM RESSALVAS",
+  "approved_sources": [
+    {
+      "path": "prd.md",
+      "sha256": "2eeb0a4367b22d3561fd40d4913c8b0886279969bb436b6baf38bd88054df8c1",
+      "decision_id": "DEC-A03"
+    },
+    {
+      "path": "techspec.md",
+      "sha256": "e315b905b3fdfc59d3217abf2beaf94ba50f2533c89caab2a3f8fde877bae4e8",
+      "decision_id": "DEC-A04"
+    },
+    {
+      "path": "tasks.md",
+      "sha256": "e19104aeabfef601e2c9588efe489bffda9c8049bcd257a0a83d4759f38a0477",
+      "decision_id": "DEC-A04"
+    }
+  ],
+  "decisions_to_read": [
+    "DEC-A08",
+    "DEC-A09"
+  ],
+  "git_base": "c5f5ea8e6ccf60ac4bcfa0600206458e7316218c",
+  "worktree_evidence": "workflow.md#estado-inicial",
+  "active_work": [],
+  "pending_hil": null,
+  "blockers": [],
+  "correction_round": 2,
+  "rounds_without_progress": 0,
+  "next_action": {
+    "kind": "encerrar",
+    "instruction": "Feature concluída por aceite automático (AUTO-09). Commit só se o usuário pedir, pela skill commit.",
+    "read": [
+      {
+        "path": "tasks/prd-instalar-mcp/codereview_3/codereview.md",
+        "section": "Conclusão"
+      }
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "generation": 12,
+  "feature": "servidor-mcp",
+  "workspace": "D:/Projetos/build-tools",
+  "phase": "revisao",
+  "status": "ativo",
+  "safe_to_stop": false,
+  "owner_session": "session_019B85p4JGytAfckYUy8j94D",
+  "mode": "auto",
+  "decision_log": "decisoes-autonomas.md",
+  "objective": "Servidor MCP stdio no BuildTools (comando mcp) com 7 Tools de ação e 4 Tools de leitura, Liberação de produção, segredos por variável de ambiente",
+  "constraints": [
+    "CLI desktop .NET 10: sem E2E; unitários, integração e aceite manual",
+    "PublishTrimmed + PublishSingleFile (ADR 0001)",
+    "Modelo de segurança ADR 0002",
+    "CLI sem mudança de comportamento"
+  ],
+  "sources": {
+    "workflow": "workflow.md",
+    "prd": "prd.md",
+    "techspec": "techspec.md",
+    "tasks": "tasks.md",
+    "review": "codereview_1/codereview.md",
+    "snapshot": null
+  },
+  "review_status": "APROVADO COM RESSALVAS",
+  "approved_sources": [
+    {
+      "path": "prd.md",
+      "sha256": "bbf242079b0320b44b12b6765fb02b1b6ea709e3019b7f6264c774740f8d6401",
+      "decision_id": "DEC-A03"
+    },
+    {
+      "path": "techspec.md",
+      "sha256": "914e084bf41138ae837c9e00564c2a62c7f609f347531bee5efcc48d56a4e4ba",
+      "decision_id": "DEC-A06"
+    },
+    {
+      "path": "tasks.md",
+      "sha256": "4d9f98ba543c8d200519a6cb2d5154098c2bb81b39e8b2ec962751329d706a76",
+      "decision_id": "DEC-A05"
+    }
+  ],
+  "decisions_to_read": [
+    "DEC-H20",
+    "DEC-A06"
+  ],
+  "git_base": "ac5c8a6320d4bb0900175216e7db13bd5bb0c98b",
+  "worktree_evidence": "workflow.md#estado-inicial",
+  "active_work": [
+    {
+      "kind": "revisor",
+      "handle": "agent:af3b95072044dfa8c",
+      "owner": "session_019B85p4JGytAfckYUy8j94D",
+      "scope": "codereview_2",
+      "state": "em-execucao"
+    }
+  ],
+  "pending_hil": null,
+  "blockers": [],
+  "correction_round": 1,
+  "rounds_without_progress": 0,
+  "next_action": {
+    "kind": "executar",
+    "instruction": "Receber re-revisão delegada em codereview_2/codereview.md",
+    "read": [
+      {
+        "path": "tasks/prd-servidor-mcp/codereview_2/codereview.md",
+        "section": "Status"
+      }
+    ]
+  }
+}

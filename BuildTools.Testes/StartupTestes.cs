@@ -1,6 +1,8 @@
-using BuildTools.Commands;
+﻿using BuildTools.Commands;
+using BuildTools.Mcp;
 using BuildTools.Services;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Server;
 using Spectre.Console;
 using System.Diagnostics.CodeAnalysis;
 
@@ -30,6 +32,9 @@ public sealed class StartupTestes
         provider.GetService<IArquivoService>().ShouldNotBeNull();
         provider.GetService<IManifestoGeradorService>().ShouldNotBeNull();
         provider.GetService<IAnsiConsole>().ShouldNotBeNull();
+        provider.GetService<IInstaladorMcpService>().ShouldNotBeNull();
+        provider.GetService<McpInstalarCommand>().ShouldNotBeNull();
+        provider.GetService<McpRemoverCommand>().ShouldNotBeNull();
     }
 
     [Fact]
@@ -51,5 +56,26 @@ public sealed class StartupTestes
         rootCommand.Options.ShouldContain(static o => o.Name == "--resumo");
         rootCommand.Children.ShouldContain(static c => c is EmpacotarCommand);
         rootCommand.Children.ShouldContain(static c => c is EmpacotarScriptsCommand);
+        rootCommand.Children.ShouldContain(static c => c is McpCommand);
+        rootCommand.Children.ShouldContain(static c => c is McpInstalarCommand);
+        rootCommand.Children.ShouldContain(static c => c is McpRemoverCommand);
+    }
+
+    [Fact]
+    public void ConfigureMcp_DeveRotearConsoleERegistrarServidor()
+    {
+        // Arrange
+        var services = new ServiceCollection().ConfigureServices();
+
+        // Act
+        services.ConfigureMcp(new OpcoesServidorMcp(false), new Spectre.Console.Testing.TestConsole());
+        var provider = services.BuildServiceProvider();
+
+        // Assert
+        provider.GetRequiredService<IAnsiConsole>().ShouldBeOfType<ConsoleRoteado>();
+        provider.GetRequiredService<IAnsiConsole>().ShouldBeSameAs(provider.GetRequiredService<ConsoleRoteado>());
+        provider.GetRequiredService<OpcoesServidorMcp>().PermitirProducao.ShouldBeFalse();
+        provider.GetService<ExecutorTool>().ShouldNotBeNull();
+        provider.GetService<McpServer>().ShouldNotBeNull();
     }
 }

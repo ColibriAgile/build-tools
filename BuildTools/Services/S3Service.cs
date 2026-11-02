@@ -274,7 +274,7 @@ public sealed class S3Service : IS3Service, IDisposable
     /// </summary>
     /// <param name="manifesto">Dados do manifesto.</param>
     /// <returns>Dicionário com metadados para o S3.</returns>
-    private static Dictionary<string, string> CriarMetadata(ManifestoDeploy manifesto)
+    private Dictionary<string, string> CriarMetadata(ManifestoDeploy manifesto)
     {
         var metadata = new Dictionary<string, string>();
 
@@ -302,7 +302,7 @@ public sealed class S3Service : IS3Service, IDisposable
         else
         {
             // Adiciona log de erro se exceder limite
-            Console.WriteLine($"[WARN] Metadado 'info' excede o limite de {LIMITE_INFO} bytes e será omitido.");
+            _console.MarkupLineInterpolated($"[yellow][[WARN]] Metadado 'info' excede o limite de {LIMITE_INFO} bytes e será omitido.[/]");
         }
         metadata["nome"] = manifesto.Nome;
         metadata["versao"] = manifesto.Versao;

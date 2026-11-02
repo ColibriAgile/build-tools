@@ -22,7 +22,7 @@ public sealed class AssinaturaArquivoCommandTestes
 
     public AssinaturaArquivoCommandTestes()
     {
-        var cmd = new AssinaturaArquivoCommand(_silenciosoOption, _semCorOption, _resumoOption, _assinadorArquivo, _console);
+        var cmd = new AssinaturaArquivoCommand(_silenciosoOption, _semCorOption, _resumoOption, new AssinaturaArquivoService(_assinadorArquivo), _console);
         _rootCommand.Add(_resumoOption);
         _rootCommand.Add(_silenciosoOption);
         _rootCommand.Add(_semCorOption);

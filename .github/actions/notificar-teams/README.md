@@ -7,7 +7,8 @@ Esta action personalizada envia notificacoes de build para o Microsoft Teams via
 - Resumo do build com status, branch, versao e titulo do commit
 - Suporte a `workflow_run`, `push`, `pull_request` e `schedule`
 - Link para build, commit e download publico do `.cmpkg` quando houver artefato disponivel
-- Link para o workflow de deploy quando detectar build em branch `production`
+- Link para o workflow de deploy quando detectar build em branch `production` concluido com sucesso
+- Aviso de build em andamento ("Na fila" / "Em execucao") quando disparada por `workflow_run` com `types: [requested]` ou `[in_progress]`; nesse caso nao baixa artefatos nem publica `.cmpkg`. Veja o exemplo de workflow em [notificar-slack](../notificar-slack/README.md#notificação-de-início-build-em-andamento)
 
 ## Inputs
 

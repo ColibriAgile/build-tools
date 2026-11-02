@@ -245,7 +245,7 @@ public sealed partial class EmpacotadorScriptsService(IFileSystem fileSystem, IA
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^(\d{2})(\S+)?$")]
-    private static partial System.Text.RegularExpressions.Regex RegexPastasValidas();
+    internal static partial System.Text.RegularExpressions.Regex RegexPastasValidas();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^_scripts(\d{0,2})(\S+)?\.zip$")]
     private static partial System.Text.RegularExpressions.Regex RegexPadronizaNomes();
