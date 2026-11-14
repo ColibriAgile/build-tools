@@ -2,7 +2,7 @@
 
 ## Verificação
 
-- Use o SDK .NET 10; os projetos `BuildTools/BuildTools.csproj` e `BuildTools.Testes/BuildTools.Testes.csproj` usam `net10.0` e `LangVersion=preview`.
+- Use o SDK .NET 11; os projetos `BuildTools/BuildTools.csproj` e `BuildTools.Testes/BuildTools.Testes.csproj` usam `net11.0` e `LangVersion=preview`.
 - Restaure a solução com `dotnet restore BuildTools.sln` antes de validar alterações.
 - Compile a solução com `dotnet build BuildTools.sln --configuration Release --no-restore`.
 - Execute os testes com `dotnet test BuildTools.Testes/BuildTools.Testes.csproj --configuration Release --no-build --no-restore` depois do build.

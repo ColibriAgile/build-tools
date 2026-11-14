@@ -14,7 +14,7 @@
 - [Estrutura do Projeto](#estrutura-do-projeto)
 - [Requisitos](#requisitos)
 
-O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 9 para empacotamento de arquivos baseada em manifesto, inspirada no script Python `empacotar.py`. O projeto utiliza DI, System.CommandLine, System.IO.Abstractions, Spectre.Console e recursos modernos do C# 12+, com arquitetura modular e testável.
+O Colibri BuildTools é uma ferramenta CLI moderna em C# .NET 11 para empacotamento de arquivos baseada em manifesto, inspirada no script Python `empacotar.py`. O projeto utiliza DI, System.CommandLine, System.IO.Abstractions, Spectre.Console e recursos modernos do C# 12+, com arquitetura modular e testável.
 
 ## Funcionalidades
 
@@ -552,6 +552,6 @@ Action para execução de testes com cobertura de código:
 
 ## Requisitos
 
-- .NET 9 SDK
+- .NET 11 SDK
 - Bibliotecas principais: System.CommandLine, System.IO.Abstractions, Spectre.Console, System.IO.Compression
 - Para comando `deploy`: AWS SDK for .NET (AWSSDK.S3), System.IdentityModel.Tokens.Jwt
