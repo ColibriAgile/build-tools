@@ -180,7 +180,21 @@ runs:
         $gradleArgs += "-PcolibriVersionCode=$versionCode"
         $gradleArgs += @($env:INPUT_GRADLE_ARGS -split '\s+' | Where-Object { $_ })
 
-        $started = (Get-Date).AddSeconds(-5)
+        # Saídas antigas fora: num runner self-hosted (ou num "Re-run", com a mesma versão)
+        # a pasta build/ pode guardar APK/AAB de outra execução, e o Gradle, achando a
+        # tarefa em dia, não os regravaria. Sem a pasta de saída, ele as gera de novo.
+        $outputDirs = @(Get-ChildItem $projectDir -Recurse -Directory -Filter 'outputs' -ErrorAction SilentlyContinue |
+          Where-Object { $_.Parent.Name -eq 'build' })
+        foreach ($outputDir in $outputDirs) {
+          foreach ($kind in 'apk', 'bundle') {
+            $old = Join-Path $outputDir.FullName $kind
+            if (Test-Path $old) {
+              Remove-Item $old -Recurse -Force
+              Write-Host "🧹 Saídas antigas removidas: $old"
+            }
+          }
+        }
+
         try {
           try {
             [IO.File]::WriteAllBytes($keystore, [Convert]::FromBase64String($env:INPUT_KEYSTORE_BASE64.Trim()))
@@ -204,9 +218,8 @@ runs:
         }
 
         # --- saídas -----------------------------------------------------------
-        # Só as deste build: num runner self-hosted a pasta build/ pode guardar saídas antigas.
         $outputs = @(Get-ChildItem $projectDir -Recurse -File -Include '*.apk', '*.aab' |
-          Where-Object { $_.FullName -match '[\\/]build[\\/]outputs[\\/](apk|bundle)[\\/]' -and $_.LastWriteTime -ge $started })
+          Where-Object { $_.FullName -match '[\\/]build[\\/]outputs[\\/](apk|bundle)[\\/]' })
         if (-not $outputs) { throw "Nenhum APK ou AAB gerado em $projectDir. Confira as tarefas: $env:INPUT_TASKS" }
 
         $buildTools = Join-Path $sdk 'build-tools'
