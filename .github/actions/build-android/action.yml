@@ -1,0 +1,284 @@
+name: 'Build Android (Gradle) assinado'
+description: >-
+  Compila um projeto Android com Gradle e assina as saídas de release (APK e AAB) com o
+  keystore informado. Configura o Java, aponta o SDK, calcula o versionCode a partir da
+  versão do versao.ini, injeta a assinatura sem depender do build.gradle do projeto,
+  confere a assinatura de cada saída e, se pedido, publica as saídas como artefato.
+  O que vem antes do Gradle (npm build, cap sync, flutter) fica no workflow do projeto.
+
+inputs:
+  project-dir:
+    description: 'Pasta do projeto Gradle (a que tem o gradlew), ex.: repo/Tablet.Frontend/android.'
+    required: true
+
+  version:
+    description: >-
+      Versão no formato major.minor.patch[.build] (saída `version` da action versao-ini).
+      Vira -PcolibriVersionName e, pela fórmula padrão, -PcolibriVersionCode.
+    required: true
+
+  tasks:
+    description: 'Tarefas do Gradle, separadas por espaço (ex.: assembleLocalRelease bundlePlayRelease).'
+    required: false
+    default: 'assembleRelease'
+
+  gradle-args:
+    description: 'Argumentos adicionais para o Gradle, separados por espaço ou quebra de linha (ex.: --stacktrace).'
+    required: false
+    default: ''
+
+  keystore-base64:
+    description: 'Keystore de release (.jks) em Base64. Use um secret do repositório.'
+    required: true
+
+  keystore-password:
+    description: 'Senha do keystore. Use um secret do repositório.'
+    required: true
+
+  key-alias:
+    description: 'Alias da chave no keystore.'
+    required: true
+
+  key-password:
+    description: 'Senha da chave. Vazio usa a senha do keystore.'
+    required: false
+    default: ''
+
+  java-version:
+    description: 'Versão do JDK para o Gradle. Vazio não configura o Java (usa o JAVA_HOME do runner).'
+    required: false
+    default: '21'
+
+  java-distribution:
+    description: 'Distribuição do JDK (actions/setup-java).'
+    required: false
+    default: 'temurin'
+
+  artifact-name:
+    description: >-
+      Nome do artefato a publicar na execução. Vazio não publica. Quando o filtro casa com
+      um só arquivo, ele vai no artefato como <artifact-name>.<extensão>.
+    required: false
+    default: ''
+
+  artifact-filter:
+    description: 'Filtro (curinga) do nome das saídas que vão no artefato (ex.: *.aab, app-homologacao-release.apk).'
+    required: false
+    default: '*.aab'
+
+  retention-days:
+    description: 'Dias de retenção do artefato.'
+    required: false
+    default: '30'
+
+outputs:
+  version-code:
+    description: 'versionCode usado no build (major*100000000 + minor*1000000 + patch*10000 + build).'
+    value: ${{ steps.build.outputs.version-code }}
+  apk-files:
+    description: 'Caminhos completos dos APKs assinados gerados, um por linha.'
+    value: ${{ steps.build.outputs.apk-files }}
+  aab-files:
+    description: 'Caminhos completos dos AABs assinados gerados, um por linha.'
+    value: ${{ steps.build.outputs.aab-files }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Anotar início da Action no log
+      shell: pwsh
+      run: |
+        Write-Host ""
+        Write-Host "======================================================="
+        Write-Host "🚀 Iniciando action: BUILD-ANDROID"
+        Write-Host "======================================================="
+        Write-Host "🔗 Repositório: $env:GITHUB_REPOSITORY"
+        Write-Host "🏷️ Branch: $env:GITHUB_REF_NAME"
+        Write-Host "🆔 Run number: $env:GITHUB_RUN_NUMBER"
+        Write-Host "======================================================="
+        Write-Host ""
+
+    - name: Configurar o Java para o Gradle
+      if: ${{ inputs.java-version != '' }}
+      uses: actions/setup-java@v6
+      with:
+        distribution: ${{ inputs.java-distribution }}
+        java-version: ${{ inputs.java-version }}
+
+    # Um passo só para restaurar o keystore, rodar o Gradle e apagar o keystore: action
+    # composta não tem passo "post", e o try/finally garante a remoção mesmo com falha.
+    - name: Compilar e assinar
+      id: build
+      shell: pwsh
+      env:
+        INPUT_PROJECT_DIR: ${{ inputs.project-dir }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_TASKS: ${{ inputs.tasks }}
+        INPUT_GRADLE_ARGS: ${{ inputs.gradle-args }}
+        INPUT_KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        INPUT_KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        INPUT_KEY_ALIAS: ${{ inputs.key-alias }}
+        INPUT_KEY_PASSWORD: ${{ inputs.key-password }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+
+        # --- versão -----------------------------------------------------------
+        $version = $env:INPUT_VERSION.Trim()
+        if ($version -notmatch '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?:\.(?<build>\d+))?$') {
+          throw "Versão inválida: '$version'. Esperado major.minor.patch[.build]."
+        }
+        $major = [int64]$Matches.major
+        $minor = [int64]$Matches.minor
+        $patch = [int64]$Matches.patch
+        $build = if ($Matches.build) { [int64]$Matches.build } else { 0 }
+        if ($major -gt 20 -or $minor -gt 99 -or $patch -gt 99 -or $build -gt 9999) {
+          throw "Versão fora dos limites do versionCode Android: $version (major<=20, minor/patch<=99, build<=9999)."
+        }
+        # Cresce junto com a versão, que é o que o Android e a Play exigem de uma atualização.
+        $versionCode = $major * 100000000 + $minor * 1000000 + $patch * 10000 + $build
+        Write-Host "📋 Versão: $version (versionCode $versionCode)"
+
+        # --- projeto e SDK ----------------------------------------------------
+        $projectDir = (Resolve-Path $env:INPUT_PROJECT_DIR).Path
+        $gradlew = Join-Path $projectDir ($IsWindows ? 'gradlew.bat' : 'gradlew')
+        if (-not (Test-Path $gradlew -PathType Leaf)) { throw "gradlew não encontrado em $projectDir." }
+
+        $sdk = $env:ANDROID_HOME ?? $env:ANDROID_SDK_ROOT
+        if (-not $sdk -and $env:LOCALAPPDATA) { $sdk = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
+        if (-not $sdk -or -not (Test-Path $sdk)) { throw 'Android SDK não encontrado. Defina ANDROID_HOME ou ANDROID_SDK_ROOT no runner.' }
+        $localProperties = Join-Path $projectDir 'local.properties'
+        if (-not (Test-Path $localProperties)) {
+          Set-Content -Path $localProperties -Value ("sdk.dir=" + $sdk.Replace('\', '\\')) -Encoding ASCII
+          Write-Host "📁 local.properties criado apontando para $sdk"
+        }
+
+        # --- keystore ---------------------------------------------------------
+        foreach ($name in 'INPUT_KEYSTORE_BASE64', 'INPUT_KEYSTORE_PASSWORD', 'INPUT_KEY_ALIAS') {
+          if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+            throw "Entrada obrigatória vazia: $($name.Substring(6).ToLowerInvariant().Replace('_', '-')). Confira os secrets do repositório."
+          }
+        }
+        $keyPassword = [string]::IsNullOrEmpty($env:INPUT_KEY_PASSWORD) ? $env:INPUT_KEYSTORE_PASSWORD : $env:INPUT_KEY_PASSWORD
+        $temp = $env:RUNNER_TEMP ?? [IO.Path]::GetTempPath()
+        $keystore = Join-Path $temp ("android-release-{0}-{1}-{2}.jks" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT, [guid]::NewGuid().ToString('N'))
+
+        # A assinatura vai pelas propriedades android.injected.signing.* do AGP (as do
+        # "Generate Signed Bundle" do Android Studio), passadas como variáveis
+        # ORG_GRADLE_PROJECT_*: senha na linha de comando passaria pelo cmd do gradlew.bat,
+        # que interpreta & ^ % e afins.
+        $signing = @{
+          'ORG_GRADLE_PROJECT_android.injected.signing.store.file'     = $keystore
+          'ORG_GRADLE_PROJECT_android.injected.signing.store.password' = $env:INPUT_KEYSTORE_PASSWORD
+          'ORG_GRADLE_PROJECT_android.injected.signing.key.alias'      = $env:INPUT_KEY_ALIAS
+          'ORG_GRADLE_PROJECT_android.injected.signing.key.password'   = $keyPassword
+        }
+
+        $gradleArgs = @($env:INPUT_TASKS -split '\s+' | Where-Object { $_ })
+        if (-not $gradleArgs) { throw 'Informe ao menos uma tarefa do Gradle em tasks.' }
+        $gradleArgs += '--no-daemon'
+        $gradleArgs += "-PcolibriVersionName=$version"
+        $gradleArgs += "-PcolibriVersionCode=$versionCode"
+        $gradleArgs += @($env:INPUT_GRADLE_ARGS -split '\s+' | Where-Object { $_ })
+
+        $started = (Get-Date).AddSeconds(-5)
+        try {
+          try {
+            [IO.File]::WriteAllBytes($keystore, [Convert]::FromBase64String($env:INPUT_KEYSTORE_BASE64.Trim()))
+          } catch {
+            throw 'keystore-base64 não contém um keystore codificado em Base64 válido.'
+          }
+          foreach ($entry in $signing.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value) }
+
+          Write-Host "🔧 gradlew $($gradleArgs -join ' ')"
+          Push-Location $projectDir
+          try {
+            & $gradlew @gradleArgs
+            if ($LASTEXITCODE -ne 0) { throw "Falha no Gradle (código $LASTEXITCODE)." }
+          } finally {
+            Pop-Location
+          }
+        } finally {
+          foreach ($entry in $signing.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $null) }
+          if (Test-Path $keystore -PathType Leaf) { Remove-Item $keystore -Force }
+          Write-Host '🧹 Keystore temporário removido.'
+        }
+
+        # --- saídas -----------------------------------------------------------
+        # Só as deste build: num runner self-hosted a pasta build/ pode guardar saídas antigas.
+        $outputs = @(Get-ChildItem $projectDir -Recurse -File -Include '*.apk', '*.aab' |
+          Where-Object { $_.FullName -match '[\\/]build[\\/]outputs[\\/](apk|bundle)[\\/]' -and $_.LastWriteTime -ge $started })
+        if (-not $outputs) { throw "Nenhum APK ou AAB gerado em $projectDir. Confira as tarefas: $env:INPUT_TASKS" }
+
+        $buildTools = Join-Path $sdk 'build-tools'
+        $apksigner = Get-ChildItem $buildTools -Directory -ErrorAction SilentlyContinue |
+          Sort-Object { [version]($_.Name -replace '[^\d.].*$', '') } -Descending |
+          ForEach-Object { Join-Path $_.FullName ($IsWindows ? 'apksigner.bat' : 'apksigner') } |
+          Where-Object { Test-Path $_ } | Select-Object -First 1
+        $jarsigner = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME ('bin/jarsigner' + ($IsWindows ? '.exe' : '')) } else { (Get-Command jarsigner -ErrorAction SilentlyContinue)?.Source }
+
+        Write-Output "::group::🔐 Conferência das assinaturas"
+        foreach ($file in $outputs) {
+          if ($file.Extension -eq '.apk') {
+            if (-not $apksigner) { throw "apksigner não encontrado em $buildTools." }
+            & $apksigner verify $file.FullName
+            if ($LASTEXITCODE -ne 0) { throw "APK sem assinatura válida: $($file.FullName)" }
+          } else {
+            if (-not $jarsigner -or -not (Test-Path $jarsigner)) { throw 'jarsigner não encontrado (JAVA_HOME).' }
+            # O jarsigner devolve 0 mesmo para arquivo sem assinatura: vale o texto.
+            $result = & $jarsigner -verify $file.FullName 2>&1 | Out-String
+            if ($result -notmatch 'jar verified\.') { throw "AAB sem assinatura válida: $($file.FullName)`n$result" }
+          }
+          $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
+          Write-Host "✅ $($file.FullName)"
+          Write-Host "   SHA-256 $hash"
+        }
+        Write-Output "::endgroup::"
+
+        $apks = @($outputs | Where-Object Extension -eq '.apk' | ForEach-Object FullName)
+        $aabs = @($outputs | Where-Object Extension -eq '.aab' | ForEach-Object FullName)
+        $delimiter = "EOF_$([guid]::NewGuid().ToString('N'))"
+        @(
+          "version-code=$versionCode"
+          "apk-files<<$delimiter"
+          $apks
+          $delimiter
+          "aab-files<<$delimiter"
+          $aabs
+          $delimiter
+        ) | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+    - name: Preparar artefato
+      id: artefato
+      if: ${{ inputs.artifact-name != '' }}
+      shell: pwsh
+      env:
+        INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+        INPUT_ARTIFACT_FILTER: ${{ inputs.artifact-filter }}
+        APK_FILES: ${{ steps.build.outputs.apk-files }}
+        AAB_FILES: ${{ steps.build.outputs.aab-files }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $files = @("$env:APK_FILES`n$env:AAB_FILES" -split '\r?\n' | Where-Object { $_ } |
+          Where-Object { (Split-Path $_ -Leaf) -like $env:INPUT_ARTIFACT_FILTER })
+        if (-not $files) { throw "Nenhuma saída do build casa com o filtro '$env:INPUT_ARTIFACT_FILTER'." }
+
+        $staging = Join-Path $env:RUNNER_TEMP "android-artefato-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+        if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+        New-Item -ItemType Directory -Path $staging | Out-Null
+        if ($files.Count -eq 1) {
+          $target = Join-Path $staging ($env:INPUT_ARTIFACT_NAME + [IO.Path]::GetExtension($files[0]))
+          Copy-Item $files[0] $target
+        } else {
+          $files | ForEach-Object { Copy-Item $_ $staging }
+        }
+        Get-ChildItem $staging | ForEach-Object { Write-Host "📦 $($_.Name)" }
+        "path=$staging" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+    - name: Publicar artefato
+      if: ${{ inputs.artifact-name != '' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.artefato.outputs.path }}
+        if-no-files-found: error
+        retention-days: ${{ inputs.retention-days }}
