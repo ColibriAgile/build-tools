@@ -150,6 +150,7 @@ graph TD
 - **🔧 build-delphi-msbuild** - Compilação de projetos Delphi usando o MSBUILD (standalone)
 - **🔧 build-sln** - Build de soluções .NET (standalone)
 - **🔧 build-python** - Build Python com PyInstaller (standalone)
+- **🤖 build-android** - Build Android com Gradle, assinado (APK/AAB) (standalone)
 - **🔐 assinar** - Assinatura de arquivos .exe (standalone)
 - **📦 publicar-artefatos** - Publicação de artefatos .cmpkg (standalone)
 - **🚀 deploy-s3** - Deploy para S3 (usa releases existentes)
@@ -218,6 +219,14 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Função**: Publica aplicações .NET (suporta múltiplos projetos)
 - **Inputs**: `csproj-file` (único ou múltiplos), `target-folder`, `version`, `additional-publish-args`
 - **Características**: Configurações customizáveis, argumentos adicionais, processamento sequencial de múltiplos projetos, logs organizados
+
+#### build-android
+
+- **Função**: Compila um projeto Android com Gradle e assina as saídas de release (APK e AAB)
+- **Inputs**: `project-dir`, `version`, `tasks`, `gradle-args`, `keystore-base64`, `keystore-password`, `key-alias`, `key-password` (opcional), `java-version` (padrão `21`), `artifact-name`, `artifact-filter` (padrão `*.aab`), `retention-days` (padrão `30`)
+- **Outputs**: `version-code`, `apk-files`, `aab-files` (um caminho por linha)
+- **Características**: `versionCode` pela fórmula padrão (`major*100000000 + minor*1000000 + patch*10000 + build`) passado com `-PcolibriVersionName`/`-PcolibriVersionCode`; assinatura injetada (`android.injected.signing.*`), sem depender do `build.gradle`; keystore restaurado e apagado no mesmo passo; confere a assinatura de cada saída (`apksigner` e `jarsigner`); publica as saídas como artefato quando `artifact-name` vem preenchido
+- **Contrato com o projeto**: o `build.gradle` lê `colibriVersionName`/`colibriVersionCode` para `versionName`/`versionCode` e não precisa de `signingConfigs`. O que vem antes do Gradle (`npm run build`, `npx cap sync`) fica no workflow do projeto
 
 #### dotnet (wrapper)
 
@@ -588,6 +597,32 @@ Alguns actions fazem download automático do `BuildTools.exe`:
     clean-target: true
 ```
 
+### 11. Android assinado (APK + AAB para a Play)
+
+```yaml
+- name: Obter versão
+  id: obter-versao
+  uses: ColibriAgile/build-tools/.github/actions/versao-ini@master
+  with:
+    ini-version-path: repo/.build/versao.ini
+
+# npm ci, npm run build e npx cap sync android ficam aqui, no workflow do projeto.
+
+- name: Build Android
+  id: android
+  uses: ColibriAgile/build-tools/.github/actions/build-android@master
+  with:
+    project-dir: repo/App.Frontend/android
+    version: ${{ steps.obter-versao.outputs.version }}
+    tasks: assembleLocalRelease bundlePlayRelease
+    keystore-base64: ${{ secrets.APP_KEYSTORE_BASE64 }}
+    keystore-password: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+    key-alias: ${{ secrets.APP_KEY_ALIAS }}
+    key-password: ${{ secrets.APP_KEY_PASSWORD }}
+    artifact-name: App-${{ steps.obter-versao.outputs.version }}
+    artifact-filter: '*.aab'
+```
+
 ## Dependências Externas
 
 ### GitHub Actions Utilizados
@@ -595,6 +630,8 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - `actions/checkout@v5` - Checkout de repositórios
 - `actions/setup-python@v5` - Configuração Python
 - `actions/upload-artifact@v4` - Upload de artefatos
+- `actions/setup-java@v6` - JDK para o Gradle (build-android)
+- `actions/upload-artifact@v7` - Upload de artefatos (build-android)
 - `robinraju/release-downloader@v1` - Download de releases
 - `softprops/action-gh-release@v2` - Criação de releases
 - `dev-drprasad/delete-older-releases@v0.3.4` - Limpeza de releases
@@ -609,6 +646,7 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - **Inno Setup (ISCC.exe)** - Geração de instaladores
 - **Delphi XE2** - Compilador Delphi
 - **.NET SDK** - Compilação e publicação .NET
+- **Android SDK** - Build Android (`build-android`; o runner define `ANDROID_HOME` ou `ANDROID_SDK_ROOT`)
 
 ### Repositórios Dependentes
 
