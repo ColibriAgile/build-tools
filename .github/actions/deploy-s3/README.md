@@ -10,6 +10,7 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
 - ☁️ Upload automático para bucket S3
 - 🔧 Utiliza o BuildTools para realizar o deploy
 - 📝 Listagem dos arquivos baixados para conferência
+- 🔁 Recupera a notificação do marketplace quando o pacote já está no S3
 
 ## Uso
 
@@ -66,8 +67,19 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
 5. **Deploy para S3**:
    - Executa o comando de deploy usando o BuildTools
    - Configura o ambiente como "producao"
-   - Utiliza a região `us-east-1`
+   - Utiliza o bucket `ncr-colibri-prod` e a região `us-east-2`
    - Exibe o resumo no console
+
+6. **Recuperação da notificação do marketplace**:
+   - Só roda quando o deploy falha
+   - Exige exatamente um `.cmpkg` e o `manifesto.dat` em `./pacote`, com pacote de produção (`develop` falso e `STAGE` não definido)
+   - Confere se o pacote está publicado em `https://ncr-colibri-prod.s3.us-east-2.amazonaws.com/packages/<pacote>` (HEAD anônimo, status 200)
+   - Se estiver, executa `BuildTools.exe notificar-market ./pacote --ambiente producao` e, com sucesso, termina com aviso em vez de erro
+   - Cobre os dois casos em que o deploy para no meio:
+     - o upload deu certo e a notificação do marketplace falhou;
+     - a reexecução encontra o pacote já no S3 e o ignora.
+   - Nesses casos, basta reexecutar o Deploy
+   - Se o pacote não estiver no S3, a falha original do deploy é mantida
 
 ## Pré-requisitos
 
@@ -80,7 +92,8 @@ Esta action realiza o deploy de arquivos `.cmpkg` para um bucket S3 da AWS. Ela 
 A action configura automaticamente:
 
 - `GH_TOKEN`: Token do GitHub para acesso à API
-- Região AWS: `us-east-1` (hardcoded)
+- Região AWS: `us-east-2` (hardcoded)
+- Bucket S3: `ncr-colibri-prod` (hardcoded)
 - Ambiente: `producao`
 
 ## Exemplo Completo
