@@ -2,6 +2,7 @@ name: Deploy para S3
 
 description: >-
   Realiza o upload do arquivo .cmpkg gerado para o bucket S3, baixando o último release publicado do repositório e exportando o caminho do arquivo .cmpkg encontrado.
+  Se o deploy falhar com o pacote já publicado no S3 (por exemplo, quando só a notificação do marketplace falhou), notifica o marketplace novamente; reexecutar a action conclui a publicação.
 
 inputs:
   aws_access_key_id:
@@ -132,18 +133,78 @@ runs:
         fileName: BuildTools.exe
         token: ${{ inputs.token }}
 
-    # Realiza o upload do arquivo .cmpkg para o bucket S3 usando o BuildTools.exe
+    # Realiza o upload do arquivo .cmpkg para o bucket S3 usando o BuildTools.exe.
+    # Recuperação: se o deploy falhar mas o pacote já estiver publicado no S3 (upload feito numa
+    # execução anterior ou nesta, com falha só ao notificar o marketplace), notifica o marketplace
+    # de novo. Assim, reexecutar o Deploy conclui uma publicação que parou no meio.
     - name: Deploy para S3
       id: deploy
       shell: pwsh
+      env:
+        DEPLOY_AWS_ACCESS_KEY: ${{ inputs.aws_access_key_id }}
+        DEPLOY_AWS_SECRET_KEY: ${{ inputs.aws_secret_access_key }}
       run: |
-        $currentDir = Get-Location
-        Write-Host "📁 Diretório atual: $currentDir"
-        echo " "
-        ./BuildTools.exe deploy ./pacote `
+        $PSNativeCommandUseErrorActionPreference = $false
+        $bucket = 'ncr-colibri-prod'
+        $regiao = 'us-east-2'
+        $pasta = './pacote'
+
+        Write-Host "📁 Diretório atual: $(Get-Location)"
+        Write-Host " "
+        ./BuildTools.exe deploy $pasta `
           --ambiente producao `
           --resumo console `
-          --aws-access-key "${{ inputs.aws_access_key_id }}" `
-          --aws-secret-key "${{ inputs.aws_secret_access_key }}" `
-          --aws-region "us-east-2"
-        echo " "
+          --bucket $bucket `
+          --aws-access-key $env:DEPLOY_AWS_ACCESS_KEY `
+          --aws-secret-key $env:DEPLOY_AWS_SECRET_KEY `
+          --aws-region $regiao
+        $codigoDeploy = $LASTEXITCODE
+        Write-Host " "
+
+        if ($codigoDeploy -eq 0) {
+          exit 0
+        }
+
+        # A recuperação só vale quando dá para saber exatamente qual pacote deveria estar no S3:
+        # um único .cmpkg (o deploy já o renomeou para o nome do S3) e o manifesto.dat lido pelo notificar-market.
+        Write-Host "🔁 Deploy terminou com código $codigoDeploy. Verificando se o pacote já está publicado no S3..."
+        $pacotes = @(Get-ChildItem -Path $pasta -Filter *.cmpkg -File)
+        $manifesto = Join-Path $pasta 'manifesto.dat'
+        if ($pacotes.Count -ne 1 -or -not (Test-Path $manifesto -PathType Leaf)) {
+          Write-Host "Recuperação não aplicável: são necessários exatamente 1 .cmpkg e o manifesto.dat em $pasta (encontrados $($pacotes.Count) .cmpkg)."
+          exit 1
+        }
+
+        # Mesmo prefixo que o BuildTools usa para o ambiente producao: develop vai para packages-dev e STAGE para packages-stage
+        try {
+          $develop = (Get-Content -Path $manifesto -Raw | ConvertFrom-Json).develop -eq $true
+        } catch {
+          Write-Host "Recuperação não aplicável: não foi possível ler o manifesto.dat ($($_.Exception.Message))."
+          exit 1
+        }
+        if ($develop -or $env:STAGE -eq 'true') {
+          Write-Host "Recuperação não aplicável: pacote develop/stage."
+          exit 1
+        }
+
+        $url = "https://$bucket.s3.$regiao.amazonaws.com/packages/$([uri]::EscapeDataString($pacotes[0].Name))"
+        try {
+          $status = (Invoke-WebRequest -Uri $url -Method Head -SkipHttpErrorCheck -TimeoutSec 30).StatusCode
+        } catch {
+          $status = "erro: $($_.Exception.Message)"
+        }
+        if ($status -ne 200) {
+          Write-Host "Pacote não está publicado no S3 ($url -> $status). Mantendo a falha do deploy."
+          exit 1
+        }
+
+        Write-Host "📦 Pacote já publicado no S3: $url"
+        Write-Host "📣 Notificando o marketplace novamente..."
+        ./BuildTools.exe notificar-market $pasta --ambiente producao
+        if ($LASTEXITCODE -ne 0) {
+          Write-Output "::error::O pacote está no S3, mas a notificação do marketplace falhou. Reexecute o Deploy para tentar de novo."
+          exit 1
+        }
+
+        Write-Output "::warning::O pacote $($pacotes[0].Name) já estava no S3; o marketplace foi notificado novamente."
+        exit 0
