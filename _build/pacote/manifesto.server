@@ -8,7 +8,7 @@
     }
   ],
   "dependencias": {
-    "DotnetCore": "10.0.*"
+    "DotnetCore": "11.0.*"
   },
   "nome": "BuildTools",
   "nome_exibicao": "Build Tools",
