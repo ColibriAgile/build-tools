@@ -2,4 +2,5 @@ bundles:
   - core
   - code-review
   - dotnet
+  - release
   - sdd
