@@ -27,7 +27,7 @@
     <PackageReference Include="System.CommandLine" Version="3.0.1" />
     <!-- AWSSDK.Core usa System.IO.Hashing (CRC), mas não o traz transitivamente para net11.0; sem ele o upload ao S3 falha. -->
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
     <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.1" />
   </ItemGroup>
 </Project>
