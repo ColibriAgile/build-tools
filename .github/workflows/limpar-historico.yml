@@ -24,15 +24,16 @@ jobs:
           # incluindo execuções de workflows que foram renomeados ou removidos (órfãos).
           # Se keep_last=0, apaga todas as execuções exceto a execução atual.
 
-          # Busca todas as execuções de workflow do repositório, paginando para garantir que todas sejam coletadas
+          # Busca todas as execuções de workflow do repositório, paginando para garantir que todas sejam coletadas.
+          # Só as concluídas: o GitHub recusa (403) excluir uma execução na fila ou em andamento.
           echo "Buscando todas as execuções de workflow do repositório"
           gh api -H "Accept: application/vnd.github+json" \
             "/repos/$REPO/actions/runs?per_page=100" --paginate \
-            | jq -r '.workflow_runs[] | "\(.name)\t\(.id)\t\(.created_at)"' \
+            | jq -r '.workflow_runs[] | select(.status == "completed") | "\(.name)\t\(.id)\t\(.created_at)"' \
             | sort > runs_by_workflow.txt
 
-          # A execução pode ser removida entre a listagem e a exclusão.
-          # Nesse caso, trata o 404 como uma condição normal e mantém o job idempotente.
+          # A execução pode ser removida entre a listagem e a exclusão: o 404 é uma condição normal.
+          # Qualquer outra recusa vira um aviso, e a limpeza continua com as demais execuções.
           delete_run() {
             local run_id="$1"
             local output
@@ -42,8 +43,7 @@ jobs:
             elif echo "$output" | grep -q '404'; then
               echo "Ignorando execução $run_id do workflow $workflow_name (404 / já removida ou indisponível)"
             else
-              echo "$output"
-              return 1
+              echo "::warning::Execução $run_id do workflow $workflow_name não foi excluída: $output"
             fi
           }
 
