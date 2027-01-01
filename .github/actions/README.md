@@ -327,9 +327,9 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 #### test-dotnet
 
 - **Função**: Executa testes .NET com cobertura
-- **Inputs**: `project-suffix`, `project-path`, `working-directory`, `codecov-token`, `ssh-private-key`
+- **Inputs**: `project-suffix`, `project-path`, `working-directory`, `ssh-private-key`
 - **Dependências**: checkout
-- **Características**: Descoberta automática de projetos, execução por caminho explícito, upload Codecov, exclusões
+- **Características**: Descoberta automática de projetos, execução por caminho explícito, exclusões
 
 ### ⚙️ Utilitários
 
@@ -501,7 +501,6 @@ Alguns actions fazem download automático do `BuildTools.exe`:
   uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
   with:
     project-suffix: .Testes
-    codecov-token: ${{ secrets.CODECOV_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
 ```
@@ -635,7 +634,6 @@ Alguns actions fazem download automático do `BuildTools.exe`:
 - `robinraju/release-downloader@v1` - Download de releases
 - `softprops/action-gh-release@v2` - Criação de releases
 - `dev-drprasad/delete-older-releases@v0.3.4` - Limpeza de releases
-- `codecov/codecov-action@v5` - Upload de cobertura
 - `dorny/test-reporter@v2` - Relatórios de teste
 
 ### Ferramentas e Executáveis
