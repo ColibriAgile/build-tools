@@ -20,9 +20,6 @@ jobs:
       uses: ./.github/actions/test-dotnet
       with:
         project-suffix: '.Testes'
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
 
   # Testes específicos por plataforma
   test-platform-specific:
@@ -56,7 +53,6 @@ jobs:
       with:
         project-suffix: '.Testes'
         runtime-identifier: ${{ matrix.runtime }}
-        upload-codecov: 'false'  # Evitar upload duplicado
         verbosity: 'minimal'
 
   # Testes para aplicações que usam bibliotecas nativas
@@ -72,9 +68,6 @@ jobs:
         project-suffix: '.NativeTests'
         runtime-identifier: 'win-x64'
         exclude-paths: 'submodules, legacy'
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
 
   # Testes condicionais baseados em arquivos alterados
   test-conditional:
@@ -99,7 +92,6 @@ jobs:
       with:
         project-suffix: '.WindowsTests'
         runtime-identifier: 'win-x64'
-        upload-codecov: 'false'
         
   # Exemplo para projetos com múltiplos target frameworks
   test-multi-framework:
@@ -132,9 +124,6 @@ jobs:
         project-suffix: '.Testes'
         runtime-identifier: ${{ matrix.framework.runtime }}
         verbosity: 'detailed'
-        upload-codecov: ${{ matrix.framework.target == 'net8.0' }}
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
 
   # Relatório consolidado dos resultados
   test-summary:

@@ -79,9 +79,6 @@ jobs:
     - uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         dotnet-version: ${{ matrix.dotnet-version }}
-        upload-codecov: ${{ matrix.os == 'ubuntu-latest' && matrix.dotnet-version == '8.0.x' }}
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
 ```
 
 ## Exemplo 4: Monorepo com Múltiplos Projetos
@@ -157,37 +154,9 @@ jobs:
       with:
         project-suffix: '.IntegrationTests'
         verbosity: 'detailed'
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
 ```
 
-## Exemplo 6: Conditional Codecov Upload
-
-```yaml
-name: Smart Coverage Upload
-
-on: 
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v5
-    
-    - name: Run Tests
-      uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
-      with:
-        upload-codecov: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
-```
-
-## Exemplo 7: Self-Hosted Runner com Cache
+## Exemplo 6: Self-Hosted Runner com Cache
 
 ```yaml
 name: Self-Hosted with Cache
@@ -213,12 +182,9 @@ jobs:
       uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
       with:
         verbosity: 'minimal'
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
 ```
 
-## Exemplo 8: Workflow Completo com Deploy
+## Exemplo 7: Workflow Completo com Deploy
 
 ```yaml
 name: CI/CD Pipeline
@@ -241,10 +207,6 @@ jobs:
     - name: Run Tests
       id: tests
       uses: ColibriAgile/build-tools/.github/actions/test-dotnet@master
-      with:
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
   
   deploy:
     runs-on: ubuntu-latest

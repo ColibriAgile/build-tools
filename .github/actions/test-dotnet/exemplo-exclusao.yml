@@ -25,9 +25,6 @@ jobs:
         project-suffix: '.Testes'
         # Excluir submódulos, pastas de terceiros e projetos legados
         exclude-paths: 'submodules, vendors, third-party, legacy, external'
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}
         verbosity: 'normal'
 
   test-integration:
@@ -46,7 +43,6 @@ jobs:
         project-suffix: '.IntegrationTests'
         # Apenas excluir submódulos, mas incluir outras pastas para integração
         exclude-paths: 'submodules'
-        upload-codecov: 'false'  # Não enviar cobertura de testes de integração
         verbosity: 'detailed'
 
   test-submodules:
@@ -67,7 +63,6 @@ jobs:
         working-directory: './submodules'
         # Dentro dos submódulos, não excluir nada
         exclude-paths: ''
-        upload-codecov: 'false'  # Cobertura dos submódulos é separada
         verbosity: 'minimal'
 
   # Exemplo de testes por categoria
@@ -96,6 +91,3 @@ jobs:
       with:
         project-suffix: ${{ matrix.category.suffix }}
         exclude-paths: ${{ matrix.category.exclude }}
-        upload-codecov: ${{ matrix.category.name == 'Unit Tests' }}
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: ${{ github.repository }}

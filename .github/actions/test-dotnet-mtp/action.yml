@@ -22,21 +22,6 @@ inputs:
     required: false
     default: '.'
 
-  upload-codecov:
-    description: 'Se deve fazer upload dos resultados para o Codecov'
-    required: false
-    default: 'true'
-
-  codecov-token:
-    description: 'Token do Codecov para upload dos resultados'
-    required: false
-    default: ''
-
-  repository-slug:
-    description: 'Slug do repositório para o Codecov (ex: owner/repo)'
-    required: false
-    default: ''
-
   verbosity:
     description: 'Nível de verbosidade do dotnet test'
     required: false
@@ -431,17 +416,6 @@ runs:
         name: code-coverage-${{ github.run_id }}
         path: repo/TestResults/**/coverage.cobertura.xml
         if-no-files-found: warn
-
-    - name: Enviar cobertura para o Codecov
-      if: success() && inputs.upload-codecov == 'true' && inputs.codecov-token != ''
-      uses: codecov/codecov-action@v7
-      with:
-        token: ${{ inputs.codecov-token }}
-        slug: ${{ inputs.repository-slug }}
-        directory: repo/TestResults/
-        fail_ci_if_error: false
-        flags: unittests
-        verbose: true
 
     - name: Publicar resultados dos testes no GitHub
       if: always()

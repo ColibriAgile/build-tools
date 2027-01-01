@@ -8,7 +8,6 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 - 📦 **Restore automático**: Executa `dotnet restore` em todos os projetos descobertos
 - 🧪 **Execução de testes**: Roda `dotnet test` com cobertura de código
 - 📊 **Publicação de resultados**: Upload de resultados de teste e cobertura
-- 🚀 **Upload para Codecov**: Integração opcional com Codecov
 - 📋 **Relatórios no GitHub**: Publicação de resultados diretamente no GitHub
 
 ## Parâmetros
@@ -18,9 +17,6 @@ Esta action genérica automaticamente descobre e executa testes em projetos .NET
 | `project-suffix` | Sufixo dos projetos de teste a serem descobertos | ❌ | `.Testes` |
 | `project-path` | Caminho do projeto de teste. Se informado, ignora a descoberta por `working-directory` | ❌ | `''` |
 | `working-directory` | Diretório de trabalho onde procurar pelos projetos | ❌ | `.` |
-| `upload-codecov` | Se deve fazer upload dos resultados para o Codecov | ❌ | `true` |
-| `codecov-token` | Token do Codecov para upload dos resultados | ❌ | `''` |
-| `repository-slug` | Slug do repositório para o Codecov (ex: owner/repo) | ❌ | `''` |
 | `verbosity` | Nível de verbosidade do dotnet test | ❌ | `minimal` |
 | `exclude-paths` | Caminhos ou padrões a serem excluídos da descoberta (separados por vírgula) | ❌ | `''` |
 | `additional-test-args` | Argumentos adicionais para o comando de teste (ex: --property:RuntimeIdentifier=win-x64 --property:PlatformTarget=x64) | ❌ | `''` |
@@ -75,9 +71,6 @@ jobs:
       with:
         project-suffix: '.Testes'
         working-directory: './src'
-        upload-codecov: 'true'
-        codecov-token: ${{ secrets.CODECOV_TOKEN }}
-        repository-slug: 'owner/repo'
         verbosity: 'detailed'
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
         repo-key: ${{ secrets.REPO_KEY }}
@@ -149,8 +142,6 @@ jobs:
   with:
     project-suffix: '.Testes'
     exclude-paths: 'submodules, legacy, external'
-    upload-codecov: 'true'
-    codecov-token: ${{ secrets.CODECOV_TOKEN }}
     ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     repo-key: ${{ secrets.REPO_KEY }}
 ```
@@ -226,8 +217,6 @@ jobs:
 5. **Coleta**: coleta resultados `.trx` e arquivos de cobertura `.xml`.
 
 6. **Publicação**: faz upload dos artefatos e publica resultados no GitHub.
-
-7. **Codecov**: opcionalmente envia cobertura para o Codecov.
 
 ## Argumentos Adicionais (`additional-test-args`)
 
@@ -322,7 +311,6 @@ A action não produz outputs diretos, mas gera os seguintes artefatos:
 
 - Projetos .NET com suporte ao `dotnet test`
 - Projetos de teste configurados para gerar cobertura de código
-- (Opcional) Token do Codecov para upload de cobertura
 
 ## Troubleshooting
 
@@ -358,26 +346,7 @@ A action não produz outputs diretos, mas gera os seguintes artefatos:
 
 **Solução**: A action continuará executando outros projetos, mas marcará o job como falhado no final.
 
-### Erro no Codecov - "Got unexpected extra argument"
-
-```text
-Error: Got unexpected extra argument (./TestResults\...\coverage.cobertura.xml)
-```
-
-**Causa**: A CLI do Codecov v5+ não aceita mais o parâmetro `files` com wildcards no formato Windows.
-
-**Solução**: A action foi atualizada para remover o parâmetro `files` específico, permitindo que o Codecov descubra automaticamente os arquivos de cobertura no diretório especificado.
-
-### Upload do Codecov não funciona
-
-**Verificações:**
-
-1. ✅ Token configurado corretamente: `codecov-token: ${{ secrets.CODECOV_TOKEN }}`
-2. ✅ Repository slug correto: `repository-slug: 'owner/repo'`
-3. ✅ Upload habilitado: `upload-codecov: 'true'`
-4. ✅ Arquivos de cobertura gerados (verifique os logs de debug)
-
-### Codecov não encontra arquivos de cobertura
+### Arquivos de cobertura não são gerados
 
 **Solução**: Verifique se seus projetos de teste estão configurados para gerar cobertura:
 

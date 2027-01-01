@@ -3,7 +3,6 @@
 [![Build master](https://github.com/ColibriAgile/build-tools/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/ColibriAgile/build-tools/actions/workflows/build.yml)
 [![Build production](https://github.com/ColibriAgile/build-tools/actions/workflows/build-production.yml/badge.svg)](https://github.com/ColibriAgile/build-tools/actions/workflows/build-production.yml)
 [![Testes](https://github.com/ColibriAgile/build-tools/actions/workflows/testes.yml/badge.svg?branch=master)](https://github.com/ColibriAgile/build-tools/actions/workflows/testes.yml)
-[![codecov](https://codecov.io/gh/ColibriAgile/build-tools/graph/badge.svg?token=MKMMKLHHCS)](https://codecov.io/gh/ColibriAgile/build-tools)
 
 ## Índice
 
@@ -536,7 +535,6 @@ Action para execução de testes com cobertura de código:
 - uses: ColibriAgile/build-tools/.github/actions/test-dotnet@production
   with:
     solution-path: './MinhaSolution.sln'
-    codecov-token: ${{ secrets.CODECOV_TOKEN }}
 ```
 
 **Documentação completa**: [README das Actions](/.github/actions)
